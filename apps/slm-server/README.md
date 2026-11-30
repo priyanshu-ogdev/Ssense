@@ -392,8 +392,8 @@ sudo usermod -aG docker $USER && newgrp docker
 
 ### 2. Clone Repository
 ```bash
-git clone https://github.com/Anubhav225/ssense.git
-cd ssense/apps/slm-server
+git clone https://github.com/priyanshu-ogdev/Ssense.git
+cd Ssense/apps/slm-server
 ```
 
 ### 3. Generate Cryptographic Environment Keys

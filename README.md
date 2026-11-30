@@ -2,11 +2,14 @@
 
 > **Instant AI-powered DPDP Act 2023 compliance auditing for every website you visit.**
 
-[![Version](https://img.shields.io/badge/version-2.3.0-blue.svg)](https://github.com/ssense/ssense/releases)
+[![Version](https://img.shields.io/badge/version-2.3.0-blue.svg)](https://github.com/priyanshu-ogdev/Ssense/releases)
+[![Hugging Face](https://img.shields.io/badge/Hugging%20Face-DPDP--SSense-FFD21E.svg)](https://huggingface.co/PRiyanshu0-1/DPDP-SSense)
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
 [![Manifest V3](https://img.shields.io/badge/Chrome%20Extension-Manifest%20V3-success.svg)](https://developer.chrome.com/docs/extensions/mv3/intro/)
 [![FastAPI](https://img.shields.io/badge/Server-FastAPI%20%2B%20vLLM-009688.svg)](https://fastapi.tiangolo.com/)
 [![DPDP Act 2023](https://img.shields.io/badge/Compliance-DPDP%20Act%202023-purple.svg)](https://www.meity.gov.in/)
+
+![Ssense-DPDP-7B Architecture & Benchmark Showcase](docs/images/ssense_showcase.webp)
 
 Ssense is a production-grade, AI-powered privacy compliance platform built around India's **Digital Personal Data Protection (DPDP) Act 2023**. Install it from the Chrome Web Store and it works immediately — no sign-up, no API key entry, no model downloads, no configuration.
 
@@ -107,9 +110,9 @@ Ssense/
 │       └── docker-compose.yml   Multi-container orchestration
 └── docs/
     ├── README.md                Master documentation index
-    ├── paper/                   IEEE Research Paper (62 references) & methodology
+    ├── paper/                   IEEE Research Paper (59 references) & methodology
     │   ├── ssense_paper.md      Full research paper under DPDP Act 2023 & Rules 2025
-    │   └── METHODOLOGY.md       Experimental methodology & 100-policy evaluation
+    │   └── METHODOLOGY.md       Experimental methodology & evaluation protocol
     ├── ARCHITECTURE.md          Full design history and current architecture
     ├── BUILD.md                 Step-by-step build guide (extension + server)
     ├── DEPLOYMENT.md            Server deployment (Docker, Nginx, env vars)
@@ -123,7 +126,8 @@ Ssense/
 
 The scientific foundations, computational formalizations, and empirical evaluations of Ssense are documented in our research paper:
 
-- **Flagship Research Paper**: [`docs/paper/ssense_paper.md`](docs/paper/ssense_paper.md) — *Ssense: A Domain-Adapted Legal Language Model for Verifiable Statutory Compliance Auditing under India's DPDP Act, 2023* (IEEE Transactions format, 62 modern references, joint 26-node statutory reduction, dual rsLoRA adapters, SimPO alignment).
+- **Flagship Research Paper**: [`docs/paper/ssense_paper.md`](docs/paper/ssense_paper.md) — *Ssense: A Domain-Adapted Legal Language Model for Verifiable Statutory Compliance Auditing under India's DPDP Act, 2023* (IEEE Transactions format, 59 verified references, joint 26-node statutory reduction, dual rsLoRA adapters, SimPO alignment).
+- **Open-Weights Model Hub**: [`PRiyanshu0-1/DPDP-SSense`](https://huggingface.co/PRiyanshu0-1/DPDP-SSense) — Fine-tuned LoRA adapters, merged weights, and hybrid statutory RAG index on Hugging Face.
 - **Master Documentation Index**: [`docs/README.md`](docs/README.md) — Comprehensive guide to all architecture, research groundings, deployment guides, and evaluation harnesses.
 
 ---

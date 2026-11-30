@@ -90,7 +90,7 @@ Ssense has no user accounts. No personal data is collected. No browsing history 
 
 Ssense is fully open source (Apache 2.0). You can deploy your own SLM server using the provided Docker Compose configuration and point the extension at it through the Advanced section of Settings. The server runs on any NVIDIA GPU with 24 GB+ VRAM, or in CPU-only mode for low-traffic deployments.
 
-Source: github.com/ssense/ssense
+Source: github.com/priyanshu-ogdev/Ssense
 ```
 
 ---
