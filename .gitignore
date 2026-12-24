@@ -139,8 +139,23 @@ scratch/
 # Academic Research & Paper Draft Materials (Kept local, excluded from repo)
 # ------------------------------------------------------------------------------
 required papers/
-docs/ssense_paper.md
+docs/paper/
+docs/citations.md
+docs/ssense_paper.*
+docs/ssense_final_paper.*
 docs/ssense_equations.md
+docs/SSENSE_SYSTEM_DOCUMENTATION.*
+docs/DATA_FORGE_RESEARCH_GROUNDING.md
+docs/ML_ARCHITECTURE_RESEARCH_GROUNDING.md
+docs/TRAINING_RESEARCH_GROUNDING.md
+docs/Evaluation.md
+ssense_dpdp_main.md
+ssense_final_paper*.docx
+citations.md
+*.docx
+*.tex
+*.bib
+scratch_*.txt
 apps/slm-server/eval_final.md
 apps/slm-server/simulate_*.py
 apps/slm-server/get_metrics.py

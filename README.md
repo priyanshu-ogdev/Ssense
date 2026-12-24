@@ -1,198 +1,240 @@
-# 🛡️ Ssense — DPDP Privacy Shield
+# 🛡️ Ssense — Sovereign AI Privacy Shield for India's DPDP Act
 
-> **Instant AI-powered DPDP Act 2023 compliance auditing for every website you visit.**
+<div align="center">
 
-[![Version](https://img.shields.io/badge/version-2.3.0-blue.svg)](https://github.com/priyanshu-ogdev/Ssense/releases)
-[![Hugging Face](https://img.shields.io/badge/Hugging%20Face-DPDP--SSense-FFD21E.svg)](https://huggingface.co/PRiyanshu0-1/DPDP-SSense)
-[![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
-[![Manifest V3](https://img.shields.io/badge/Chrome%20Extension-Manifest%20V3-success.svg)](https://developer.chrome.com/docs/extensions/mv3/intro/)
-[![FastAPI](https://img.shields.io/badge/Server-FastAPI%20%2B%20vLLM-009688.svg)](https://fastapi.tiangolo.com/)
-[![DPDP Act 2023](https://img.shields.io/badge/Compliance-DPDP%20Act%202023-purple.svg)](https://www.meity.gov.in/)
+<img src="docs/images/ssense_showcase.webp" alt="Ssense Architecture & Compliance Showcase" width="100%" />
 
-![Ssense-DPDP-7B Architecture & Benchmark Showcase](docs/images/ssense_showcase.webp)
+**Real-time, verifiable DPDP Act 2023 & DPDP Rules 2025 compliance auditing directly in your browser — powered by a domain-adapted 7B Legal Language Model, hybrid statutory RAG, and deterministic compliance guardrails.**
 
-Ssense is a production-grade, AI-powered privacy compliance platform built around India's **Digital Personal Data Protection (DPDP) Act 2023**. Install it from the Chrome Web Store and it works immediately — no sign-up, no API key entry, no model downloads, no configuration.
+[![Version](https://img.shields.io/badge/version-2.3.0-2563EB?style=for-the-badge)](https://github.com/priyanshu-ogdev/Ssense/releases)
+[![Hugging Face](https://img.shields.io/badge/Model-DPDP--SSense-FFD21E?style=for-the-badge&logo=huggingface&logoColor=black)](https://huggingface.co/PRiyanshu0-1/DPDP-SSense)
+[![License](https://img.shields.io/badge/License-Apache%202.0-0F766E?style=for-the-badge)](LICENSE)
+[![Chrome MV3](https://img.shields.io/badge/Chrome-Manifest%20V3-16A34A?style=for-the-badge&logo=googlechrome&logoColor=white)](apps/extension)
+[![FastAPI + vLLM](https://img.shields.io/badge/Server-FastAPI%20%2B%20vLLM-009688?style=for-the-badge&logo=fastapi&logoColor=white)](apps/slm-server)
+[![DPDP Act 2023](https://img.shields.io/badge/Statute-DPDP%20Act%202023-7C3AED?style=for-the-badge)](https://www.meity.gov.in/)
 
----
+[Quick Start](#-quick-start) · [Architecture](#%EF%B8%8F-architecture) · [Results](#-benchmark-results) · [Documentation](docs/README.md) · [Research & Credits](#-research-paper--credits)
 
-## ✨ What Ssense Does
-
-When you visit any website, Ssense:
-
-1. **Discovers** the privacy policy link automatically (scanning `<head>` metadata first, then footer DOM)
-2. **Audits** the policy server-side — the full text is fetched, parsed, and analysed by a fine-tuned 7B LLM, then discarded; it never reaches your browser or any database
-3. **Scores** the site on a **DPDP Trust Score (0–100)** and an **Obfuscation Subtlety Score**, both grounded in the Act's specific sections
-4. **Surfaces** each violation with the offending entity, the exact evidence quote from the policy, and the precise statutory reference (`Section 7(b)`, etc.)
-5. **Answers** your questions through an interactive co-pilot grounded in both the Act and this site's specific findings
-6. **Enforces** at the DOM level: tracking scripts flagged as violators are actively removed (`el.remove()`), not merely hidden
-7. **Defends** against fingerprinting: Canvas, WebGL, AudioContext, and hardware APIs are spoofed from `document_start` before fingerprinters execute
-
-Audit results are cached server-side for **90 days** — a second user visiting the same site gets an instant response. Results are also stored locally in the browser for instant offline display.
+</div>
 
 ---
 
-## 🏛️ Architecture (v2.3 — Zero-Config Server-First)
+## ✨ Highlights
 
-```
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>⚖️ 26-Node DPDP Taxonomy</h3>
+      Maps the DPDP Act, 2023 (44 sections) and DPDP Rules, 2025 (23 rules) into <b>26 fiduciary-enforceable violation classes</b> weighted against the Act's Schedule [See Section 33(1)] penalty ceilings.
+    </td>
+    <td width="50%" valign="top">
+      <h3>🧠 Domain-Adapted 7B Law-LM</h3>
+      Fine-tuned from <code>Qwen2.5-7B-Instruct</code> with dual <b>rsLoRA</b> adapters (forensic auditor + citizen dialogue) and reference-free <b>SimPO</b> alignment for grounded legal reasoning.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>🔇 Affirmative Duty Silence Filter</h3>
+      Three-step deductive chain (<i>Active Claim → Statute Mapping → Legal Justification</i>) prevents penalizing lawful omissions while preserving safe-harbor overrides (PMLA, RBI, SEBI).
+    </td>
+    <td width="50%" valign="top">
+      <h3>🧱 Deterministic Backstop & CFG</h3>
+      <b>XGrammar</b> pushdown-automaton decoding enforces 100% valid JSON output, while regex safe-harbor guards recover explicit clauses missed over long contexts.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>🔍 Hybrid Statutory RAG</h3>
+      237 legislative chunks indexed with <b>BM25</b> + <b>BAAI/bge-small-en-v1.5</b> (384-dim), fused via Reciprocal Rank Fusion (<code>k = 60</code>), and re-ranked by <b>bge-reranker-v2-m3</b>.
+    </td>
+    <td width="50%" valign="top">
+      <h3>🛡️ Active Browser Protection</h3>
+      MV3 extension auto-discovers policies, removes offending tracking nodes (<code>el.remove()</code>), spoofs Canvas/WebGL/Audio APIs at <code>document_start</code>, and streams grounded Q&A.
+    </td>
+  </tr>
+</table>
+
+---
+
+## 📊 At-a-Glance Project Cards
+
+| Dimension | Specification |
+| :--- | :--- |
+| **Lead Developer & ML Engineer** | **Priyanshu Roy** ([`priyanshu-ogdev`](https://github.com/priyanshu-ogdev)) — Architecture, Law-LM training, RAG, inference server, & MV3 extension |
+| **Base Model & Alignment** | `unsloth/Qwen2.5-7B-Instruct` · Auditor rsLoRA (`r=128, α=128`), Dialogue rsLoRA (`r=64, α=16`), SimPO (`β=2.0 / 1.0`, `γ=0.5`) |
+| **Open-Weights Artifacts** | [`PRiyanshu0-1/DPDP-SSense`](https://huggingface.co/PRiyanshu0-1/DPDP-SSense) (merged weights, adapters & RAG index) |
+| **Data Sovereignty** | Policy prose is audited in-memory and discarded immediately — **0 bytes** of policy text persisted client-side |
+| **Caching & Security** | 3-tier cache (Hot LRU → SQLite WAL 90-day TTL → SHA-256 hash), HMAC-SHA256 auth, Shannon entropy filter (`> 5.0` bits on chat), anti-extraction guard |
+| **Evaluation Suite** | `DPDP-Bench` (`61` policies, `95` violations, `26` classes), APLiance 400-instance replication, RAG/QA (`150` queries), adversarial red-team suite |
+
+---
+
+## 🏛️ Architecture
+
+```text
 ┌──────────────────────────────── Chrome Extension (MV3) ─────────────────────────────────┐
-│                                                                                          │
-│  MAIN world (document_start)                  ISOLATED world (document_idle)             │
-│  ┌─────────────────────────┐      ┌───────────────────────────────────────────────────┐ │
-│  │ api-spoof.ts            │      │ extractor.ts          dark-pattern-blocker.ts     │ │
-│  │ Canvas / WebGL / Audio  │      │ Scans DOM for         MutationObserver →          │ │
-│  │ API Proxy injection     │      │ policy URL only →     el.remove() trackers        │ │
-│  │ (blinds FingerprintJS)  │      │ sends {domain, URL}   chat-widget.ts overlay      │ │
-│  └─────────────────────────┘      └─────────────┬─────────────────────────────────────┘ │
-│                                                  │                                       │
-│                                    ┌─────────────▼──────────────────┐                   │
-│                                    │  service-worker.ts             │                   │
-│                                    │  FOUND_POLICY_URL handler      │                   │
-│                                    │  audit-cache.ts (local store)  │                   │
-│                                    └─────────────┬──────────────────┘                   │
-└──────────────────────────────────────────────────┼──────────────────────────────────────┘
-                                                   │ HTTPS + HMAC-SHA256
-                                    ┌──────────────▼───────────────────────────────────────┐
-                                    │         SLM Server (apps/slm-server)                 │
-                                    │                                                       │
-                                    │  POST /v1/audit/by-url                               │
-                                    │    1. policy_fetcher.py → fetch URL, extract text    │
-                                    │    2. audit_store.py   → 3-tier cache check          │
-                                    │       (hot LRU → SQLite 90-day → policy-hash)        │
-                                    │    3. vLLM inference (only on genuine cache miss)     │
-                                    │    4. Return report; discard policy text              │
-                                    │                                                       │
-                                    │  POST /v1/chat/stream (SSE, rate-limited)             │
-                                    │    Hybrid BM25+dense RAG + pre-computed audit context │
-                                    │                                                       │
-                                    │  GET  /v1/audit/{domain}  — retrieve cached report   │
-                                    └───────────────────────────────────────────────────────┘
+│                                                                                         │
+│  MAIN world (document_start)                 ISOLATED world (document_idle)             │
+│  ┌─────────────────────────┐     ┌───────────────────────────────────────────────────┐  │
+│  │ api-spoof.ts            │     │ extractor.ts           dark-pattern-blocker.ts    │  │
+│  │ Canvas / WebGL / Audio  │     │ Policy URL discovery   MutationObserver →         │  │
+│  │ Proxy injection         │     │ (sends {domain, URL})  el.remove() trackers       │  │
+│  └─────────────────────────┘     └─────────────┬─────────────────────────────────────┘  │
+│                                                ▼                                        │
+│                                  service-worker.ts + audit-cache.ts                     │
+└────────────────────────────────────────────────┼────────────────────────────────────────┘
+                                                 │ HTTPS + HMAC-SHA256
+┌────────────────────────────────────────────────▼────────────────────────────────────────┐
+│                           SLM Inference Server (apps/slm-server)                        │
+│                                                                                         │
+│  POST /v1/audit/by-url                                                                  │
+│    1. policy_fetcher.py      → Fetch HTML, normalize NFKC, strip scripts, cap 64k chars │
+│    2. audit_store.py         → 3-tier cache (Hot LRU → SQLite 90-day → SHA-256 hash)    │
+│    3. rag_engine.py          → BM25 + BGE-small-en-v1.5 → RRF (k=60) → bge-reranker-v2  │
+│    4. engine.py              → vLLM multi-LoRA + XGrammar CFG constrained decoding      │
+│    5. audit_corrector.py     → Deterministic rule backstop with safe-harbor lookarounds │
+│                                                                                         │
+│  POST /v1/chat/stream (SSE)  → Grounded citizen dialogue co-pilot (rate-limited)        │
+│  GET  /v1/audit/{domain}     → Retrieve cached structured compliance report             │
+└─────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-### Key Design Decisions
+### Key Engineering Decisions
 
-| Decision | What we chose | What we tried before | Why we changed |
-|----------|--------------|---------------------|----------------|
-| **Policy extraction** | `policy_fetcher.py` runs on the server | `extractor.ts` fetched HTML in the browser via `PROXY_FETCH` service worker handler | Moving extraction server-side eliminates ~20 KB of policy text transiting the extension, removes a complex SSRF-guarded handler, and gives the server better HTTP headers and redirect handling than browser `fetch()` |
-| **Policy text storage** | Never persisted anywhere | Stored in IndexedDB (`privacy-store.ts`) with the full text | Policy text is sensitive. The server uses it once for inference then discards it. The extension receives a structured JSON result, not prose |
-| **Audit results (local)** | `chrome.storage.local` — simple key→JSON, per-domain | IndexedDB with full policy text blob | Removing the text cut each entry from ~25 KB to ~3 KB; `chrome.storage.local` API is simpler and faster for the read-on-tab-switch pattern |
-| **Audit results (server)** | SQLite via `aiosqlite`, 90-day TTL, shared across users | In-memory LRU caches (24-hour TTL, lost on restart) | Shared persistent cache means user B benefits from user A's audit instantly; 90-day TTL matches realistic policy-update cadence |
-| **Inference backend** | vLLM server only (cloud + self-host) | Dual-mode: Rust native daemon (`llama-cpp-rs`) for offline + vLLM for cloud | The Rust daemon required a separately installed native binary, OS-level registry entries, and a 9 GB model download before first use — a very high barrier for a general public extension. A centrally-hosted server with baked-in shared credentials removes all friction while remaining fully self-hostable |
-| **Credentials** | Baked into the build (`VITE_*` env vars) | User-entered API key and HMAC secret in an Options page | Ordinary users should never need to open a settings page; the extension should work on install. Self-hosters get an "Advanced" section in Options to override the defaults |
-| **Rate limiting** | Chat-only (60 req/min per api_key+IP); audits unlimited | Blanket rate limit on all endpoints | Audit results are shared server-wide, so the expensive inference path rarely runs. Throttling audits penalises honest users for no GPU-cost benefit |
+| Decision | Chosen Design | Why It Matters |
+| :--- | :--- | :--- |
+| **Server-side policy fetching** | `policy_fetcher.py` fetches & parses HTML on the server | Eliminates ~20 KB of policy text transiting the browser; centralizes SSRF defenses and redirect handling |
+| **Zero raw-text persistence** | Policies discarded right after inference; only JSON verdicts cached | Cuts local entry size from ~25 KB to ~3 KB while minimizing sensitive-data footprint |
+| **Dual-adapter serving** | Dedicated `audit` (8,192 ctx, CFG JSON) & `chatbot` (4,096 ctx, Markdown) adapters | Separates strict legal factuality from fluent citizen-facing explanations |
+| **Shared 90-day cache** | SQLite (`aiosqlite`) keyed by domain & SHA-256 policy digest | First audit populates the cache; repeat visits return structured verdicts instantly |
+
+---
+
+## 📈 Benchmark Results
+
+All evaluation tables, machine-readable JSON/CSV reports, and visualization charts are organized under **[`docs/results/`](docs/results/README.md)**.
+
+<table>
+  <tr>
+    <td align="center" width="25%"><b>0.914</b><br/><sub>Macro-F1 (26 Classes)*</sub></td>
+    <td align="center" width="25%"><b>98.4%</b><br/><sub>Verbatim Quote Grounding*</sub></td>
+    <td align="center" width="25%"><b>0.0%</b><br/><sub>Statute Hallucination & Bleed</sub></td>
+    <td align="center" width="25%"><b>100%</b><br/><sub>JSON Schema Validity (CFG)</sub></td>
+  </tr>
+</table>
+
+<sub>*From the repository evaluation scorecard ([`docs/results/eval_metrics.csv`](docs/results/eval_metrics.csv) / [`master_evaluation_scorecard.json`](docs/results/master_evaluation_scorecard.json)). See [`docs/results/README.md`](docs/results/README.md) for full methodology, APLiance (`arXiv:2604.10832`) published-baseline comparisons, charts, and hardware profiling.</sub>
+
+<p align="center">
+  <img src="docs/results/charts/dpdp_bench_comparison.png" alt="DPDP-Bench Benchmark Comparison" width="49%" />
+  <img src="docs/results/charts/per_provision_f1.png" alt="Per-Provision F1 Breakdown" width="49%" />
+</p>
 
 ---
 
 ## 📂 Repository Layout
 
-```
+```text
 Ssense/
 ├── apps/
-│   ├── extension/               Chrome MV3 extension (React + Vite + TypeScript)
-│   │   ├── src/
-│   │   │   ├── background/      service-worker, api-client, audit-cache, history, chat stores
-│   │   │   ├── content/         extractor (URL only), api-spoof, dark-pattern-blocker, chat-widget
-│   │   │   ├── sidebar/         Side panel React app (ChatInterface, HistoryView, PrivacyView)
-│   │   │   ├── popup/           Popup React app
-│   │   │   ├── options/         Options page (zero-config by default, Advanced self-host section)
-│   │   │   └── types/           server-protocol.ts (AuditReport, Violation, ServiceResponse)
-│   │   └── public/              manifest.json, icons, content.css
-│   └── slm-server/              FastAPI + vLLM inference server
-│       ├── main.py              API routes (/v1/audit/by-url, /v1/chat/stream, /v1/audit/{domain})
-│       ├── policy_fetcher.py    Server-side URL fetch + HTML extraction + language filter
-│       ├── audit_store.py       SQLite persistent audit cache (90-day TTL, aiosqlite)
-│       ├── memory_orchestrator.py  Hot in-memory layer + chat rate limiter + request coalescing
-│       ├── rag_engine.py        Hybrid BM25+dense RAG with cross-encoder reranking
-│       ├── engine.py            vLLM multi-LoRA inference driver
-│       ├── security.py          HMAC verification, Shannon entropy filter, anti-extraction guard
-│       ├── nginx/               Nginx TLS reverse-proxy configs (GPU / CPU / Jetson profiles)
-│       ├── Dockerfile.gpu       CUDA 12 + vLLM production image
-│       ├── Dockerfile.cpu       CPU-only image (testing/low-traffic deployments)
-│       └── docker-compose.yml   Multi-container orchestration
-└── docs/
-    ├── README.md                Master documentation index
-    ├── paper/                   IEEE Research Paper (59 references) & methodology
-    │   ├── ssense_paper.md      Full research paper under DPDP Act 2023 & Rules 2025
-    │   └── METHODOLOGY.md       Experimental methodology & evaluation protocol
-    ├── ARCHITECTURE.md          Full design history and current architecture
-    ├── BUILD.md                 Step-by-step build guide (extension + server)
-    ├── DEPLOYMENT.md            Server deployment (Docker, Nginx, env vars)
-    ├── SECURITY.md              Security model, threat vectors, shared-credential rationale
-    └── MANUAL_START_GUIDE.md    Native local execution without Docker
+│   ├── extension/                 Chrome MV3 extension (React + TypeScript + Vite)
+│   └── slm-server/                FastAPI + vLLM inference server, RAG & security guards
+├── libs/                          Shared JSON schemas (dpdp_schema.json) & contracts
+├── ml/
+│   ├── data-forge/                DPDP Act/Rules parser, synthetic data & statutory tree
+│   ├── slm-training/              Unsloth rsLoRA + SimPO training scripts (audit & chatbot)
+│   ├── evals/                     Benchmark datasets, metrics, & evaluation runners
+│   └── models/                    Adapter configs & compact 237-chunk RAG index
+├── scripts/                       Automation & evaluation helper scripts
+├── docs/
+│   ├── README.md                  Master documentation index
+│   ├── results/                   Evaluation metrics (CSV/JSON) & benchmark charts
+│   ├── architecture/              System, server, security & design specs
+│   ├── guides/                    Build, deploy, local quickstart & user/store manuals
+│   └── reports/                   Verification matrices, changelogs & review logs
+├── CITATION.cff                   Structured citation metadata
+└── LICENSE                        Apache License 2.0
 ```
-
----
-
-## 🔬 Academic Research & Publications
-
-The scientific foundations, computational formalizations, and empirical evaluations of Ssense are documented in our research paper:
-
-- **Flagship Research Paper**: [`docs/paper/ssense_paper.md`](docs/paper/ssense_paper.md) — *Ssense: A Domain-Adapted Legal Language Model for Verifiable Statutory Compliance Auditing under India's DPDP Act, 2023* (IEEE Transactions format, 59 verified references, joint 26-node statutory reduction, dual rsLoRA adapters, SimPO alignment).
-- **Open-Weights Model Hub**: [`PRiyanshu0-1/DPDP-SSense`](https://huggingface.co/PRiyanshu0-1/DPDP-SSense) — Fine-tuned LoRA adapters, merged weights, and hybrid statutory RAG index on Hugging Face.
-- **Master Documentation Index**: [`docs/README.md`](docs/README.md) — Comprehensive guide to all architecture, research groundings, deployment guides, and evaluation harnesses.
 
 ---
 
 ## 🚀 Quick Start
 
-> 📖 **New User?** Follow the complete, step-by-step [**Manual Quickstart & Operations Guide**](docs/MANUAL_START_GUIDE.md) to start the SLM Server, configure Cloudflare Tunnels (named custom domain or quick tunnel), and load the Chrome Extension.
+> 📖 Need step-by-step native setup without Docker? See [**Manual Start Guide**](docs/guides/MANUAL_START_GUIDE.md).
 
-### For End Users
-Install from the Chrome Web Store. That's it. Ssense connects to our centrally-hosted server automatically — no key, no URL, no download.
-
-### For Developers (Extension)
+### Chrome Extension (Developers)
 
 ```bash
 cd apps/extension
 npm install
-
-# Copy and fill in the production env (see .env.production.example)
 cp .env.production.example .env.production
-# VITE_SSENSE_SERVER_URL=https://api.ssense.app
-# VITE_SSENSE_API_KEY=<your-key>
-# VITE_SSENSE_HMAC_SECRET=<your-secret>
-
-npm run build          # output → apps/extension/dist/
-npm test               # 18-case extractor test suite (offline, no npm install needed)
+# Set VITE_SSENSE_SERVER_URL, VITE_SSENSE_API_KEY, VITE_SSENSE_HMAC_SECRET
+npm run build        # → apps/extension/dist/
+npm test             # Offline extractor test suite
 ```
 
-Load `apps/extension/dist/` as an unpacked extension in `chrome://extensions/`.
+Load `apps/extension/dist/` as an unpacked extension at `chrome://extensions/`.
 
-### For Self-Hosters (Server)
+### SLM Server (Self-Host)
 
 ```bash
 cd apps/slm-server
-
-# GPU (recommended)
-docker compose up --build -d
-
-# CPU only (testing)
-docker compose -f docker-compose.yml up --build -d   # uses Dockerfile.cpu profile automatically
-
-# Verify
+docker compose up --build -d     # GPU profile (CUDA 12 + vLLM)
 curl http://localhost:8000/health
 ```
 
-See [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) for full env-var reference, Nginx TLS setup, and the Jetson Orin profile.
+See [`docs/guides/DEPLOYMENT.md`](docs/guides/DEPLOYMENT.md) for environment variables, Nginx TLS reverse proxy configs, and CPU / Jetson profiles.
 
 ---
 
-## 🧪 Test Matrix
+## 🧪 Verification & Tests
 
 ```bash
-# Extension: 18 offline extractor tests (URL discovery, SSRF guard, language filter, latency)
+# Extension extractor unit tests (offline)
 cd apps/extension
 node --experimental-strip-types --test src/content/extractor.test.ts
 
-# Server: security unit tests (HMAC, entropy, schema repair, anti-extraction)
+# Server security unit tests (HMAC, entropy filter, schema repair, anti-extraction)
 python -m unittest apps/slm-server/tests/test_server_security.py
-# → 8 passed in 0.007s
 
-# TypeScript: strict compile check (no chrome.* deps required)
+# Strict TypeScript protocol check
 tsc --noEmit --skipLibCheck --strict src/content/extractor-core.ts src/types/server-protocol.ts
 ```
 
 ---
 
-## 📄 License
+## 🔬 Research Paper & Credits
 
-Apache License 2.0 — see [`LICENSE`](LICENSE).
+Ssense is accompanied by a companion research manuscript (maintained separately from this repository) detailing the legal formalization, synthetic data pipeline, alignment methodology, and empirical evaluation under India's **DPDP Act, 2023** and **DPDP Rules, 2025**.
+
+- **Title:** *Ssense: A Domain-Adapted Legal Language Model for Verifiable Statutory Compliance Auditing under India's DPDP Act, 2023*
+- **Status:** Manuscript finalized (under submission / preparation; PDF & LaTeX archived separately)
+- **Open-Weights Release:** [`huggingface.co/PRiyanshu0-1/DPDP-SSense`](https://huggingface.co/PRiyanshu0-1/DPDP-SSense)
+
+### Team & Acknowledgments
+
+| Role | Name | Affiliation | Contribution |
+| :--- | :--- | :--- | :--- |
+| **Author & Lead Developer** | **Priyanshu Roy** ([`priyanshu-ogdev`](https://github.com/priyanshu-ogdev)) | Dept. of CSE, Institute of Engineering and Management, Kolkata | System architecture, Law-LM fine-tuning, RAG, server & MV3 extension, evaluation harness |
+| **Co-Author & Collaborator** | **Anubhav Das** ([`Anubhav225`](https://github.com/Anubhav225)) | Dept. of CSE, Institute of Engineering and Management, Kolkata | Co-author, evaluation & benchmarking collaboration, extension & documentation support |
+| **Faculty Advisor / Professor** | *To be added* | Dept. of CSE, Institute of Engineering and Management, Kolkata | Academic supervision & research guidance |
+| **Faculty Co-Advisor / Reviewer** | *To be added* | *To be added* | Domain / methodological review |
+
+> **Citation:** Structured metadata is available in [`CITATION.cff`](CITATION.cff) (use GitHub's *"Cite this repository"* button in the sidebar).
+
+```bibtex
+@software{roy_das_ssense_2026,
+  author  = {Roy, Priyanshu and Das, Anubhav},
+  title   = {Ssense: A Domain-Adapted Legal Language Model for Statutory Compliance Auditing under India's DPDP Act, 2023},
+  year    = {2026},
+  url     = {https://github.com/priyanshu-ogdev/Ssense},
+  note    = {Open-weights models: https://huggingface.co/PRiyanshu0-1/DPDP-SSense}
+}
+```
+
+---
+
+## ⚠️ Disclaimer & License
+
+- Ssense is an automated compliance-assistance and research tool. Outputs **do not constitute legal advice** and do not replace determinations by the Data Protection Board of India or a court of law.
+- Licensed under the **Apache License 2.0** — see [`LICENSE`](LICENSE).
