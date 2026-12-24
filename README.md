@@ -208,7 +208,7 @@ tsc --noEmit --skipLibCheck --strict src/content/extractor-core.ts src/types/ser
 Ssense is accompanied by a companion research manuscript (maintained separately from this repository) detailing the legal formalization, synthetic data pipeline, alignment methodology, and empirical evaluation under India's **DPDP Act, 2023** and **DPDP Rules, 2025**.
 
 - **Title:** *Ssense: A Domain-Adapted Legal Language Model for Verifiable Statutory Compliance Auditing under India's DPDP Act, 2023*
-- **Status:** Manuscript finalized (under submission / preparation; PDF & LaTeX archived separately)
+- **Status:** Research manuscript in preparation (maintained separately from this repository)
 - **Open-Weights Release:** [`huggingface.co/PRiyanshu0-1/DPDP-SSense`](https://huggingface.co/PRiyanshu0-1/DPDP-SSense)
 
 ### Team & Acknowledgments
@@ -217,8 +217,6 @@ Ssense is accompanied by a companion research manuscript (maintained separately 
 | :--- | :--- | :--- | :--- |
 | **Author & Lead Developer** | **Priyanshu Roy** ([`priyanshu-ogdev`](https://github.com/priyanshu-ogdev)) | Dept. of CSE, Institute of Engineering and Management, Kolkata | System architecture, Law-LM fine-tuning, RAG, server & MV3 extension, evaluation harness |
 | **Co-Author & Collaborator** | **Anubhav Das** ([`Anubhav225`](https://github.com/Anubhav225)) | Dept. of CSE, Institute of Engineering and Management, Kolkata | Co-author, evaluation & benchmarking collaboration, extension & documentation support |
-| **Faculty Advisor / Professor** | *To be added* | Dept. of CSE, Institute of Engineering and Management, Kolkata | Academic supervision & research guidance |
-| **Faculty Co-Advisor / Reviewer** | *To be added* | *To be added* | Domain / methodological review |
 
 > **Citation:** Structured metadata is available in [`CITATION.cff`](CITATION.cff) (use GitHub's *"Cite this repository"* button in the sidebar).
 
