@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+import os
 import time
 import json
 import uuid
@@ -7,8 +8,8 @@ import hashlib
 import urllib.request
 import urllib.error
 
-API_KEY = "REDACTED_SECRET"
-HMAC_SECRET = "REDACTED_SECRET"
+API_KEY = os.getenv("SSENSE_API_KEY", "")
+HMAC_SECRET = os.getenv("SSENSE_HMAC_SECRET", "")
 BASE_URL = "http://localhost:8000"
 
 def generate_hmac_headers(method: str, path: str):

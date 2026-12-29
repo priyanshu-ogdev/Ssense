@@ -32,7 +32,7 @@ tags:
 [![Regulation](https://img.shields.io/badge/Statute-DPDP%20Act%202023%20%26%20Rules%202025-1D4ED8?style=flat-square)](https://www.meity.gov.in/)
 [![Edge](https://img.shields.io/badge/4--bit%20Edge-0%20B%20Cloud%20Egress-047857?style=flat-square)](#compute--environmental-profile)
 [![License](https://img.shields.io/badge/License-Apache%202.0-334155?style=flat-square)](https://www.apache.org/licenses/LICENSE-2.0)
-[![Status](https://img.shields.io/badge/Status-Research%20Preview%20(v1)-B45309?style=flat-square)](#critical-research-advisory)
+[![Status](https://img.shields.io/badge/Status-Research%20Preview%20(v1)-B45309?style=flat-square)](#bias-risks-limitations--diagnostic-root-causes)
 
 <p>
   <a href="#quick-summary-metrics">Summary Metrics</a> &bull;
@@ -58,7 +58,7 @@ tags:
 
 ## Quick Summary Metrics
 
-Evaluated locally on an `NVIDIA GeForce RTX 3060 (12 GB)` in **4-bit NF4** (`strict json.loads()`, `N = 28` Indian policies, `5` routed buckets/policy = `140` buckets, `26` schema classes / `728` cells, `20` present classes / `256` gold positives).
+Evaluated locally on an `NVIDIA GeForce RTX 3060 (12 GB)` using **unmasked Hugging Face `transformers` decoding (`do_sample=False`, 4-bit NF4 — no grammar mask; contrast with production `vLLM` + `XGrammar` CFG decoding)** under strict `json.loads()` (`N = 28` Indian policies, `5` routed buckets/policy = `140` buckets, `26` schema classes / `728` cells, `20` present classes / `256` gold positives).
 
 | Metric | `adapter_raw` (v1) | `adapter + active NS` (patched) | `base_raw` (`Qwen2.5-7B`) | `base + active NS` (patched) | Notes |
 | --- | ---: | ---: | ---: | ---: | --- |
@@ -143,7 +143,7 @@ All headline metrics below use **uniform half-up 3-decimal rounding**, strict **
 | `scl_regex` (patched) | `10 / 0 / 246` | **`1.000`** | `0.039` | `0.075` | `0.040` | `0.520` | `0.160` |
 | `SE_no_m06` (active only, patched) | `32 / 0 / 224` | **`1.000`** `[0.893, 1.000]` | `0.125` | `0.222` | `0.129` | `0.563` | `0.291` |
 | `SE_no_m06` (active only, frozen) | `30 / 2 / 226` | `0.938` | `0.117` | `0.208` | `0.103` | `0.556` | `0.263` |
-| `SE_all` (incl. `DPDP-M06` omission, patched) | `34 / 23 / 222` | `0.597` `[0.467, 0.714]` | `0.133` | `0.217` | `0.136` | `0.542` | `0.149` |
+| `SE_all` (incl. `DPDP-M06` omission, patched) | `34 / 23 / 222` | `0.596` `[0.467, 0.714]` | `0.133` | `0.217` | `0.136` | `0.542` | `0.149` |
 | **Single Models (Raw 5-Bucket SLM)** | | | | | | | |
 | `adapter_raw` (**DPDP-SSense v1**) | `63 / 32 / 193` | `0.663` | `0.246` | `0.359` | `0.245` | `0.589` | `0.253` |
 | `Qwen3.5-4B` (`--no-think`, 4-bit) | `99 / 47 / 157` | **`0.678`** | `0.387` | `0.493` | **`0.385`** | `0.644` | `0.342` |
@@ -194,7 +194,15 @@ All headline metrics below use **uniform half-up 3-decimal rounding**, strict **
 | Bucket latency > `45 s` | **`0 / 150`** (max `37.39 s`) | **`0 / 150`** (max `37.59 s`) | `41 / 140` (max `66.59 s`) |
 | Mean policy latency (`N = 28`) | **`80.5 s`** | `89.8 s` | `181.8 s` |
 
-> *Figures:* Benchmark charts and architecture diagrams generated from the verified runs (`fig1`–`fig6`) are maintained in the repository under `docs/paper/figures_verified/` (and may optionally be mirrored to `figures/` on this Hub repo — see the release upload checklist).
+<p align="center">
+  <img src="./figures/fig1_overall_architecture.png" width="96%" alt="Ssense overall neuro-symbolic architecture" />
+</p>
+<p align="center">
+  <img src="./figures/fig4_model_benchmark_comparison.png" width="49%" alt="Multi-layer benchmark comparison (N=28)" />
+  <img src="./figures/fig6_edge_latency_profile.png" width="49%" alt="RTX 3060 12 GB edge latency profile" />
+</p>
+
+> *Figures:* Verified benchmark charts and architecture diagrams (`fig1`–`fig6`) are hosted under `figures/` on this Hub repo and maintained in the source repository under `docs/figures/`.
 
 ---
 
@@ -235,7 +243,12 @@ base_model = AutoModelForCausalLM.from_pretrained(
 # IMPORTANT: Do NOT call set_scale() or override scaling manually.
 # adapter_config.json sets use_rslora=True (alpha=128, r=128 -> scale=11.3137);
 # PeftModel.from_pretrained() preserves the exact rsLoRA scaling automatically.
-model = PeftModel.from_pretrained(base_model, ADAPTER_REPO)
+# Note: in this Hub monorepo layout, the adapter weights reside in `models/audit-model-final-adapter`.
+model = PeftModel.from_pretrained(
+    base_model,
+    ADAPTER_REPO,
+    subfolder="models/audit-model-final-adapter",
+)
 model.eval()
 
 system_prompt = (
@@ -305,7 +318,11 @@ Do **not** call `merge_and_unload()` on a 4-bit `bitsandbytes` model. To export 
 
 ```python
 base_bf16 = AutoModelForCausalLM.from_pretrained(BASE_MODEL, torch_dtype=torch.bfloat16, device_map="cpu")
-merged = PeftModel.from_pretrained(base_bf16, ADAPTER_REPO).merge_and_unload()
+merged = PeftModel.from_pretrained(
+    base_bf16,
+    ADAPTER_REPO,
+    subfolder="models/audit-model-final-adapter",
+).merge_and_unload()
 merged.save_pretrained("./dpdp-ssense-merged-bf16")
 tokenizer.save_pretrained("./dpdp-ssense-merged-bf16")
 ```
@@ -318,7 +335,7 @@ For full production orchestration (5-bucket clause routing, deterministic `scl_r
 
 We document every known failure mode verified in code and GPU logs:
 
-1. **Boilerplate Negative-Class Shortcut (`57/140 = 40.7%` buckets):** In `ml/data-forge/gan_forge.py`, every synthetic compliant SFT example shared an identical verbatim reasoning sentence (*"No explicit, active contradictions of the DPDP Act 2023 or DPDP Rules 2025 were found in the policy text."*). The adapter memorized this template and emits `violations: []` on `62/140` (`44.3%`) real corporate policy buckets, heavily depressing recall (`0.246`).
+1. **Boilerplate Negative-Class Shortcut (`57/140 = 40.7%` buckets):** Prior to v2 remediation, in `ml/data-forge/gan_forge.py`, every synthetic compliant SFT example shared an identical verbatim reasoning sentence (*"No explicit, active contradictions of the DPDP Act 2023 or DPDP Rules 2025 were found in the policy text."*). The adapter memorized this template and emits `violations: []` on `62/140` (`44.3%`) real corporate policy buckets, heavily depressing recall (`0.246`).
 2. **Missing Tail Keys (`41/97` strict / `41/98` raw = `41.8%`):** `21/140` buckets omit `network_action` and `offending_entities` (dropping raw pre-repair schema validity from `98.6%` JSON to `83.6%` strict schema). Post-generation schema defaults or constrained decoding resolve this cleanly at serving time.
 3. **Training-vs-Inference Prompt Mismatch & Aggressive SimPO (`β = 2.0`):** v1 SFT used a 1-line system prompt whereas production inference injects detailed active-claim firewall rules; paired with `β = 2.0` SimPO, this further suppresses borderline violation recall.
 4. **AI-Generated Silver Reference Labels (No Human κ):** Evaluation labels (`256` positives) are AI-generated drafts without blind legal-advocate dual annotation. Cross-shard skew (`shard_2.json`: `8/11` `CB`, `8/8` `SEC`) is disclosed above.

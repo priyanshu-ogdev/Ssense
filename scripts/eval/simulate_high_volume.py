@@ -1,3 +1,4 @@
+import os
 import asyncio
 import time
 import httpx
@@ -34,11 +35,11 @@ async def fetch_audit(client, item, idx):
         timestamp = str(int(time.time() * 1000))
         nonce = str(uuid.uuid4())
         payload = f"POST:/v1/audit/by-url:{timestamp}:{nonce}"
-        secret = "REDACTED_SECRET"
+        secret = os.getenv("SSENSE_HMAC_SECRET", "")
         signature = hmac.new(secret.encode("utf-8"), payload.encode("utf-8"), hashlib.sha256).hexdigest()
         
         headers = {
-            "X-Ssense-API-Key": "REDACTED_SECRET",
+            "X-Ssense-API-Key": os.getenv("SSENSE_API_KEY", ""),
             "X-Ssense-Signature": signature,
             "X-Ssense-Timestamp": timestamp,
             "X-Ssense-Nonce": nonce

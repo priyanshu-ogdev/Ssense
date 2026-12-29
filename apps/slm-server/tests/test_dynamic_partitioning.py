@@ -12,7 +12,7 @@ from engine import (
 
 class TestDynamicPartitioning(unittest.TestCase):
     def test_compute_dynamic_partition_budgets_rtx3060_12gb(self):
-        """12GB GPU should reserve ~2.6GB for KV cache and allocate ~9.4GB for weights."""
+        """12GB GPU should reserve ~0.96GB for KV cache (8% rule, min 0.95GB) to maximize layer residency."""
         total_vram_gb = 12.0
         total_ram_gb = 32.0
         gpu_budget, cpu_budget, kv_headroom = compute_dynamic_partition_budgets(
@@ -22,16 +22,17 @@ class TestDynamicPartitioning(unittest.TestCase):
         )
         # GPU weight budget + KV headroom must sum to total VRAM
         self.assertAlmostEqual(gpu_budget + kv_headroom, total_vram_gb, places=2)
-        # Headroom must be at least 2.0GB
-        self.assertGreaterEqual(kv_headroom, 2.0)
-        # GPU weight budget should be between 8.5GB and 10.0GB
-        self.assertGreaterEqual(gpu_budget, 8.5)
-        self.assertLessEqual(gpu_budget, 10.0)
-        # CPU budget must safely accommodate the remainder (~6GB)
+        # Headroom matches engine.py tuned formula: max(0.95, min(1.8, total_vram_gb * 0.08))
+        self.assertGreaterEqual(kv_headroom, 0.95)
+        self.assertLessEqual(kv_headroom, 1.8)
+        # GPU weight budget should be between 10.0GB and 11.1GB on 12GB VRAM
+        self.assertGreaterEqual(gpu_budget, 10.0)
+        self.assertLessEqual(gpu_budget, 11.1)
+        # CPU budget must safely accommodate the remainder
         self.assertGreaterEqual(cpu_budget, 16.0)
 
     def test_compute_dynamic_partition_budgets_8gb_gpu(self):
-        """8GB GPU should reserve ~2.0GB for KV cache and allocate ~6.0GB for weights."""
+        """8GB GPU should reserve >=0.95GB for KV cache and allocate ~7.05GB for weights."""
         total_vram_gb = 8.0
         total_ram_gb = 32.0
         gpu_budget, cpu_budget, kv_headroom = compute_dynamic_partition_budgets(
@@ -40,9 +41,10 @@ class TestDynamicPartitioning(unittest.TestCase):
             model_weight_gb=15.2,
         )
         self.assertAlmostEqual(gpu_budget + kv_headroom, total_vram_gb, places=2)
-        self.assertGreaterEqual(kv_headroom, 2.0)
-        self.assertGreaterEqual(gpu_budget, 5.0)
-        self.assertLessEqual(gpu_budget, 6.5)
+        self.assertGreaterEqual(kv_headroom, 0.95)
+        self.assertLessEqual(kv_headroom, 1.8)
+        self.assertGreaterEqual(gpu_budget, 6.2)
+        self.assertLessEqual(gpu_budget, 7.1)
 
     def test_compute_dynamic_partition_budgets_24gb_gpu(self):
         """24GB GPU should cap KV headroom reasonably and allocate ample GPU memory."""

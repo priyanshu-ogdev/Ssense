@@ -1,3 +1,4 @@
+import os
 import urllib.request
 import json
 import time
@@ -5,8 +6,8 @@ import hmac
 import hashlib
 import uuid
 
-API_KEY = "REDACTED_SECRET"
-HMAC_SECRET = "REDACTED_SECRET"
+API_KEY = os.getenv("SSENSE_API_KEY", "")
+HMAC_SECRET = os.getenv("SSENSE_HMAC_SECRET", "")
 BASE_URL = "http://localhost:8000"
 
 def gen_headers(path):

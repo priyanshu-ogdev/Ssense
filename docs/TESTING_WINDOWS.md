@@ -81,11 +81,11 @@ cd C:\Projects\Ssense\apps\slm-server
 
 # Generate API key (32-byte URL-safe token)
 python -c "import secrets; print(secrets.token_urlsafe(32))"
-# Example output: REDACTED_SECRET
+# Example output: <YOUR_API_KEY>
 
 # Copy that output. Now generate HMAC secret (48-byte token)
 python -c "import secrets; print(secrets.token_urlsafe(48))"
-# Example output: REDACTED_SECRET
+# Example output: <YOUR_HMAC_SECRET>
 
 # Save both values — you will need them in TWO places:
 #   1. apps\slm-server\.env    (for the Docker server)
@@ -98,9 +98,9 @@ Now create the `.env` file for the server. Replace the example values with your 
 # Create .env (use the API_KEY and HMAC_SECRET you just generated)
 @"
 SSENSE_ENV=development
-SSENSE_API_KEYS=REDACTED_SECRET
+SSENSE_API_KEYS=<YOUR_API_KEY>
 SSENSE_ENTERPRISE_API_KEYS=
-SSENSE_HMAC_SECRET=REDACTED_SECRET
+SSENSE_HMAC_SECRET=<YOUR_HMAC_SECRET>
 SSENSE_ALLOWED_ORIGINS=*
 SSENSE_MAX_QUEUE_DEPTH=5000
 "@ | Out-File -FilePath .env -Encoding utf8
@@ -216,7 +216,7 @@ Invoke-RestMethod `
     -Uri "http://localhost:8000/v1/audit/by-url" `
     -Method POST `
     -ContentType "application/json" `
-    -Headers @{ "X-Ssense-API-Key" = "REDACTED_SECRET" } `
+    -Headers @{ "X-Ssense-API-Key" = "<YOUR_API_KEY>" } `
     -Body $body
 
 # Expected response (first call — takes 30-120s on CPU, subsequent calls instant):
@@ -233,7 +233,7 @@ Invoke-RestMethod `
 Invoke-RestMethod `
     -Uri "http://localhost:8000/v1/audit/amazon.in" `
     -Method GET `
-    -Headers @{ "X-Ssense-API-Key" = "REDACTED_SECRET" }
+    -Headers @{ "X-Ssense-API-Key" = "<YOUR_API_KEY>" }
 
 # Expected response:
 # source    : hot_cache          ← served from in-memory hot layer
@@ -255,7 +255,7 @@ Python script since PowerShell SSE handling is verbose:
 @"
 import urllib.request, json, sys
 
-API_KEY = "REDACTED_SECRET"  # your key
+API_KEY = "<YOUR_API_KEY>"  # your key
 URL     = "http://localhost:8000/v1/chat/stream"
 
 payload = json.dumps({
@@ -311,7 +311,7 @@ req = urllib.request.Request('http://localhost:8000/v1/chat/stream',
     data=b'$($body -replace \"'\",\"''\")',
     method='POST')
 req.add_header('Content-Type', 'application/json')
-req.add_header('X-Ssense-API-Key', 'REDACTED_SECRET')
+req.add_header('X-Ssense-API-Key', '<YOUR_API_KEY>')
 with urllib.request.urlopen(req) as r:
     print(r.read(500).decode())
 "
@@ -330,7 +330,7 @@ Invoke-RestMethod `
     -Uri "http://localhost:8000/v1/audit/by-url" `
     -Method POST `
     -ContentType "application/json" `
-    -Headers @{ "X-Ssense-API-Key" = "REDACTED_SECRET" } `
+    -Headers @{ "X-Ssense-API-Key" = "<YOUR_API_KEY>" } `
     -Body $body
 
 # source will be "inference" again (fresh run, not served from cache)
@@ -358,8 +358,8 @@ with full HMAC-SHA256 signatures. Test this layer explicitly:
 @"
 import hmac, hashlib, time, uuid, json, urllib.request, ssl
 
-API_KEY     = "REDACTED_SECRET"
-HMAC_SECRET = "REDACTED_SECRET"
+API_KEY     = "<YOUR_API_KEY>"
+HMAC_SECRET = "<YOUR_HMAC_SECRET>"
 BASE_URL    = "https://localhost"   # through Nginx TLS
 
 # The same signing algorithm used by api-client.ts
@@ -426,8 +426,8 @@ npm install
 # Create .env.production — paste YOUR generated values
 @"
 VITE_SSENSE_SERVER_URL=https://localhost
-VITE_SSENSE_API_KEY=REDACTED_SECRET
-VITE_SSENSE_HMAC_SECRET=REDACTED_SECRET
+VITE_SSENSE_API_KEY=<YOUR_API_KEY>
+VITE_SSENSE_HMAC_SECRET=<YOUR_HMAC_SECRET>
 "@ | Out-File -FilePath .env.production -Encoding utf8
 
 # Build the extension
@@ -557,7 +557,7 @@ docker compose --profile cpu up -d --force-recreate slm-server-cpu
 Invoke-RestMethod `
     -Uri "http://localhost:8000/v1/audit/amazon.in" `
     -Method GET `
-    -Headers @{ "X-Ssense-API-Key" = "REDACTED_SECRET" }
+    -Headers @{ "X-Ssense-API-Key" = "<YOUR_API_KEY>" }
 
 # Should show source = "hot_cache" or "persistent_cache"
 # trust_score, violations all populated

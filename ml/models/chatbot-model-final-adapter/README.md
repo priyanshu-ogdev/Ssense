@@ -96,7 +96,8 @@ from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
 from peft import PeftModel
 
 BASE_MODEL = "unsloth/Qwen2.5-7B-Instruct"
-ADAPTER_PATH = "./ml/models/chatbot-model-final-adapter"  # or Hub repo ID
+ADAPTER_REPO = "PRiyanshu0-1/DPDP-SSense"
+ADAPTER_SUBFOLDER = "models/chatbot-model-final-adapter"
 
 bnb_config = BitsAndBytesConfig(
     load_in_4bit=True,
@@ -114,7 +115,7 @@ base_model = AutoModelForCausalLM.from_pretrained(
 )
 
 # Preserve use_rslora=True scaling (16 / sqrt(64) = 2.0); do NOT call set_scale().
-model = PeftModel.from_pretrained(base_model, ADAPTER_PATH)
+model = PeftModel.from_pretrained(base_model, ADAPTER_REPO, subfolder=ADAPTER_SUBFOLDER)
 model.eval()
 
 messages = [

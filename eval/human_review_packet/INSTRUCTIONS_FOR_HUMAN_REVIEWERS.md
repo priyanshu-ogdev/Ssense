@@ -23,7 +23,7 @@
    - *(Optional triage aid, **not** blind:)* If only one reviewer is available or you are doing assisted adjudication instead of blind dual labelling, you may review [draft_labels_merged.json](file:///d:/1%29MY%20PROJECTS/ssense/eval/ai_draft_labels/draft_labels_merged.json) starting with the `148` items marked `needs_human_review: true` — and **disclose in the paper** that human review was AI-assisted (single reviewer, no blind Cohen's $\kappa$).
 4. **Compute real inter-annotator agreement:**
    ```powershell
-   & "d:\1)MY PROJECTS\ssense\.venv-eval\Scripts\python.exe" ml/evals/run_real_eval.py agree `
+   & "d:\Ssense\.venv-eval\Scripts\python.exe" ml/evals/run_real_eval.py agree `
      --server apps/slm-server `
      --first eval/labeller_a.json `
      --second eval/labeller_b.json
@@ -31,6 +31,6 @@
 5. **Resolve disagreements** (before checking model outputs) and save the adjudicated file as `eval/gold.json`.
 6. **Re-score saved real GPU logs:**
    ```powershell
-   & "d:\1)MY PROJECTS\ssense\.venv-eval\Scripts\python.exe" scripts/build_eval_summary.py
-   & "d:\1)MY PROJECTS\ssense\.venv-eval\Scripts\python.exe" scripts/mcnemar_and_timing.py --gold eval/gold.json
+   & "d:\Ssense\.venv-eval\Scripts\python.exe" scripts/build_eval_summary.py
+   & "d:\Ssense\.venv-eval\Scripts\python.exe" scripts/mcnemar_and_timing.py --gold eval/gold.json
    ```

@@ -4,7 +4,7 @@
 
 **Sovereign, on-device auditing of privacy policies under India's Digital Personal Data Protection (DPDP) Act, 2023 and DPDP Rules, 2025 — running locally on a single 12 GB consumer GPU with zero cloud egress.**
 
-[![Version](https://img.shields.io/badge/version-1.0.0-2563eb.svg)](apps/extension/public/manifest.json)
+[![Version](https://img.shields.io/badge/version-2.3.0-2563eb.svg)](CITATION.cff)
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
 [![Hugging Face](https://img.shields.io/badge/Hugging%20Face-PRiyanshu0--1%2FDPDP--SSense-ffcc00.svg?logo=huggingface&logoColor=000)](https://huggingface.co/PRiyanshu0-1/DPDP-SSense)
 [![Python & FastAPI](https://img.shields.io/badge/Server-Python%20%7C%20FastAPI-009688.svg?logo=fastapi&logoColor=white)](apps/slm-server/main.py)
@@ -93,19 +93,19 @@ All headline metrics below use **uniform half-up 3-decimal rounding** from `docs
 | `adapter + NS` *(patched)* | `89 / 32 / 167` | `0.736` | `0.348` | `0.472` | `0.309` | `0.640 / 0.621` | `0.359 / 0.293` | Frozen `uF1=0.467`; `p_holm=8.05e-6` |
 | `Qwen3.5-4B` (`--no-think`) | `99 / 47 / 157` | `0.678` | `0.387` | `0.493` | `0.385` | `0.644 / 0.618` | `0.342 / 0.268` | `VEGA 98.9%`; gold sec. `81.9%` |
 | `Qwen3.5-4B + NS` *(patched)* | `115 / 47 / 141` | `0.710` | `0.449` | `0.550` | `0.419` | `0.675 / 0.649` | `0.401 / 0.328` | Frozen `uF1=0.544`; `p_holm=0.0188` |
-| `base_raw` (`Qwen2.5-7B`) | `129 / 69 / 127` | `0.652` | `0.504` | `0.568` | `0.350` | `0.679 / 0.639` | `0.384 / 0.289` | `VEGA 92.6%`; `89.8 s/policy` |
+| `base_raw` (`Qwen2.5-7B`) | `129 / 69 / 127` | `0.652` | `0.504` | `0.568` | `0.350` | `0.679 / 0.638` | `0.384 / 0.289` | `VEGA 92.6%`; `89.8 s/policy` |
 | **`base + NS` *(patched)*** | `147 / 69 / 109` | **`0.681`** | **`0.574`** | **`0.623`** | `0.393` | **`0.714 / 0.674`** | **`0.447 / 0.355`** | Frozen `uF1=0.617`; `p_holm=2.75e-4` |
-| `dual + NS*` *(exploratory)* | `165 / 85 / 91` | `0.660` | `0.645` | `0.652` | `0.441` | `0.732 / 0.683` | `0.467 / 0.366` | Frozen `uF1=0.650`; **n.s.** vs. `base+NS` (`p_holm=1.000`) |
+| `dual + NS*` *(exploratory)* | `165 / 85 / 91` | `0.660` | `0.645` | `0.652` | `0.441` | `0.732 / 0.682` | `0.467 / 0.366` | Frozen `uF1=0.650`; **n.s.** vs. `base+NS` (`p_holm=1.000`) |
 | In-sample oracle dummy | `182 / 42 / 74` | `0.813` | `0.711` | `0.758` | — | `0.811 / 0.786` | `0.643 / 0.582` | Uses test-set priors (`Acc=0.841`) |
 
 <p align="center">
-  <img src="docs/paper/figures_verified/fig4_model_benchmark_comparison.png" width="49%" alt="Multi-layer benchmark comparison and structural reliability" />
-  <img src="docs/paper/figures_verified/fig6_edge_latency_profile.png" width="49%" alt="RTX 3060 12 GB edge latency profile" />
+  <img src="docs/figures/fig4_model_benchmark_comparison.png" width="49%" alt="Multi-layer benchmark comparison and structural reliability" />
+  <img src="docs/figures/fig6_edge_latency_profile.png" width="49%" alt="RTX 3060 12 GB edge latency profile" />
 </p>
 
 <p align="center">
-  <img src="docs/paper/figures_verified/fig8_extension_interface.png" width="49%" alt="Manifest V3 extension interface (demo account, PII masked)" />
-  <img src="docs/paper/figures_verified/fig9_dashboard_and_pipeline.png" width="49%" alt="Portfolio dashboard and verified six-stage execution pipeline" />
+  <img src="docs/figures/fig8_extension_interface.png" width="49%" alt="Manifest V3 extension interface (demo account, PII masked)" />
+  <img src="docs/figures/fig9_dashboard_and_pipeline.png" width="49%" alt="Portfolio dashboard and verified six-stage execution pipeline" />
 </p>
 
 > *UI screenshots (`fig8`, `fig9`) show an illustrative demonstration session with a masked neutral demo account; displayed UI trust scores are not part of the `eval/run1`–`run3` empirical benchmarks.*
@@ -133,9 +133,8 @@ ssense/
 ├── ml/                            # Data Forge prompts, training configs & eval metrics
 ├── eval/                          # Frozen GPU logs, manifests, policies & AI silver labels
 ├── scripts/                       # Deterministic stats, multi-layer eval & figure generators
-├── docs/                          # Technical documentation, BENCHMARKS.md & paper figures
-├── ssense_dpdp.md                 # Primary journal manuscript source
-└── JOURNAL_START_HANDOFF.md       # Ground-truth changelog & submission handoff
+├── docs/                          # Technical docs, BENCHMARKS.md, evaluation logs & verified figures
+└── CITATION.cff                   # Machine-readable software citation metadata
 ```
 
 ---
@@ -145,7 +144,7 @@ ssense/
 Open-weights artifacts are hosted at **[`PRiyanshu0-1/DPDP-SSense`](https://huggingface.co/PRiyanshu0-1/DPDP-SSense)**.
 
 - **Important note before deploying:** Because our controlled evaluation shows unadapted `Qwen/Qwen2.5-7B-Instruct` outperforming the current `audit-model-final-adapter` checkpoint on recall and Micro-F1 (see [Benchmarks](docs/BENCHMARKS.md)), pair any local deployment with the **active-claim deterministic guardrails** (`scl_regex` + `statutory_engine` without `DPDP-M06`) and treat `base` + active NS as the primary evaluated baseline.
-- Review the [`eval/`](eval/) transparency disclosures and [`JOURNAL_START_HANDOFF.md`](JOURNAL_START_HANDOFF.md) before downstream use.
+- Review the [`eval/`](eval/) transparency disclosures and [`docs/BENCHMARKS.md`](docs/BENCHMARKS.md) before downstream use.
 
 ---
 
@@ -220,29 +219,29 @@ npm run build
 |---|---|
 | [`docs/BENCHMARKS.md`](docs/BENCHMARKS.md) | Complete verified benchmark showcase (`run1 → run3`, 20-class F1, statistics, grounding, diagnostics, APLiance re-audit, repro commands) |
 | [`docs/README.md`](docs/README.md) | Master technical documentation map |
-| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | System architecture & design history |
-| [`docs/SLM_Server_Architecture.md`](docs/SLM_Server_Architecture.md) | Inference serving engine, caching & backend layout |
+| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | System architecture, Mermaid diagrams, serving paths & design history |
 | [`docs/SECURITY.md`](docs/SECURITY.md) | Threat model, HMAC signing, SSRF & prompt-injection defenses |
-| [`docs/evaluation/section8_stats_verified.md`](docs/evaluation/section8_stats_verified.md) | Deterministically verified Section VIII statistics summary |
+| [`docs/figures/`](docs/figures/) | Verified publication-grade benchmark, architecture & UI figures (`fig1`–`fig10`) |
+| [`docs/evaluation/section8_stats_verified.md`](docs/evaluation/section8_stats_verified.md) | Deterministically verified statistical summary (`N = 28`) |
 | [`docs/evaluation/industry_report/BENCHMARK_REPORT.md`](docs/evaluation/industry_report/BENCHMARK_REPORT.md) | Regenerated multi-pillar benchmark report & SHA-256 manifest checks |
 | [`docs/huggingface/DPDP_SSENSE_HF_CARD.md`](docs/huggingface/DPDP_SSENSE_HF_CARD.md) | Hugging Face model card for [`PRiyanshu0-1/DPDP-SSense`](https://huggingface.co/PRiyanshu0-1/DPDP-SSense) |
 | [`docs/huggingface/UPLOAD_CHECKLIST.md`](docs/huggingface/UPLOAD_CHECKLIST.md) | Step-by-step Hugging Face upload & verification checklist |
-| [`docs/paper/PAPER_ATTACHMENT_DESIGN.md`](docs/paper/PAPER_ATTACHMENT_DESIGN.md) | Complete Elsevier research-paper attachment blueprint (5 zero-blank-cell Markdown + LaTeX tables, `RQ1–RQ4`, figure map) |
-| [`ssense_dpdp.md`](ssense_dpdp.md) | Full journal manuscript source (Tables I–XXIII, Figs. 1–10) |
-| [`JOURNAL_START_HANDOFF.md`](JOURNAL_START_HANDOFF.md) | Ground-truth changelog, audit fixes & remaining submission checklist |
+| [`CITATION.cff`](CITATION.cff) | Machine-readable software citation metadata |
 
 ---
 
 ## Citation
 
-If you use Ssense, its DPDP taxonomy/rule engine, or its reproducible evaluation harness in research, please cite the manuscript:
+If you use Ssense, its DPDP taxonomy/rule engine, or its reproducible evaluation harness in research, please cite this software using [`CITATION.cff`](CITATION.cff):
 
 ```bibtex
-@misc{ssense_dpdp_2026,
-  title  = {Ssense: A Neuro-Symbolic Framework and Empirical Analysis of Domain Adaptation for DPDP Act Compliance Auditing},
-  year   = {2026},
-  url    = {https://huggingface.co/PRiyanshu0-1/DPDP-SSense},
-  note   = {Software, statutory schemas, and reproducible evaluation logs (Apache-2.0)}
+@software{ssense_dpdp_2026,
+  title   = {Ssense: Offline Neuro-Symbolic Auditing of Privacy Policies under India's DPDP Act},
+  author  = {Roy, Priyanshu and Das, Anubhav},
+  year    = {2026},
+  version = {2.3.0},
+  url     = {https://github.com/priyanshu-ogdev/Ssense},
+  note    = {Software, statutory schemas, and reproducible evaluation logs (Apache-2.0). Model weights: https://huggingface.co/PRiyanshu0-1/DPDP-SSense}
 }
 ```
 

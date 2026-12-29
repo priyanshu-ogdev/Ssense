@@ -83,26 +83,26 @@ Measured via `scripts/eval_sota_baselines.py --dry-run` on `eval/policies_v2_n28
 ```powershell
 # 1. Gemini 3.8 Flash (install SDK once: pip install google-genai)
 $env:GEMINI_API_KEY = "<YOUR_KEY>"
-& "d:\1)MY PROJECTS\ssense\.venv-eval\Scripts\python.exe" scripts/eval_sota_baselines.py --backend gemini --model gemini-3.8-flash --mode bucket --policies eval/policies_v2_n28 --out eval/sota_baselines
-& "d:\1)MY PROJECTS\ssense\.venv-eval\Scripts\python.exe" scripts/eval_sota_baselines.py --backend gemini --model gemini-3.8-flash --mode full_policy --policies eval/policies_v2_n28 --max-new-tokens 4096 --out eval/sota_baselines
+& "d:\Ssense\.venv-eval\Scripts\python.exe" scripts/eval_sota_baselines.py --backend gemini --model gemini-3.8-flash --mode bucket --policies eval/policies_v2_n28 --out eval/sota_baselines
+& "d:\Ssense\.venv-eval\Scripts\python.exe" scripts/eval_sota_baselines.py --backend gemini --model gemini-3.8-flash --mode full_policy --policies eval/policies_v2_n28 --max-new-tokens 4096 --out eval/sota_baselines
 
 # 2. GPT-6 Luna (no extra SDK needed; works via OpenAI REST or OpenRouter --base-url)
 $env:OPENAI_API_KEY = "<YOUR_KEY>"
-& "d:\1)MY PROJECTS\ssense\.venv-eval\Scripts\python.exe" scripts/eval_sota_baselines.py --backend openai --model gpt-6-luna --mode bucket --policies eval/policies_v2_n28 --out eval/sota_baselines
-& "d:\1)MY PROJECTS\ssense\.venv-eval\Scripts\python.exe" scripts/eval_sota_baselines.py --backend openai --model gpt-6-luna --mode full_policy --policies eval/policies_v2_n28 --max-new-tokens 4096 --out eval/sota_baselines
+& "d:\Ssense\.venv-eval\Scripts\python.exe" scripts/eval_sota_baselines.py --backend openai --model gpt-6-luna --mode bucket --policies eval/policies_v2_n28 --out eval/sota_baselines
+& "d:\Ssense\.venv-eval\Scripts\python.exe" scripts/eval_sota_baselines.py --backend openai --model gpt-6-luna --mode full_policy --policies eval/policies_v2_n28 --max-new-tokens 4096 --out eval/sota_baselines
 
 # 3. Qwen3.5-4B / 9B (in a separate venv with latest transformers supporting Qwen3_5ForConditionalGeneration)
 python scripts/eval_sota_baselines.py --backend local_hf --model Qwen/Qwen3.5-4B --quant 4bit --mode bucket --policies eval/policies_v2_n28 --out eval/sota_baselines
 python scripts/eval_sota_baselines.py --backend local_hf --model Qwen/Qwen3.5-9B --quant 4bit --mode bucket --policies eval/policies_v2_n28 --out eval/sota_baselines
 
 # 4. Score ANY generated JSONL identically with our patched harness
-& "d:\1)MY PROJECTS\ssense\.venv-eval\Scripts\python.exe" scripts/eval_multi_layer.py score --server apps/slm-server --policies eval/policies_v2_n28 --gold eval/ai_draft_labels/draft_labels_merged_n28.json --in-dir eval/sota_baselines --out-dir docs/evaluation/metrics_sota_baselines
+& "d:\Ssense\.venv-eval\Scripts\python.exe" scripts/eval_multi_layer.py score --server apps/slm-server --policies eval/policies_v2_n28 --gold eval/ai_draft_labels/draft_labels_merged_n28.json --in-dir eval/sota_baselines --out-dir docs/evaluation/metrics_sota_baselines
 
 # 5. APLiance 16-attribute parity test (schema already exported!)
-& "d:\1)MY PROJECTS\ssense\.venv-eval\Scripts\python.exe" scripts/eval_apliance_parity.py run --backend local_hf --model ml/models/base/Qwen2.5-7B-Instruct --adapter ml/models/audit-model-final-adapter --quant 4bit --mode apliance_zeroshot --policies-dir eval/policies_v2_n28 --output eval/apliance_parity/adapter_zeroshot.jsonl
+& "d:\Ssense\.venv-eval\Scripts\python.exe" scripts/eval_apliance_parity.py run --backend local_hf --model ml/models/base/Qwen2.5-7B-Instruct --adapter ml/models/audit-model-final-adapter --quant 4bit --mode apliance_zeroshot --policies-dir eval/policies_v2_n28 --output eval/apliance_parity/adapter_zeroshot.jsonl
 
 # 6. Regenerate final 6-pillar report + JSON + IEEEtran LaTeX tables
-& "d:\1)MY PROJECTS\ssense\.venv-eval\Scripts\python.exe" scripts/generate_industry_benchmark_report.py --repo-root "d:\1)MY PROJECTS\ssense" --out-dir docs/evaluation/industry_report
+& "d:\Ssense\.venv-eval\Scripts\python.exe" scripts/generate_industry_benchmark_report.py --repo-root "d:\Ssense" --out-dir docs/evaluation/industry_report
 ```
 
 ---

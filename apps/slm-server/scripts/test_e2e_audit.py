@@ -1,7 +1,8 @@
+import os
 import httpx
 import json
 
-API_KEY = "REDACTED_SECRET"
+API_KEY = os.getenv("SSENSE_API_KEY", "")
 URL = "http://127.0.0.1:8000/v1/audit/by-url"
 
 payload = {

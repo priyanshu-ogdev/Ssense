@@ -29,8 +29,8 @@ if hasattr(sys.stderr, "reconfigure"):
     sys.stderr.reconfigure(encoding="utf-8", errors="replace", line_buffering=True)
 
 # Shared credentials matching apps/slm-server/.env and apps/extension/.env
-API_KEY = "REDACTED_SECRET"
-HMAC_SECRET = "REDACTED_SECRET"
+API_KEY = os.getenv("SSENSE_API_KEY", "")
+HMAC_SECRET = os.getenv("SSENSE_HMAC_SECRET", "")
 BASE_URL = "http://localhost:8000"
 
 def gen_headers(path: str, method: str = "POST"):
@@ -232,7 +232,7 @@ HOW TO DEMO THIS LIVE TO YOUR PANEL MEMBERS:
    - Turn ON the 'Developer mode' toggle (top-right corner).
    - Click the 'Load unpacked' button.
    - Select the folder:
-     D:\\1)MY PROJECTS\\ssense\\apps\\extension\\dist
+     d:\\Ssense\\apps\\extension\\dist
    - Click the puzzle icon (Extensions) in Chrome's top toolbar, then PIN 'Ssense'.
 
 2. SHOWCASE COMPLIANT ENTERPRISE SITE:
@@ -259,7 +259,7 @@ HOW TO DEMO THIS LIVE TO YOUR PANEL MEMBERS:
    - The AI answers in real time with grounded citations from the DPDP Act 2023.
 
 5. ACADEMIC & RESEARCH ASSETS TO SHOW:
-   - Research Paper: docs/paper/ssense_paper.md (IEEE Transactions Format)
+   - Benchmarks & Audits: docs/BENCHMARKS.md
    - Evaluation Benchmark Report: EVALUATION_REPORT.md (100 Enterprise Policies)
    - Evaluation Radar & Metrics: fig7_comparative_radar_benchmark.png
 """)

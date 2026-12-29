@@ -3,7 +3,7 @@
 ## 1. Execution Environment
 
 - **OS:** Windows (PowerShell 5.1)
-- **Python venv:** `d:\1)MY PROJECTS\ssense\.venv-eval` (Python `3.12.10`)
+- **Python venv:** `d:\Ssense\.venv-eval` (Python `3.12.10`)
 - **Hardware:** `NVIDIA GeForce RTX 3060` (`12,288 MiB` GDDR6 VRAM) + host CPU RAM offload
 - **Key package pins** (full freeze in [eval/environment.txt](file:///d:/1%29MY%20PROJECTS/ssense/eval/environment.txt)):
   - `torch==2.14.1+cu126`
@@ -17,7 +17,7 @@
 
 ```powershell
 # Adapter run (30/30 complete, EXIT=0)
-& "d:\1)MY PROJECTS\ssense\.venv-eval\Scripts\python.exe" ml/evals/run_real_eval.py run `
+& "d:\Ssense\.venv-eval\Scripts\python.exe" ml/evals/run_real_eval.py run `
   --server apps/slm-server `
   --policies eval/policies `
   --base ml/models/base/Qwen2.5-7B-Instruct `
@@ -28,7 +28,7 @@
   --out eval/run1
 
 # Base run (30/30 complete, EXIT=0)
-& "d:\1)MY PROJECTS\ssense\.venv-eval\Scripts\python.exe" ml/evals/run_real_eval.py run `
+& "d:\Ssense\.venv-eval\Scripts\python.exe" ml/evals/run_real_eval.py run `
   --server apps/slm-server `
   --policies eval/policies `
   --base ml/models/base/Qwen2.5-7B-Instruct `
@@ -38,7 +38,7 @@
   --out eval/run1
 
 # Reproduce docs/evaluation/metrics/* (does NOT touch eval/run1/)
-& "d:\1)MY PROJECTS\ssense\.venv-eval\Scripts\python.exe" scripts/build_eval_summary.py
+& "d:\Ssense\.venv-eval\Scripts\python.exe" scripts/build_eval_summary.py
 ```
 
 Total combined GPU execution wall time: **`3h 45m 16s`** (`task-2667`, `EXIT=0`).
@@ -100,7 +100,7 @@ Locked before fetching in [eval/selected_companies_locked.csv](file:///d:/1%29MY
 
 ## 5. Option A Bugfix Patches (Ready to Apply — Do Not Mix with `eval/run1/`)
 
-Verified in isolated `share` worktrees and backed up to [option_a_patches](file:///C:/Users/anubh/.gemini/antigravity/brain/319c87c3-1a34-48f4-9978-e0adbd3fe833/scratch/option_a_patches/):
+Verified in isolated `share` worktrees and backed up to [option_a_patches](file:///<USER_HOME>/.gemini/antigravity/brain/319c87c3-1a34-48f4-9978-e0adbd3fe833/scratch/option_a_patches/):
 - `server_fixer.patch` + `test_server_bugfixes.py` — **`34 / 34` PASS** (`EXIT=0`).
 - `eval_fixer.patch` + `run_real_eval.py` + `test_eval_suite.py` — **`33 / 33` PASS** (`EXIT=0`).
 

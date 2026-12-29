@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+import os
 import urllib.request
 import json
 import time
@@ -11,8 +12,8 @@ if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace", line_buffering=True)
     sys.stderr.reconfigure(encoding="utf-8", errors="replace", line_buffering=True)
 
-API_KEY = "REDACTED_SECRET"
-HMAC_SECRET = "REDACTED_SECRET"
+API_KEY = os.getenv("SSENSE_API_KEY", "")
+HMAC_SECRET = os.getenv("SSENSE_HMAC_SECRET", "")
 BASE_URL = "http://localhost:8000"
 
 def gen_headers(path):

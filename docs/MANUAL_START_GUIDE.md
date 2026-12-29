@@ -250,7 +250,7 @@ npm run dev
 4. In the top-left corner, click the **Load unpacked** button.
 5. In the file picker dialog, navigate to your project directory and select:
    ```
-   D:\1)MY PROJECTS\ssense\apps\extension\dist
+   d:\Ssense\apps\extension\dist
    ```
 6. Ssense will appear in your extension list! Click the puzzle icon in Chrome's toolbar and pin **Ssense DPDP Shield**.
 

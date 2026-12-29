@@ -42,8 +42,8 @@ if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-SRC_FIG = REPO_ROOT / "docs" / "paper" / "figures"
-OUT_DIR = REPO_ROOT / "docs" / "paper" / "figures_verified"
+SRC_FIG = REPO_ROOT / "docs" / "figures"
+OUT_DIR = REPO_ROOT / "docs" / "figures"
 BENCH_REPORT = REPO_ROOT / "docs" / "evaluation" / "industry_report" / "benchmark_report.json"
 RUN3_UNIFIED = REPO_ROOT / "docs" / "evaluation" / "run3_unified_summary_n28.json"
 RUN3_BASE_V3 = REPO_ROOT / "docs" / "evaluation" / "metrics_run3_4bit_n28_v3" / "multi_layer_metrics.json"

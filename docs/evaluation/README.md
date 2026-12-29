@@ -45,5 +45,5 @@
 ## Rebuild Command
 
 ```powershell
-& "d:\1)MY PROJECTS\ssense\.venv-eval\Scripts\python.exe" "d:\1)MY PROJECTS\ssense\scripts\build_eval_summary.py"
+& "d:\Ssense\.venv-eval\Scripts\python.exe" "d:\Ssense\scripts\build_eval_summary.py"
 ```

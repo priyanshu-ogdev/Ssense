@@ -15,8 +15,8 @@ import hashlib
 import httpx
 
 BASE_URL = os.getenv("SSENSE_SERVER_URL", "http://127.0.0.1:8000")
-API_KEY = os.getenv("SSENSE_API_KEY", "REDACTED_SECRET")
-HMAC_SECRET = os.getenv("SSENSE_HMAC_SECRET", "REDACTED_SECRET")
+API_KEY = os.getenv("SSENSE_API_KEY", "")
+HMAC_SECRET = os.getenv("SSENSE_HMAC_SECRET", "")
 
 def create_auth_headers(method: str, path: str) -> dict:
     timestamp = str(int(time.time() * 1000))

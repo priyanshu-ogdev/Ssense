@@ -1,3 +1,4 @@
+import os
 import asyncio
 import hmac
 import hashlib
@@ -12,7 +13,7 @@ if hasattr(sys.stderr, 'reconfigure'):
     sys.stderr.reconfigure(encoding='utf-8')
 
 API_URL = "http://localhost:8000/v1/chat/stream"
-SECRET_KEY = b"REDACTED_SECRET"
+SECRET_KEY = os.getenv("SSENSE_HMAC_SECRET", "").encode("utf-8")
 
 QUESTIONS = [
     {
@@ -55,7 +56,7 @@ async def eval_chat(client, item, idx):
     
     headers = {
         "Content-Type": "application/json",
-        "X-Ssense-API-Key": "REDACTED_SECRET",
+        "X-Ssense-API-Key": os.getenv("SSENSE_API_KEY", ""),
         "X-Ssense-Signature": signature,
         "X-Ssense-Timestamp": timestamp,
         "X-Ssense-Nonce": nonce
