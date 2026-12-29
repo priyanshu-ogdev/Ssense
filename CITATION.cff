@@ -1,0 +1,27 @@
+cff-version: 1.2.0
+message: "If you use Ssense in your research or software, please cite it using the metadata below."
+title: "Ssense: Offline Neuro-Symbolic Auditing of Privacy Policies under India's DPDP Act"
+type: software
+version: "2.3.0"
+date-released: "2026-12-29"
+license: Apache-2.0
+repository-code: "https://github.com/priyanshu-ogdev/Ssense"
+url: "https://huggingface.co/PRiyanshu0-1/DPDP-SSense"
+keywords:
+  - dpdp-act
+  - neuro-symbolic
+  - legal-nlp
+  - compliance-auditing
+  - privacy-policy
+  - rslora
+  - simpo
+  - chrome-extension
+authors:
+  - family-names: Roy
+    given-names: Priyanshu
+    affiliation: "Department of Computer Science and Engineering, Institute of Engineering and Management, Kolkata"
+    alias: priyanshu-ogdev
+  - family-names: Das
+    given-names: Anubhav
+    affiliation: "Department of Computer Science and Engineering, Institute of Engineering and Management, Kolkata"
+    alias: Anubhav225
