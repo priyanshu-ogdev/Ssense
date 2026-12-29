@@ -9,16 +9,11 @@ tags:
   - dpdp
   - india
   - privacy-policy
-  - compliance-auditing
   - legal-nlp
   - neuro-symbolic
-  - lora
   - rslora
   - simpo
   - qwen2.5
-  - unsloth
-  - peft
-  - trl
 ---
 
 <div align="center">
@@ -170,14 +165,12 @@ print(tokenizer.decode(output_ids[0][inputs["input_ids"].shape[-1]:], skip_speci
 ## Citation
 
 ```bibtex
-@misc{roy2026dpdpssense_chat,
-  author       = {Roy, Priyanshu},
-  title        = {DPDP-SSense Companion Dialogue Adapter (rsLoRA)},
-  year         = {2026},
-  month        = dec,
-  version      = {1.0-research-preview},
-  license      = {Apache-2.0},
-  howpublished = {\url{https://huggingface.co/PRiyanshu0-1/DPDP-SSense}},
-  note         = {PEFT rsLoRA adapter (r=64, alpha=16, scale=2.0) on unsloth/Qwen2.5-7B-Instruct for grounded DPDP audit QA. No dedicated quantitative citizen-QA benchmark executed yet.}
+@software{Roy_DPDP_SSense_Chat_2026,
+  author  = {Roy, Priyanshu},
+  title   = {{DPDP-SSense Companion Dialogue Adapter (rsLoRA)}},
+  month   = {12},
+  year    = {2026},
+  version = {1.0-research-preview},
+  url     = {https://huggingface.co/PRiyanshu0-1/DPDP-SSense}
 }
 ```

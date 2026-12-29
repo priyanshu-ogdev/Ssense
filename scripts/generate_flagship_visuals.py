@@ -207,7 +207,7 @@ def build_fig1_architecture() -> None:
             color=INK_DARK, ha="left", va="center")
     ax.text(0.45, 6.08, "Offline neuro-symbolic auditing pipeline for India's DPDP Act, 2023 & DPDP Rules, 2025",
             fontsize=9.6, color=INK_MUTED, ha="left", va="center")
-    pill(ax, 12.15, 6.18, 3.4, 0.42, "0 B CLOUD EGRESS  ·  RTX 3060 12 GB", C_NAVY, "#FFFFFF", size=7.2)
+    pill(ax, 12.60, 6.18, 2.95, 0.42, "100% LOCAL  ·  OFFLINE", C_NAVY, "#FFFFFF", size=7.2)
 
     # Outer dashed sovereign local boundary around cols 2-4
     card(ax, 4.15, 1.48, 11.45, 4.24, BG_SOFT, C_TEAL, radius=0.18, lw=1.35, ls=(0, (5, 3)), shadow=False, zorder=1)
@@ -444,7 +444,7 @@ def build_fig4_benchmark(s8: dict) -> None:
 
     # Clean suptitle + subtitle
     fig.text(0.06, 0.945, "Ssense Multi-Layer Benchmark Evaluation", fontsize=15.0, fontweight="bold", color=INK_DARK)
-    fig.text(0.06, 0.902, "NVIDIA RTX 3060 (12 GB) · 4-bit NF4 unmasked HF decoding · AI-generated silver reference labels · *Exploratory (n.s. vs. Qwen2.5-7B + NS, p_holm = 1.000)",
+    fig.text(0.06, 0.902, "Local 4-bit NF4 decoding · Strict json.loads() · AI-generated silver reference labels · *Exploratory (n.s. vs. Qwen2.5-7B + NS, p_holm = 1.000)",
              fontsize=8.3, color=INK_MUTED)
 
     save_both(fig, "fig4_model_benchmark_comparison")
@@ -663,8 +663,8 @@ def build_fig6_latency(report: dict) -> None:
     ax2.spines["top"].set_visible(False)
     ax2.spines["right"].set_visible(False)
 
-    fig.text(0.06, 0.935, "Sovereign Edge Latency Profile on RTX 3060 (12 GB GDDR6)", fontsize=15.0, fontweight="bold", color=INK_DARK)
-    fig.text(0.06, 0.888, "0 B cloud egress · Peak VRAM ~9.5 GB (7B) / ~4.4 GB (4B) · Deterministic rules add <2.9 s total across all policies (N = 28 means: 80.5 s adapter, 89.8 s base)",
+    fig.text(0.06, 0.935, "Local Inference Latency Profile (4-bit NF4)", fontsize=15.0, fontweight="bold", color=INK_DARK)
+    fig.text(0.06, 0.888, "Deterministic rules add < 2.9 s total across the corpus · Matched N = 28 policy means: 80.5 s (adapter), 89.8 s (base), 181.8 s (Qwen3.5-4B)",
              fontsize=8.1, color=INK_MUTED)
 
     save_both(fig, "fig6_edge_latency_profile")
@@ -749,7 +749,7 @@ def build_fig8_showcase(s8: dict) -> None:
         ("Active Rules Only  (TP / FP)", f"{se_no['tp']} / {se_no['fp']}", f"Precision {r3(se_no['precision'])}  [0.893, 1.000]  (no M06)", C_TEAL, C_TEAL_SOFT),
         ("In-Range Citations  (PCVR)", "100.0%", "202/202 base · 99/99 adapter · 187/187 Q3.5", C_GREEN, C_GREEN_SOFT),
         ("Verbatim Quote Grounding", "92.6% – 98.9%", "Base 92.6% · Adapter 96.0% · Q3.5-4B 98.9%", C_INDIGO, C_INDIGO_SOFT),
-        ("Local Edge Footprint", "0 B Egress", "~9.5 GB VRAM (7B) · ~4.4 GB (4B) · 0 >45 s", C_NAVY, "#E2E8F0"),
+        ("Offline Privacy Guarantee", "On-Device Only", "No policy text uploaded to external servers", C_NAVY, "#E2E8F0"),
     ]
     kpi_h = 0.72
     kpi_gap = 0.82
