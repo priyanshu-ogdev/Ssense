@@ -3,17 +3,31 @@ language:
   - en
 license: apache-2.0
 base_model: unsloth/Qwen2.5-7B-Instruct
+base_model_relation: finetune
 library_name: peft
 pipeline_tag: text-generation
 tags:
   - dpdp
+  - dpdp-act
   - india
   - privacy-policy
+  - legal
   - legal-nlp
+  - compliance-auditing
   - neuro-symbolic
+  - structured-output
   - rslora
   - simpo
   - qwen2.5
+widget:
+  - text: "Audit under DPDP Act 2023: 'Consent may only be withdrawn by mailing a signed physical letter to our corporate office within 60 days.'"
+    example_title: "Sec 6(4) — Withdrawal Friction"
+  - text: "Audit under DPDP Act 2023: 'We offer services to Indian users from Singapore and are exempt from Indian privacy laws.'"
+    example_title: "Sec 3(b) — Extraterritorial Scope"
+  - text: "Audit under DPDP Act 2023: 'We process your browsing history under our legitimate interest for targeted third-party advertising.'"
+    example_title: "Sec 7 — Legitimate-Interest Trap"
+  - text: "Audit under DPDP Act 2023: 'We retain all user personal data indefinitely after account deletion for possible future analytics.'"
+    example_title: "Sec 8(7) — Indefinite Retention"
 ---
 
 <div align="center">
@@ -24,9 +38,10 @@ tags:
 
 [![Base Model](https://img.shields.io/badge/base-Qwen2.5--7B--Instruct-4F46E5?style=flat-square&logo=huggingface&logoColor=white)](https://huggingface.co/unsloth/Qwen2.5-7B-Instruct)
 [![PEFT](https://img.shields.io/badge/PEFT-rsLoRA%20r%3D128%20%CE%B1%3D128-0D9488?style=flat-square)](#model-details)
+[![Statute](https://img.shields.io/badge/statute-DPDP%20Act%202023-1D4ED8?style=flat-square)](https://www.meity.gov.in/)
 [![License](https://img.shields.io/badge/license-Apache%202.0-334155?style=flat-square)](https://www.apache.org/licenses/LICENSE-2.0)
 
-[Overview](#overview) &bull; [Model Details](#model-details) &bull; [Benchmarks](#benchmarks) &bull; [Quickstart](#quickstart) &bull; [Limitations](#limitations) &bull; [Citation](#citation)
+[Overview](#overview) &bull; [Released Artifacts](#released-artifacts) &bull; [Model Details](#model-details) &bull; [Benchmarks](#benchmarks) &bull; [Quickstart](#quickstart) &bull; [Limitations](#limitations) &bull; [Citation](#citation)
 
 </div>
 
@@ -36,9 +51,9 @@ tags:
 
 | Field | Value |
 | --- | --- |
-| **Model ID** | [`PRiyanshu0-1/DPDP-SSense`](https://huggingface.co/PRiyanshu0-1/DPDP-SSense) (`models/audit-model-final-adapter`) |
+| **Model ID** | [`PRiyanshu0-1/DPDP-SSense`](https://huggingface.co/PRiyanshu0-1/DPDP-SSense) |
 | **Base Model** | [`unsloth/Qwen2.5-7B-Instruct`](https://huggingface.co/unsloth/Qwen2.5-7B-Instruct) (`Qwen2ForCausalLM`) |
-| **Method** | `rsLoRA` (`r = 128`, `α = 128`, effective scale `11.3137`) · SFT + SimPO |
+| **Method** | `rsLoRA` (`r = 128`, `α = 128`, effective scale `11.3137`) · Stage 1 SFT + Stage 2 SimPO |
 | **Best Verified Paired Setup** | `Qwen2.5-7B-Instruct + Active NS` → **`uF1 = 0.623`**, **`MCC = 0.447`** (`N = 28`, local-only) |
 | **Adapter v1 Standalone** | `uF1 = 0.359` (`+ Active NS: 0.472`) · **`VEGA 96.0%`** · **`PCVR 100%`** · **`CONSENT_MECHANICS F1 = 0.571`** |
 | **Recommended Role** | Research preview paired with `Qwen2.5-7B-Instruct` + active deterministic rules (human-in-the-loop) |
@@ -49,6 +64,19 @@ tags:
 <p align="center">
   <img src="./figures/fig1_overall_architecture.png" width="100%" alt="Ssense four-column offline neuro-symbolic system architecture" />
 </p>
+
+---
+
+## Released Artifacts
+
+| Path on Hub | Format / Size | Role | Primary `N = 28` Eval? |
+| --- | --- | --- | --- |
+| `models/audit-model-final-adapter/` | PEFT `rsLoRA` (`r=128, α=128`, `1.20 GiB`) | Primary structured DPDP compliance auditor adapter | **Yes** (`adapter_raw` / `+ Active NS`) |
+| `models/audit-model-final-gguf/audit-model-final.Q4_K_M.gguf` | `GGUF Q4_K_M` (`4.36 GiB`) | Standalone quantized export for `llama.cpp`-compatible runtimes | No (convenience export) |
+| `models/chatbot-model-final-adapter/` | PEFT `rsLoRA` (`r=64, α=16`, `616.1 MiB`) | Companion dialogue adapter for grounded audit Q&A | Pending dedicated citizen-QA eval |
+| `models/chatbot-model-final-gguf/chatbot-model-final.Q4_K_M.gguf` | `GGUF Q4_K_M` (`4.36 GiB`) | Standalone quantized export for dialogue adapter | Pending dedicated citizen-QA eval |
+| `models/rag-index/` | `safetensors` + JSON (`638 KB`) | Pre-built DPDP Act & Rules statutory retrieval index | Used in server hybrid RAG |
+| `figures/` | PNG (`fig1`, `fig4`, `fig5`, `fig6`) | Verified architecture, benchmark, ablation & latency visuals | Generated from `eval/` logs |
 
 ---
 
@@ -73,19 +101,19 @@ tags:
 - **Stage 2 (SimPO via TRL `CPOTrainer`):** v1 trained with `β = 2.0, γ = 0.5` (v2 config recalibrates to `β = 1.0, γ = 0.5, lr = 3e-6`).
 - **Synthetic Teacher:** `Qwen2-72B-Instruct-FP8` generator (`ml/data-forge/gan_forge.py`). Source `.jsonl` training files are not retained on disk, so automated train/test overlap audits could not be run.
 
-### Intended & Out-of-Scope Use
+### Intended Uses & Out-of-Scope Uses
 
-| Intended Use | Out-of-Scope Use |
+| Intended Uses | Out-of-Scope Uses |
 | --- | --- |
 | Research on legal PEFT adaptation, synthetic-to-real transfer gaps, and neuro-symbolic auditing | Substituting for Indian legal counsel, DPO sign-off, or formal DPDP compliance certification |
 | Human-in-the-loop triage paired with `Qwen2.5-7B-Instruct` + active deterministic rules | Standalone high-recall production auditing or automated regulatory enforcement |
-| On-device local auditing without uploading policies to third-party APIs | Non-Indian privacy regimes (GDPR, CCPA, HIPAA, LGPD, PDPA) or litigation research |
+| On-device local auditing without uploading policies to third-party APIs | Non-Indian privacy regimes (GDPR, CCPA, HIPAA, LGPD, PDPA) or undisclosed backend data flows |
 
 ---
 
 ## Benchmarks
 
-Evaluated using **unmasked Hugging Face `transformers` decoding (`do_sample=False`, 4-bit NF4 — no grammar mask; contrast with production `vLLM` + `XGrammar` CFG decoding)** under **strict `json.loads()`**, **uniform half-up 3-decimal rounding**, and **`N = 28` Indian corporate privacy policies** (`140` routed buckets, `728` binary cells, `20/26` present classes / `256` positives, AI-generated silver-standard labels).
+Evaluated using **unmasked Hugging Face `transformers` decoding (`do_sample=False`, 4-bit NF4 — no grammar mask; contrast with `vLLM` `StructuredOutputsParams` serving)** under **strict `json.loads()`**, **uniform half-up 3-decimal rounding**, and **`N = 28` Indian corporate privacy policies** (`140` routed buckets, `728` binary cells, `20/26` present classes / `256` positives, AI-generated silver-standard labels).
 
 | System | TP / FP / FN | Precision | Recall | Micro-F1 | Macro-F1 (20c) | BalAcc (26c) | MCC (26c) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -102,7 +130,7 @@ Evaluated using **unmasked Hugging Face `transformers` decoding (`do_sample=Fals
 | All-negative floor | `0 / 0 / 256` | `0.000` | `0.000` | `0.000` | `0.000` | `0.500` | `0.000` |
 | In-sample prior oracle *(upper bound)* | `182 / 42 / 74` | `0.813` | `0.711` | `0.758` | `0.357` | `0.811` | `0.643` |
 
-*\*`dual + active NS*` is an exploratory post-hoc union (not statistically significant vs. `base + active NS`, `p_holm = 1.000`). Full statistical tests, confidence intervals, per-class F1, and sensitivity checks are documented in [`docs/BENCHMARKS.md`](https://github.com/priyanshu-ogdev/Ssense/blob/main/docs/BENCHMARKS.md).*
+*\*`dual + active NS*` is an exploratory post-hoc union (not statistically significant vs. `base + active NS`, `p_holm = 1.000`). Full statistical tests, confidence intervals, per-class F1, and sensitivity checks are in [`docs/BENCHMARKS.md`](https://github.com/priyanshu-ogdev/Ssense/blob/main/docs/BENCHMARKS.md).*
 
 <p align="center">
   <img src="./figures/fig4_model_benchmark_comparison.png" width="100%" alt="Ssense multi-layer benchmark evaluation and structural reliability" />
@@ -199,6 +227,29 @@ with torch.inference_mode():
 print(tokenizer.decode(output_ids[0][inputs["input_ids"].shape[-1]:], skip_special_tokens=True))
 ```
 
+### Example Output (`dpdp_slm_output_schema.json`)
+
+```json
+{
+  "global_legal_reasoning": "string",
+  "violations": [
+    {
+      "step_1_active_claim_analysis": "string",
+      "step_2_statute_match": "string",
+      "omission_check": false,
+      "step_3_semantic_justification": "string",
+      "statute_reference": "Section 6(1)",
+      "violation_type": "CONSENT_NOT_FREE_OR_SPECIFIC",
+      "evidence_quote": "exact verbatim quote from policy",
+      "network_action": "WARN_USER_ONLY",
+      "offending_entities": []
+    }
+  ],
+  "dpdp_trust_score": 40,
+  "subtlety_score": 65
+}
+```
+
 ### Merging (BF16 / FP16 Only — Never Merge 4-bit BnB)
 
 ```python
@@ -219,7 +270,7 @@ tokenizer.save_pretrained("./dpdp-ssense-merged-bf16")
 | # | Limitation | Impact / Mitigation |
 | ---: | --- | --- |
 | 1 | **Boilerplate negative shortcut (`40.7%` buckets)** | Prior to v2 remediation, `ml/data-forge/gan_forge.py` reused a verbatim compliant template, lowering v1 recall (`0.246`). v2 caps `MAX_COMPLIANT_RATIO = 0.30` and `MAX_BOILERPLATE_RATIO = 0.05`. |
-| 2 | **Missing tail schema keys (`41/97` strict)** | Resolved via schema repair or `vLLM` + `XGrammar` constrained decoding. |
+| 2 | **Missing tail schema keys (`41/97` strict)** | Resolved via schema repair or `vLLM` `StructuredOutputsParams` constrained decoding. |
 | 3 | **Prompt mismatch & SimPO `β = 2.0`** | v1 SFT used a 1-line prompt vs. multi-rule inference; v2 aligns prompts and sets `β = 1.0, γ = 0.5, lr = 3e-6`. |
 | 4 | **Silver-standard labels (no human κ)** | AI-generated draft labels; blind dual legal annotation is planned. |
 | 5 | **Zero clean policies in corpus** | Empirical clean-policy false-alarm rate cannot yet be estimated. |

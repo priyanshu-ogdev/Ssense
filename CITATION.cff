@@ -7,13 +7,19 @@ date-released: "2026-12-30"
 license: Apache-2.0
 repository-code: "https://github.com/priyanshu-ogdev/Ssense"
 url: "https://github.com/priyanshu-ogdev/Ssense"
-abstract: "Offline neuro-symbolic framework combining a Manifest V3 browser extension, 5-bucket semantic policy routing, hybrid statutory RAG, 4-bit local SLM inference, and deterministic active-claim verification for India's DPDP Act 2023 and Rules 2025."
+abstract: "Offline neuro-symbolic framework combining a Manifest V3 browser extension, 5-bucket semantic policy routing, hybrid statutory RAG, local 4-bit SLM inference, and deterministic active-claim verification for India's DPDP Act 2023 and Rules 2025."
 keywords:
   - dpdp-act
-  - neuro-symbolic
-  - legal-nlp
-  - compliance-auditing
+  - dpdp-rules-2025
+  - india
   - privacy-policy
+  - privacy-auditing
+  - compliance-auditing
+  - legal-nlp
+  - neuro-symbolic
+  - retrieval-augmented-generation
+  - structured-output
+  - small-language-models
   - rslora
   - simpo
   - chrome-extension

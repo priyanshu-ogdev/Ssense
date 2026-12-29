@@ -3,14 +3,19 @@ language:
   - en
 license: apache-2.0
 base_model: unsloth/Qwen2.5-7B-Instruct
+base_model_relation: finetune
 library_name: peft
 pipeline_tag: text-generation
 tags:
   - dpdp
+  - dpdp-act
   - india
   - privacy-policy
+  - legal
   - legal-nlp
+  - compliance-auditing
   - neuro-symbolic
+  - structured-output
   - rslora
   - simpo
   - qwen2.5
