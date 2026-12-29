@@ -12,6 +12,7 @@ httpx[http2]==0.28.1
 brotli>=1.1.0
 zstandard>=0.23.0
 python-dotenv>=1.0.1
+cryptography>=43.0.0
 slowapi>=0.1.9
 huggingface_hub>=0.26.0
 prometheus_fastapi_instrumentator>=7.0.0
@@ -40,6 +41,7 @@ sentence-transformers==5.7.0
 accelerate==1.10.0
 peft==0.18.1
 torchao>=0.5.0
+bitsandbytes>=0.45.0  # 4-bit NF4 GPU quantization (SSENSE_QUANT_MODE=auto|4bit|8bit)
 
 # -------------------------------------------------------------------------
 # ⚠️ ARCHITECTURAL NOTE ON BASE IMAGE DEPENDENCIES:

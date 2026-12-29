@@ -177,10 +177,10 @@ def validate_json_structure(output: str, schema: Dict[str, Any]) -> Dict[str, An
     if missing_all:
         result["missing_fields"].extend(missing_all)
 
-    if "dpdp_trust_score" in parsed and not isinstance(parsed["dpdp_trust_score"], (int, float)):
-        result["type_errors"].append("dpdp_trust_score must be numeric")
-    if "subtlety_score" in parsed and not isinstance(parsed["subtlety_score"], (int, float)):
-        result["type_errors"].append("subtlety_score must be numeric")
+    if "dpdp_trust_score" in parsed and not (isinstance(parsed["dpdp_trust_score"], int) and not isinstance(parsed["dpdp_trust_score"], bool)):
+        result["type_errors"].append("dpdp_trust_score must be an integer")
+    if "subtlety_score" in parsed and not (isinstance(parsed["subtlety_score"], int) and not isinstance(parsed["subtlety_score"], bool)):
+        result["type_errors"].append("subtlety_score must be an integer")
 
     violations = parsed.get("violations", [])
     if isinstance(violations, list):
@@ -194,13 +194,11 @@ def validate_json_structure(output: str, schema: Dict[str, Any]) -> Dict[str, An
                 result["missing_fields"].extend([f"violation[{idx}].{f}" for f in missing_v_all])
                 
             v_type = v.get("violation_type", "")
-            v_type_upper = v_type.upper().strip() if isinstance(v_type, str) else ""
-            if v_type_upper and v_type_upper not in VALID_VIOLATION_TYPES:
+            if not isinstance(v_type, str) or v_type.strip() not in VALID_VIOLATION_TYPES:
                 result["enum_violations"].append(f"violation[{idx}].violation_type='{v_type}'")
                 
             v_action = v.get("network_action", "")
-            v_action_upper = v_action.upper().strip() if isinstance(v_action, str) else ""
-            if v_action_upper and v_action_upper not in VALID_NETWORK_ACTIONS:
+            if not isinstance(v_action, str) or v_action.strip() not in VALID_NETWORK_ACTIONS:
                 result["enum_violations"].append(f"violation[{idx}].network_action='{v_action}'")
     else:
         result["type_errors"].append("violations must be a list")
@@ -291,7 +289,7 @@ def main():
 
         for i, item in enumerate(tqdm(policies, desc="Evaluating Compliance")):
             inference_out = inference_outs[i]
-            validation = validate_json_structure(inference_out["raw_output"], schema)
+            validation = validate_json_structure(inference_out.get("raw_output", ""), schema)
             
             if validation["is_valid_json"]:
                 total_valid_json += 1

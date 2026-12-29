@@ -27,7 +27,10 @@ set -euo pipefail
 export PYTHONPATH="/app:${PYTHONPATH:-}"
 
 if [ -f "/app/sitecustomize.py" ]; then
-    cp /app/sitecustomize.py /usr/local/lib/python3.11/site-packages/sitecustomize.py 2>/dev/null || true
+    SITE_PACKAGES="$(python3 -c 'import site; paths = [p for p in site.getsitepackages() if "site-packages" in p or "dist-packages" in p]; print(paths[0] if paths else "")' 2>/dev/null || true)"
+    if [ -n "$SITE_PACKAGES" ] && [ -d "$SITE_PACKAGES" ]; then
+        cp /app/sitecustomize.py "$SITE_PACKAGES/sitecustomize.py" 2>/dev/null || true
+    fi
 fi
 
 # Ensure server-side cryptographic keys exist in .env

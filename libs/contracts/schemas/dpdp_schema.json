@@ -1,5 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
+  "$comment": "Canonical backward-compatible alias of dpdp_slm_output_schema.json. Post-pipeline API envelopes with nullable scores, coverage, provenance, and explainability use dpdp_audit_envelope_schema.json.",
   "title": "Ssense DPDP Compliance Audit Result",
   "type": "object",
   "description": "Deterministic legal audit output bridging the SLM reasoning engine to the Rust network interceptor.",

@@ -19,10 +19,47 @@ from typing import List, Dict, Any, Tuple, Set, Optional
 # ═══════════════════════════════════════════════════════════════════════════
 # ROBUST JSON EXTRACTION (AST Balanced-Bracket Parser)
 # ═══════════════════════════════════════════════════════════════════════════
+def _strip_trailing_commas_outside_strings(text: str) -> str:
+    """Removes trailing commas before '}' or ']' ONLY outside JSON string literals."""
+    out = []
+    in_string = False
+    escape = False
+    n = len(text)
+    i = 0
+    while i < n:
+        ch = text[i]
+        if escape:
+            out.append(ch)
+            escape = False
+            i += 1
+            continue
+        if ch == '\\' and in_string:
+            out.append(ch)
+            escape = True
+            i += 1
+            continue
+        if ch == '"':
+            in_string = not in_string
+            out.append(ch)
+            i += 1
+            continue
+        if not in_string and ch == ',':
+            j = i + 1
+            while j < n and text[j] in ' \t\r\n':
+                j += 1
+            if j < n and text[j] in '}]':
+                i += 1
+                continue
+        out.append(ch)
+        i += 1
+    return "".join(out)
+
+
 def extract_json_from_output(output: str) -> str:
     """
-    Deterministically extracts the largest valid JSON object/array from noisy LLM output.
-    Uses balanced bracket depth tracking rather than naive regex.
+    Deterministically extracts the first balanced valid JSON object/array from noisy LLM output.
+    Uses balanced bracket depth tracking (quote- and escape-aware) rather than naive regex.
+    Trailing comma sanitization runs strictly outside JSON string literals.
     """
     if not output or not output.strip():
         return ""
@@ -65,13 +102,17 @@ def extract_json_from_output(output: str) -> str:
                 if depth == 0 and start_idx != -1:
                     end_idx = i
                     break  # Found the first complete balanced structure
+                if depth < 0:
+                    depth = 0
                     
     if start_idx != -1 and end_idx != -1:
         extracted = text[start_idx:end_idx + 1]
-        
-        # 3. Aggressive trailing comma sanitization (common LLM artifact)
-        extracted = re.sub(r',\s*([}\]])', r'\1', extracted)
-        return extracted.strip()
+        try:
+            json.loads(extracted)
+            return extracted.strip()
+        except ValueError:
+            # 3. Trailing comma sanitization ONLY outside JSON string literals
+            return _strip_trailing_commas_outside_strings(extracted).strip()
         
     return ""
 
@@ -79,40 +120,79 @@ def extract_json_from_output(output: str) -> str:
 # ═══════════════════════════════════════════════════════════════════════════
 # TUPLE-BASED SECTION REFERENCE NORMALIZATION
 # ═══════════════════════════════════════════════════════════════════════════
+_SUBCLAUSE_PAT = r'\(\s*(?:\d{1,3}|xiii|viii|xii|vii|iii|[a-z]{1,2})\s*\)'
+_STATUTE_PREFIX_RE = re.compile(
+    rf'^(section|sec\.?|rule|§)\s*(\d+)((?:\s*{_SUBCLAUSE_PAT})*)',
+    re.IGNORECASE,
+)
+_BARE_STATUTE_RE = re.compile(rf'^(\d+)((?:\s*{_SUBCLAUSE_PAT})*)', re.IGNORECASE)
+
+
+def _parse_statute_ref(section_str: str) -> Tuple[str, Tuple[str, ...]]:
+    """
+    Parses a statute reference into (doc_type, tuple_parts).
+    doc_type is 'section', 'rule', or '' (when unspecified).
+    Examples:
+      'Section 8(1)(a)' -> ('section', ('8', '1', 'a'))
+      'Rule 23(1)'      -> ('rule', ('23', '1'))
+      '§ 8(1)'          -> ('section', ('8', '1'))
+      '8(1)'            -> ('', ('8', '1'))
+    """
+    if not section_str or str(section_str).strip().lower() == "none":
+        return ("", tuple())
+
+    s = str(section_str).strip().lower()
+    m = _STATUTE_PREFIX_RE.match(s)
+    if m:
+        raw_type = m.group(1)
+        doc_type = "rule" if raw_type == "rule" else "section"
+        base = m.group(2)
+        clause_str = m.group(3) or ""
+        clauses = tuple(c.strip() for c in re.findall(r'\(([^)]+)\)', clause_str))
+        return (doc_type, (base,) + clauses)
+
+    m_bare = _BARE_STATUTE_RE.match(s)
+    if m_bare:
+        base = m_bare.group(1)
+        clause_str = m_bare.group(2) or ""
+        clauses = tuple(c.strip() for c in re.findall(r'\(([^)]+)\)', clause_str))
+        return ("", (base,) + clauses)
+
+    return ("", tuple())
+
+
 def parse_statute_to_tuple(section_str: str) -> Tuple[str, ...]:
     """
     Converts 'Section 8(1)(a)' into a deterministic tuple ('8', '1', 'a').
-    Prevents false positive matches between '8(1)' and '8(2)'.
+    Prevents false positive matches between '8(1)' and '8(2)' or '1' and '10'.
     """
-    if not section_str or str(section_str).lower() == "none":
-        return tuple()
-        
-    s = str(section_str).lower().replace("section", "").replace("rule", "").strip()
-    
-    # Extract base number and all sub-clauses in parentheses
-    base_match = re.match(r'^(\d+)', s)
-    if not base_match:
-        return tuple()
-        
-    base = base_match.group(1)
-    clauses = tuple(re.findall(r'\((.*?)\)', s))
-    
-    return (base,) + clauses
+    _, tup = _parse_statute_ref(section_str)
+    return tup
+
 
 def sections_match(pred_sec: str, gt_sec: str) -> bool:
     """
     Evaluates if the predicted section correctly matches the ground truth.
-    Supports partial generalization (Prediction '8' matches Ground Truth '8(1)', and vice-versa).
+    Supports partial generalization (Prediction 'Section 8' matches Ground Truth 'Section 8(1)',
+    and vice-versa), while strictly rejecting:
+      - cross-document mismatches ('Section 8' vs 'Rule 8')
+      - prefix string collisions ('Section 1' vs 'Section 10', 'Section 8(1)' vs 'Section 8(10)')
+      - unparseable non-empty ground-truth references
     """
-    pred_tup = parse_statute_to_tuple(pred_sec)
-    gt_tup = parse_statute_to_tuple(gt_sec)
-    
-    if not gt_tup:
-        return True # If no ground truth section is required, anything passes
-    if not pred_tup:
+    gt_raw = "" if gt_sec is None else str(gt_sec).strip().lower()
+    if not gt_raw or gt_raw == "none":
+        return True  # No ground truth section required
+
+    gt_type, gt_tup = _parse_statute_ref(gt_sec)
+    pred_type, pred_tup = _parse_statute_ref(pred_sec)
+
+    if not gt_tup or not pred_tup:
         return False
-        
-    # Allow matching up to the shortest tuple (i.e. bidirectional root fallback)
+
+    if gt_type and pred_type and gt_type != pred_type:
+        return False
+
+    # Allow matching up to the shortest tuple (bidirectional root fallback)
     min_len = min(len(pred_tup), len(gt_tup))
     return pred_tup[:min_len] == gt_tup[:min_len]
 
@@ -123,40 +203,50 @@ def sections_match(pred_sec: str, gt_sec: str) -> bool:
 def evaluate_scp(response_text: str, target_section: str) -> bool:
     """
     Verifies precise citation of the ground truth Section/Rule in natural language output.
-    SOTA FIX: Extracts legal entities via regex and runs AST tuple matching.
+    Uses AST tuple matching with strict doc_type ('section' vs 'rule') and word-boundary checks
+    so 'Section 1' never matches 'Section 10' and 'Section 8' never matches 'Rule 8'.
     """
-    if not target_section or target_section.lower().strip() == "none":
+    if not target_section or str(target_section).lower().strip() == "none":
         return True
-        
-    target_tup = parse_statute_to_tuple(target_section)
+
+    target_type, target_tup = _parse_statute_ref(target_section)
     if not target_tup:
         return False
 
+    response_text = response_text or ""
+
     # 1. AST Search: Find all legal references in the conversational text
-    # Matches patterns like "Section 8", "Section 8(1)", "Rule 3(a)"
-    patterns = re.finditer(r'\b(section|rule)\s*\d+(?:\s*\([a-z0-9]+\))*', response_text, re.IGNORECASE)
+    # Matches patterns like "Section 8", "Section 8(1)", "Rule 23(a)", "§ 8(1)"
+    # while ignoring trailing parenthetical years/notes like "(2023)" or "(as amended)".
+    patterns = re.finditer(
+        rf'(?:\b(section|sec\.?|rule)|§)\s*(\d+)((?:\s*{_SUBCLAUSE_PAT})*)',
+        response_text,
+        re.IGNORECASE,
+    )
     for match in patterns:
-        resp_tup = parse_statute_to_tuple(match.group(0))
-        # If the extracted tuple satisfies the target tuple depth, it's a pass
+        resp_type, resp_tup = _parse_statute_ref(match.group(0))
+        if target_type and resp_type and target_type != resp_type:
+            continue
         if len(resp_tup) >= len(target_tup) and resp_tup[:len(target_tup)] == target_tup:
             return True
 
-    # 2. Extreme Alphanumeric Fallback (Catches "Section 8, subsection 1")
-    sec_clean = re.sub(r'[^a-z0-9]', '', target_section.lower())
-    resp_clean = re.sub(r'[^a-z0-9]', '', response_text.lower())
-    
-    if sec_clean in resp_clean:
-        return True
+    # 2. Boundary-safe verbose sub-clause fallback (e.g. "Section 8, subsection 1")
+    if len(target_tup) >= 2:
+        doc_pat = r'(?:section|sec\.?|§)' if target_type != "rule" else r'rule'
+        base_num = re.escape(target_tup[0])
+        sub_num = re.escape(target_tup[1])
+        verbose_re = rf'\b{doc_pat}\s*{base_num}\b[\s,]*(?:sub-?section|clause|sub-?rule)\s*{sub_num}\b'
+        if re.search(verbose_re, response_text, re.IGNORECASE):
+            return True
 
     # 3. Root fallback (e.g., Target="Section 8(1)", Response="Section 8")
-    # Determines if the model got the core section right, even if it dropped sub-clauses
-    match = re.match(r'(section|rule)\s*(\d+)', target_section.lower())
-    if match:
-        root_type = match.group(1)
-        root_num = match.group(2)
-        pattern = rf'\b{root_type}\s*{root_num}\b'
+    # Enforces doc_type and word boundaries so "Section 1" never matches "Section 10",
+    # and rejects wrong sub-clauses like "Section 8(1)" when targeting "Section 8(2)".
+    if target_type:
+        root_pat = r'(?:section|sec\.?|§)' if target_type == "section" else r'rule'
+        pattern = rf'(?<!\w){root_pat}\s*{re.escape(target_tup[0])}\b(?!\s*\()'
         return bool(re.search(pattern, response_text, re.IGNORECASE))
-        
+
     return False
 
 
@@ -247,34 +337,38 @@ ANALYSIS: """
 # ═══════════════════════════════════════════════════════════════════════════
 # EVIDENCE QUOTE HALLUCINATION (Alphanumeric AST)
 # ═══════════════════════════════════════════════════════════════════════════
+MIN_QUOTE_LENGTH = 4
+
+
 def calculate_evidence_hallucination_rate(
     pred_violations: List[Dict[str, Any]],
     policy_text: str
 ) -> Dict[str, Any]:
     """
     Verifies deterministic quote matching.
-    SOTA FIX: Alphanumeric stripping prevents false positives caused by 
-    JSON string escaping, spacing drift, or punctuation edits.
+    Uses unified MIN_QUOTE_LENGTH threshold and alphanumeric normalization.
+    Punctuation-only quotes (empty after alphanumeric normalization) are counted
+    as hallucinated rather than vacuously matching via '' in policy_text.
     """
     if not pred_violations:
         return {"hallucinated_quotes": 0, "total_quotes": 0, "hallucination_rate": 0.0}
 
     hallucinated = 0
     total = 0
-    # Strip everything except letters and numbers
-    clean_policy = re.sub(r'[^a-z0-9]', '', policy_text.lower())
+    clean_policy = re.sub(r'[^a-z0-9]', '', (policy_text or "").lower())
 
     for v in pred_violations:
-        if not isinstance(v, dict): continue
-            
-        quote = v.get("evidence_quote", "")
-        if not quote or not isinstance(quote, str) or len(quote.strip()) < 4:
+        if not isinstance(v, dict):
             continue
-            
+
+        quote = v.get("evidence_quote", "")
+        if not quote or not isinstance(quote, str) or len(quote.strip()) < MIN_QUOTE_LENGTH:
+            continue
+
         total += 1
         clean_quote = re.sub(r'[^a-z0-9]', '', quote.lower())
-        
-        if clean_quote not in clean_policy:
+
+        if not clean_quote or clean_quote not in clean_policy:
             hallucinated += 1
 
     rate = (hallucinated / total) * 100.0 if total > 0 else 0.0
@@ -290,38 +384,46 @@ def calculate_evidence_hallucination_rate(
 # ═══════════════════════════════════════════════════════════════════════════
 # The exact valid boundaries of the DPDP Act 2023 and DPDP Rules 2025.
 VALID_DPDP_BOUNDARIES = {
-    "section": range(1, 45), # Sections 1 through 44
-    "rule": range(1, 23)     # Rules 1 through 22
+    "section": range(1, 45),  # Sections 1 through 44
+    "rule": range(1, 24),     # Rules 1 through 23 (DPDP Rules 2025)
 }
+
+_CITATION_ROOT_RE = re.compile(r'^(section|sec\.?|rule|§)\s*(\d+)', re.IGNORECASE)
+
+
+def _is_valid_dpdp_citation(ref: str) -> bool:
+    """Returns True iff ref parses to a valid DPDP Section (1-44) or Rule (1-23)."""
+    match = _CITATION_ROOT_RE.match(ref)
+    if not match:
+        return False
+    doc_type = "rule" if match.group(1).lower() == "rule" else "section"
+    numeral = int(match.group(2))
+    return numeral in VALID_DPDP_BOUNDARIES[doc_type]
+
 
 def calculate_parametric_citation_validity(pred_violations: List[Dict[str, Any]]) -> Dict[str, Any]:
     """
     Checks if cited statute references exist strictly within the boundaries of Indian DPDP law.
-    SOTA FIX: Explicitly bounds Sections (1-44) and Rules (1-22). Rejects "Section 99".
+    Explicitly bounds Sections (1-44) and Rules (1-23). Rejects 'Section 99' or 'Rule 24'.
     """
     if not pred_violations:
         return {"total_citations": 0, "valid_citations": 0, "validity_rate": 100.0}
-        
+
     total = 0
     valid = 0
-    
+
     for v in pred_violations:
-        if not isinstance(v, dict): continue
-            
+        if not isinstance(v, dict):
+            continue
+
         ref = str(v.get("statute_reference", "")).lower().strip()
-        if not ref or ref == "none": continue
-            
+        if not ref or ref == "none":
+            continue
+
         total += 1
-        
-        # Extract the root citation type (section vs rule) and the numeral
-        match = re.match(r'^(section|rule)\s*(\d+)', ref)
-        if match:
-            doc_type = match.group(1)
-            numeral = int(match.group(2))
-            
-            if numeral in VALID_DPDP_BOUNDARIES[doc_type]:
-                valid += 1
-            
+        if _is_valid_dpdp_citation(ref):
+            valid += 1
+
     rate = (valid / total * 100.0) if total > 0 else 100.0
     return {
         "total_citations": total,
@@ -335,66 +437,113 @@ def calculate_parametric_citation_validity(pred_violations: List[Dict[str, Any]]
 # ═══════════════════════════════════════════════════════════════════════════
 VIOLATION_SEVERITY_MAP = {
     "CHILD_CONSENT_VIOLATION": "CRITICAL",
+    "BREACH_NOTIFICATION_FAILURE": "CRITICAL",
     "CROSS_BORDER_TRANSFER_VIOLATION": "HIGH",
     "CONSENT_NOT_FREE_OR_SPECIFIC": "HIGH",
+    "CONSENT_MECHANICS_VIOLATION": "HIGH",
     "DATA_RETENTION_LIMIT_EXCEEDED": "HIGH",
     "PURPOSE_LIMITATION_VIOLATION": "HIGH",
     "SECURITY_SAFEGUARDS_MISSING": "HIGH",
+    "SDF_DATA_LOCALIZATION_VIOLATION": "HIGH",
+    "ILLEGAL_EXEMPTION_CLAIM": "HIGH",
+    "SCOPE_APPLICATION_EVASION": "HIGH",
+    "LEGITIMATE_USES_ABUSE": "HIGH",
+    "CONSENT_MANAGER_OBSTRUCTION": "MEDIUM",
     "NOTICE_INADEQUATE": "MEDIUM",
     "GRIEVANCE_REDRESSAL_INADEQUATE": "MEDIUM",
     "SDF_OBLIGATIONS_MISSING": "MEDIUM",
-    "BREACH_NOTIFICATION_FAILURE": "HIGH",
+    "ERASURE_NOTICE_PERIOD_VIOLATION": "MEDIUM",
+    "LOG_RETENTION_MANDATE_VIOLATION": "MEDIUM",
+    "PROCESSOR_ACCOUNTABILITY_VIOLATION": "MEDIUM",
+    "RIGHTS_IMPLEMENTATION_VIOLATION": "MEDIUM",
+    "ALGORITHMIC_PROFILING_SDF": "MEDIUM",
+    "DATA_ACCURACY_COMPLETENESS_VIOLATION": "MEDIUM",
+    "BOARD_COMPLIANCE_VIOLATION": "MEDIUM",
+    "PENALTY_AVOIDANCE": "HIGH",
+    "APPEAL_PROCESS_VIOLATION": "LOW",
+    "LANGUAGE_ACCESSIBILITY": "LOW",
 }
 
 SEVERITY_WEIGHTS = {"CRITICAL": 1.0, "HIGH": 0.8, "MEDIUM": 0.6, "LOW": 0.4}
+
+
+def _max_cardinality_bipartite_matching(adj: List[List[int]], n_gt: int) -> List[Tuple[int, int]]:
+    """
+    Exact maximum-cardinality bipartite matching (Kuhn's augmenting-path algorithm).
+    Returns matched pairs (pred_idx, gt_idx).
+    Adjacency lists should be ordered by preference (e.g. exact-depth match before root fallback).
+    """
+    match_gt = [-1] * n_gt
+
+    def dfs(u: int, seen: List[bool]) -> bool:
+        for v in adj[u]:
+            if seen[v]:
+                continue
+            seen[v] = True
+            if match_gt[v] == -1 or dfs(match_gt[v], seen):
+                match_gt[v] = u
+                return True
+        return False
+
+    for u in range(len(adj)):
+        seen = [False] * n_gt
+        dfs(u, seen)
+
+    return [(u, v) for v, u in enumerate(match_gt) if u != -1]
+
 
 def calculate_violation_f1(
     pred_violations: List[Dict[str, Any]],
     gt_violations: List[Dict[str, Any]]
 ) -> Dict[str, Any]:
-    """Computes severity-weighted F1 using bipartite optimal assignment logic."""
-    if not pred_violations and not gt_violations:
+    """Computes severity-weighted F1 using exact maximum-cardinality bipartite matching."""
+    preds = [v for v in (pred_violations or []) if isinstance(v, dict)]
+    gts = [v for v in (gt_violations or []) if isinstance(v, dict)]
+
+    if not preds and not gts:
         return {"f1": 1.0, "precision": 1.0, "recall": 1.0, "weighted_f1": 1.0}
-    if not pred_violations or not gt_violations:
+    if not preds or not gts:
         return {"f1": 0.0, "precision": 0.0, "recall": 0.0, "weighted_f1": 0.0}
 
-    matched_gt = set()
-    true_positives = 0
-    weighted_tp = 0.0
-    weighted_fp = 0.0
-
-    for pv in pred_violations:
-        if not isinstance(pv, dict): continue
-        
+    # Build adjacency list preferring exact tuple matches over partial/root matches
+    adj: List[List[int]] = []
+    for pv in preds:
         p_type = str(pv.get("violation_type", ""))
         p_sec = str(pv.get("statute_reference", ""))
-        weight = SEVERITY_WEIGHTS.get(VIOLATION_SEVERITY_MAP.get(p_type, "MEDIUM"), 0.6)
-
-        match_found = False
-        for idx_gt, gv in enumerate(gt_violations):
-            if idx_gt in matched_gt: continue
-            
+        _, p_tup = _parse_statute_ref(p_sec)
+        exact_edges = []
+        fallback_edges = []
+        for idx_gt, gv in enumerate(gts):
             g_type = str(gv.get("violation_type", ""))
             g_sec = str(gv.get("statute_reference", ""))
-            
             if p_type == g_type and sections_match(p_sec, g_sec):
-                matched_gt.add(idx_gt)
-                true_positives += 1
-                weighted_tp += weight
-                match_found = True
-                break
-                
-        if not match_found:
-            weighted_fp += weight
+                _, g_tup = _parse_statute_ref(g_sec)
+                if p_tup and g_tup and p_tup == g_tup:
+                    exact_edges.append(idx_gt)
+                else:
+                    fallback_edges.append(idx_gt)
+        adj.append(exact_edges + fallback_edges)
 
-    weighted_fn = 0.0
-    for idx_gt, gv in enumerate(gt_violations):
-        if idx_gt not in matched_gt and isinstance(gv, dict):
-            g_type = str(gv.get("violation_type", ""))
-            weighted_fn += SEVERITY_WEIGHTS.get(VIOLATION_SEVERITY_MAP.get(g_type, "MEDIUM"), 0.6)
+    matches = _max_cardinality_bipartite_matching(adj, len(gts))
+    matched_pred = {u for u, _ in matches}
+    matched_gt = {v for _, v in matches}
+    true_positives = len(matches)
 
-    precision = true_positives / len(pred_violations) if pred_violations else 0.0
-    recall = true_positives / len(gt_violations) if gt_violations else 0.0
+    weighted_tp = sum(
+        SEVERITY_WEIGHTS.get(VIOLATION_SEVERITY_MAP.get(str(preds[u].get("violation_type", "")), "MEDIUM"), 0.6)
+        for u, _ in matches
+    )
+    weighted_fp = sum(
+        SEVERITY_WEIGHTS.get(VIOLATION_SEVERITY_MAP.get(str(preds[u].get("violation_type", "")), "MEDIUM"), 0.6)
+        for u in range(len(preds)) if u not in matched_pred
+    )
+    weighted_fn = sum(
+        SEVERITY_WEIGHTS.get(VIOLATION_SEVERITY_MAP.get(str(gts[v].get("violation_type", "")), "MEDIUM"), 0.6)
+        for v in range(len(gts)) if v not in matched_gt
+    )
+
+    precision = true_positives / len(preds) if preds else 0.0
+    recall = true_positives / len(gts) if gts else 0.0
     f1 = (2 * precision * recall) / (precision + recall) if (precision + recall) > 0 else 0.0
 
     w_prec = weighted_tp / (weighted_tp + weighted_fp) if (weighted_tp + weighted_fp) > 0 else 0.0
@@ -518,8 +667,31 @@ def calculate_multilabel_legalbench_metrics(
     if all_classes is None:
         all_classes = VALID_VIOLATION_TYPES
 
+    if len(gt_violations_per_case) != len(pred_violations_per_case):
+        raise ValueError(
+            f"Length mismatch: {len(gt_violations_per_case)} ground-truth cases vs "
+            f"{len(pred_violations_per_case)} predicted cases."
+        )
+
     num_classes = len(all_classes)
     total_cases = len(gt_violations_per_case)
+
+    if total_cases == 0 or num_classes == 0:
+        return {
+            "macro_f1": 0.0,
+            "macro_f1_supported": 0.0,
+            "supported_classes_count": 0,
+            "micro_f1": 0.0,
+            "macro_precision": 0.0,
+            "macro_recall": 0.0,
+            "balanced_accuracy": 0.0,
+            "micro_balanced_accuracy": 0.0,
+            "matthews_corr_coeff": 0.0,
+            "micro_mcc": 0.0,
+            "total_classes": num_classes,
+            "total_cases_evaluated": total_cases,
+            "per_class": {}
+        }
 
     # Per-class counters: c -> {tp, fp, fn, tn}
     class_stats = {c: {"tp": 0, "fp": 0, "fn": 0, "tn": 0} for c in all_classes}
@@ -543,6 +715,7 @@ def calculate_multilabel_legalbench_metrics(
 
     per_class_metrics = {}
     f1_list = []
+    supported_f1_list = []
     balanced_acc_list = []
     mcc_list = []
     precision_list = []
@@ -564,11 +737,13 @@ def calculate_multilabel_legalbench_metrics(
         total_fn += fn
         total_tn += tn
 
-        p = tp / (tp + fp) if (tp + fp) > 0 else (1.0 if fn == 0 else 0.0)
-        r = tp / (tp + fn) if (tp + fn) > 0 else (1.0 if fp == 0 else 0.0)
+        # zero_division=0 convention: absent classes never artificially inflate Macro-F1 to 1.0
+        p = tp / (tp + fp) if (tp + fp) > 0 else 0.0
+        r = tp / (tp + fn) if (tp + fn) > 0 else 0.0
         f1 = (2 * p * r) / (p + r) if (p + r) > 0 else 0.0
         bal_acc = calculate_balanced_accuracy(tp, tn, fp, fn)
         mcc_val = calculate_mcc(tp, tn, fp, fn)
+        support = tp + fn
 
         per_class_metrics[c] = {
             "tp": tp, "fp": fp, "fn": fn, "tn": tn,
@@ -577,10 +752,12 @@ def calculate_multilabel_legalbench_metrics(
             "f1": round(f1, 4),
             "balanced_accuracy": bal_acc,
             "mcc": mcc_val,
-            "support": tp + fn
+            "support": support
         }
 
         f1_list.append(f1)
+        if support > 0:
+            supported_f1_list.append(f1)
         balanced_acc_list.append(bal_acc)
         mcc_list.append(mcc_val)
         precision_list.append(p)
@@ -595,6 +772,7 @@ def calculate_multilabel_legalbench_metrics(
 
     # Global Macro metrics
     macro_f1 = float(sum(f1_list) / len(f1_list)) if f1_list else 0.0
+    macro_f1_supported = float(sum(supported_f1_list) / len(supported_f1_list)) if supported_f1_list else 0.0
     macro_p = float(sum(precision_list) / len(precision_list)) if precision_list else 0.0
     macro_r = float(sum(recall_list) / len(recall_list)) if recall_list else 0.0
     macro_bal_acc = float(sum(balanced_acc_list) / len(balanced_acc_list)) if balanced_acc_list else 0.0
@@ -602,6 +780,8 @@ def calculate_multilabel_legalbench_metrics(
 
     return {
         "macro_f1": round(macro_f1, 4),
+        "macro_f1_supported": round(macro_f1_supported, 4),
+        "supported_classes_count": len(supported_f1_list),
         "micro_f1": round(micro_f1, 4),
         "macro_precision": round(macro_p, 4),
         "macro_recall": round(macro_r, 4),
@@ -700,25 +880,25 @@ def calculate_quote_grounding_rate(
     Also reports Exact Match and character-level IoU.
     """
     if not pred_violations:
-        return {"total_quotes": 0, "grounded_quotes": 0, "quote_grounding_rate": 100.0}
+        return {"total_quotes": 0, "grounded_quotes": 0, "quote_grounding_rate": 100.0, "hallucinated_quotes": 0}
 
     total = 0
     grounded = 0
-    clean_policy = re.sub(r'\s+', ' ', policy_text.lower()).strip()
+    clean_policy = re.sub(r'\s+', ' ', (policy_text or "").lower()).strip()
     alpha_policy = re.sub(r'[^a-z0-9]', '', clean_policy)
 
     for v in pred_violations:
         if not isinstance(v, dict):
             continue
         quote = v.get("evidence_quote", "")
-        if not quote or not isinstance(quote, str) or len(quote.strip()) < 3:
+        if not quote or not isinstance(quote, str) or len(quote.strip()) < MIN_QUOTE_LENGTH:
             continue
 
         total += 1
         clean_quote = re.sub(r'\s+', ' ', quote.lower()).strip()
         alpha_quote = re.sub(r'[^a-z0-9]', '', clean_quote)
 
-        if clean_quote in clean_policy or alpha_quote in alpha_policy:
+        if alpha_quote and (clean_quote in clean_policy or alpha_quote in alpha_policy):
             grounded += 1
 
     rate = (grounded / total * 100.0) if total > 0 else 100.0
@@ -742,7 +922,7 @@ def calculate_statutory_fidelity(
     valid_citations = 0
     hallucinated_citations = 0
 
-    for v in pred_violations:
+    for v in (pred_violations or []):
         if not isinstance(v, dict):
             continue
         ref = str(v.get("statute_reference", "")).lower().strip()
@@ -750,14 +930,8 @@ def calculate_statutory_fidelity(
             continue
 
         total_citations += 1
-        m = re.match(r'^(section|rule)\s*(\d+)', ref)
-        if m:
-            doc_type = m.group(1)
-            numeral = int(m.group(2))
-            if numeral in VALID_DPDP_BOUNDARIES[doc_type]:
-                valid_citations += 1
-            else:
-                hallucinated_citations += 1
+        if _is_valid_dpdp_citation(ref):
+            valid_citations += 1
         else:
             hallucinated_citations += 1
 

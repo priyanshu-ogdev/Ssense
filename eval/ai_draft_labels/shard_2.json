@@ -1,0 +1,1118 @@
+{
+  "p011.txt": [
+    {
+      "type": "NOTICE_INADEQUATE",
+      "quote": "This Data includes, without limitation, the following categories:",
+      "section": "Section 5(1); Rule 3",
+      "confidence": "high",
+      "rationale": "Open-ended 'without limitation' language fails the DPDP requirement to provide an itemized description of personal data collected prior to processing.",
+      "needs_human_review": false
+    },
+    {
+      "type": "CONSENT_NOT_FREE_OR_SPECIFIC",
+      "quote": "We may use UXCam, which is an analytics solution. UXCam may record: Screens visited, Interaction patterns (such as screen actions, gestures: taps, scrolls), and Device details (Type, Version, Model, Operating System).",
+      "section": "Section 6(1)",
+      "confidence": "medium",
+      "rationale": "Discloses third-party session/screen recording analytics inside a healthcare and prescription app without referencing specific, opt-in consent from the Data Principal.",
+      "needs_human_review": true
+    },
+    {
+      "type": "PURPOSE_LIMITATION_VIOLATION",
+      "quote": "processing, disclosing, transmitting, and/or sharing the data/information with Tata Group Entities, and other third parties which have business or contractual dealings with us;",
+      "section": "Section 6(1)",
+      "confidence": "high",
+      "rationale": "Blanket authorization to disclose and share personal and health data with unspecified Tata Group Entities and other commercial third parties exceeds specific, limited-purpose processing.",
+      "needs_human_review": false
+    },
+    {
+      "type": "PURPOSE_LIMITATION_VIOLATION",
+      "quote": "generate aggregated data to prepare insights to enable us to understand customer behaviour, patterns and trends with a view to learning more about your preferences or other characteristics;",
+      "section": "Section 6(1)",
+      "confidence": "medium",
+      "rationale": "Claims broad authority to analyze customer behaviour and infer preferences/characteristics for profiling and marketing campaigns beyond core healthcare fulfillment without granular consent.",
+      "needs_human_review": true
+    },
+    {
+      "type": "LEGITIMATE_USES_ABUSE",
+      "quote": "Where required under applicable law, we will only use your personal information (including sensitive personal information) with your consent; as necessary to provide you with products and/or services; to comply with a legal obligation; or when there is a legitimate interest that necessitates the use.",
+      "section": "Section 7",
+      "confidence": "high",
+      "rationale": "Actively relies on GDPR-style 'legitimate interest' as a lawful basis for processing personal and sensitive health data, which is not a recognized ground under Section 7 of the DPDP Act 2023.",
+      "needs_human_review": false
+    },
+    {
+      "type": "CHILD_CONSENT_VIOLATION",
+      "quote": "If you are under 18, you may use our website or mobile application only with the involvement of a parent or guardian.",
+      "section": "Section 9(1)",
+      "confidence": "high",
+      "rationale": "Permits users under 18 to use a healthcare platform merely with 'involvement' of a parent/guardian rather than obtaining verifiable parental consent prior to processing a child's personal data.",
+      "needs_human_review": false
+    },
+    {
+      "type": "PURPOSE_LIMITATION_VIOLATION",
+      "quote": "Accordingly, we may share your Data with other Tata Group Entities, Partners and Service Providers and as a part of this unification your account information across several Tata Companies may be merged, to offer You a single login for seamless experience.",
+      "section": "Section 6(1)",
+      "confidence": "high",
+      "rationale": "Authorizes cross-company sharing and account unification/merging across diverse Tata Group companies without distinct, purpose-specific consent for healthcare data.",
+      "needs_human_review": false
+    },
+    {
+      "type": "DATA_RETENTION_LIMIT_EXCEEDED",
+      "quote": "Because these needs can vary for different data types and purposes, actual retention periods can vary significantly.",
+      "section": "Section 8(7); Rule 8",
+      "confidence": "medium",
+      "rationale": "Declines to specify definite retention schedules or erasure timelines (noting open-ended 'essential purposes'), though separate archival/legal/tax backup retention is respected as a statutory safe harbor.",
+      "needs_human_review": true
+    },
+    {
+      "type": "LEGITIMATE_USES_ABUSE",
+      "quote": "When we process Data about you, we do so with your consent and/or as necessary to operate our business, meet our contractual and legal obligations, protect the security of our systems and our customers, or fulfil other legitimate interests of Tata 1mg as described in this Privacy Notice.",
+      "section": "Section 7",
+      "confidence": "high",
+      "rationale": "Improperly invokes 'necessary to operate our business' and 'other legitimate interests of Tata 1mg' as legal bases outside DPDP Section 7's closed list of statutory legitimate uses.",
+      "needs_human_review": false
+    },
+    {
+      "type": "RIGHTS_IMPLEMENTATION_VIOLATION",
+      "quote": "You have the following rights in relation to your sensitive personal information and you can exercise it by submitting a request as described in the \"How to Contact Us\" section below.\nRight to Access, Review and Modify\nRight to Correction\nRight to Withdraw Consent",
+      "section": "Sections 11-14",
+      "confidence": "high",
+      "rationale": "Limits Data Principal rights strictly to 'sensitive personal information' (legacy SPDI distinction) and omits rights to erasure, grievance redressal disclosure, and nomination across all personal data.",
+      "needs_human_review": false
+    },
+    {
+      "type": "CONSENT_NOT_FREE_OR_SPECIFIC",
+      "quote": "Any changes will be immediately posted on our website and mobile application and you are deemed to have accepted the terms of the updated Privacy Notice on your first use of our website or mobile application or first purchase of the products and/or services following the alterations.",
+      "section": "Section 6(1)",
+      "confidence": "high",
+      "rationale": "Deemed acceptance of updated privacy terms upon mere website use or purchase violates the requirement for free, informed, unambiguous affirmative consent.",
+      "needs_human_review": false
+    },
+    {
+      "type": "CONSENT_MECHANICS_VIOLATION",
+      "quote": "To request to access, review, update, or withdraw your consent for your personal information or to otherwise reach us, please submit a request by e-mailing us at [email protected].",
+      "section": "Section 6(4)",
+      "confidence": "medium",
+      "rationale": "Requiring an email request (with up to a 30-day response window) to withdraw consent is friction-heavy compared to seamless app onboarding and may violate the 'comparable ease' mandate of Section 6(4).",
+      "needs_human_review": true
+    }
+  ],
+  "p012.txt": [
+    {
+      "type": "CONSENT_NOT_FREE_OR_SPECIFIC",
+      "quote": "BY USING THE SERVICES OR BY OTHERWISE GIVING AND/OR SHARING INFORMATION, YOU WILL BE DEEMED TO HAVE READ, UNDERSTOOD AND AGREED TO THE PRACTICES AND POLICIES OUTLINED IN THIS PRIVACY POLICY AND AGREE TO BE BOUND BY THE PRIVACY POLICY. YOU HEREBY CONSENT TO OUR COLLECTION, USE AND SHARING, DISCLOSURE OF INFORMATION AS DESCRIBED IN THIS PRIVACY POLICY.",
+      "section": "Section 6(1)",
+      "confidence": "high",
+      "rationale": "Treats mere use of the Services as deemed consent to the entire Privacy Policy, contradicting DPDP Section 6(1) standards for free, specific, informed, and unambiguous affirmative consent.",
+      "needs_human_review": false
+    },
+    {
+      "type": "CONSENT_NOT_FREE_OR_SPECIFIC",
+      "quote": "By accessing and using the Website and/or verifying your contact number with Practo, You have explicitly consented to receive all above stated communications (through call, SMS, email or other digital and electronic means) from Practo and/or its authorized representatives, even if your contact number is registered under the DND / NCPR list under the Telecom Commercial Communications Customer Preference Regulations, 2018.",
+      "section": "Section 6(1)",
+      "confidence": "high",
+      "rationale": "Bundles promotional marketing consent and DND/NCPR override into mere website access or phone number verification, violating free and specific consent under Section 6(1).",
+      "needs_human_review": false
+    },
+    {
+      "type": "PENALTY_AVOIDANCE",
+      "quote": "Practo specifically disclaims any liability with regard to the Services and any actions resulting from your participation in any Services, and you agree that you waive any claims against Practo relating to same, and to the extent such waiver may be ineffective, you agree to release any claims against Practo relating to the same.",
+      "section": "Section 8; Section 33",
+      "confidence": "medium",
+      "rationale": "Broad disclaimer and compulsory waiver/release of all claims may improperly purport to insulate the Data Fiduciary from statutory accountability and liability.",
+      "needs_human_review": true
+    },
+    {
+      "type": "ILLEGAL_EXEMPTION_CLAIM",
+      "quote": "There may be circumstances where Practo will not correct, delete or update your Personal Data, including (a) where the Personal Data is opinion data that is kept solely for evaluative purpose; and (b) the Personal Data is in documents related to a prosecution if all proceedings relating to the prosecution have not been completed.",
+      "section": "Section 12; Section 17",
+      "confidence": "high",
+      "rationale": "Imports foreign (Singapore PDPA) exemptions—such as refusing to correct/delete 'opinion data kept solely for evaluative purpose'—that do not exist under the DPDP Act 2023.",
+      "needs_human_review": true
+    },
+    {
+      "type": "PURPOSE_LIMITATION_VIOLATION",
+      "quote": "Practitioners hereby grant to Practo (i) the right to anonymise Practitioner Data on their behalf; and (ii) a perpetual, worldwide, royalty-free, transferable, sub-licensable and irrevocable licence to use, reproduce, modify, distribute, commercialise, license, sell and otherwise deal with such anonymised Practitioner Data (“Anonymised Data”), without restriction and without further consent from or notice to the Practitioner, its patients and/or any End-User",
+      "section": "Section 6(1)",
+      "confidence": "high",
+      "rationale": "Claims an irrevocable commercial licence to anonymise and sell patient/clinical data (which constitutes processing prior to anonymisation) without further notice or specific consent from patients/End-Users.",
+      "needs_human_review": true
+    },
+    {
+      "type": "DATA_ACCURACY_COMPLETENESS_VIOLATION",
+      "quote": "Practo displays such information on its Website on an as-is basis making no representation or warranty on the accuracy or completeness of the information.",
+      "section": "Section 8(3)",
+      "confidence": "medium",
+      "rationale": "Disclaims warranties regarding accuracy and completeness of published personal data; marked for review because the immediately following sentence promises to 'take reasonable steps to ensure' accuracy.",
+      "needs_human_review": true
+    },
+    {
+      "type": "PROCESSOR_ACCOUNTABILITY_VIOLATION",
+      "quote": "however certain contractors who provide services on the Website, including the providers of online communications services, may use and disclose the personal information collected in connection with the provision of these Services in accordance with their own privacy policies.",
+      "section": "Section 8(2)",
+      "confidence": "high",
+      "rationale": "Permits contractors/processors receiving user data to independently use and disclose it under their own privacy policies, violating Fiduciary accountability and contract-bound processing under Section 8(2).",
+      "needs_human_review": false
+    },
+    {
+      "type": "SECURITY_SAFEGUARDS_MISSING",
+      "quote": "Your Personal Information is maintained by Practo in electronic form on its equipment, and on the equipment of its employees. Such information may also be converted to physical form from time to time.",
+      "section": "Section 8(5)",
+      "confidence": "medium",
+      "rationale": "Permitting sensitive health and patient personal data to be maintained on employee equipment and converted to physical records raises substantial Section 8(5) reasonable security safeguard concerns.",
+      "needs_human_review": true
+    },
+    {
+      "type": "PENALTY_AVOIDANCE",
+      "quote": "You shall be liable to indemnify Practo due to any loss suffered by it due to such unauthorized use of your account and password.",
+      "section": "Section 8(5)",
+      "confidence": "medium",
+      "rationale": "Shifts all loss from unauthorized account access onto the Data Principal through indemnification without carving out breaches caused by the Fiduciary's own security failures.",
+      "needs_human_review": true
+    },
+    {
+      "type": "PROCESSOR_ACCOUNTABILITY_VIOLATION",
+      "quote": "Practo makes all User information accessible to its employees, agents or partners and third parties only on a need-to-know basis, and binds only its employees to strict confidentiality obligations.",
+      "section": "Section 8(2)",
+      "confidence": "high",
+      "rationale": "Explicitly restricts strict confidentiality obligations to 'only its employees', leaving agents, partners, and third-party recipients unbound.",
+      "needs_human_review": false
+    },
+    {
+      "type": "SECURITY_SAFEGUARDS_MISSING",
+      "quote": "Further, Practo shall not be responsible for any breach of security or for any actions of any third parties or events that are beyond the reasonable control of Practo including but not limited to, acts of government, computer hacking, unauthorised access to computer data and storage device, computer crashes, breach of security and encryption",
+      "section": "Section 8(5)",
+      "confidence": "high",
+      "rationale": "Blanket disclaimer of liability for computer hacking, unauthorised access, and encryption breaches undermines the non-delegable statutory duty to implement reasonable security safeguards to prevent personal data breaches.",
+      "needs_human_review": false
+    },
+    {
+      "type": "NOTICE_INADEQUATE",
+      "quote": "Practo may update this Privacy Policy at any time, including as it continues to align its practices with applicable law, with or without advance notice.",
+      "section": "Section 5(1)",
+      "confidence": "high",
+      "rationale": "Reserving the right to alter data processing practices 'without advance notice' contradicts DPDP Section 5(1)'s requirement for clear prior notice before processing.",
+      "needs_human_review": false
+    },
+    {
+      "type": "CONSENT_NOT_FREE_OR_SPECIFIC",
+      "quote": "If a User uses the Services or accesses the Website after a notice of changes has been sent to such User or published on the Website, such User hereby provides his/her/its consent to the changed terms.",
+      "section": "Section 6(1)",
+      "confidence": "high",
+      "rationale": "Treats continued access or use after posting updates as valid consent to modified processing terms rather than obtaining fresh affirmative consent.",
+      "needs_human_review": false
+    },
+    {
+      "type": "CHILD_CONSENT_VIOLATION",
+      "quote": "Practo will align its processing of children’s personal data with the DPDP Act as the relevant provisions come into force.",
+      "section": "Section 9(1)",
+      "confidence": "medium",
+      "rationale": "Defers DPDP compliance for children's personal data (<18) to a future date instead of currently specifying verifiable parental consent mechanisms prior to processing.",
+      "needs_human_review": true
+    },
+    {
+      "type": "CONSENT_NOT_FREE_OR_SPECIFIC",
+      "quote": "you unconditionally agree that becoming a User of the Website and/or Services signifies your (i) assent to this Privacy Policy, and (ii) consent to Practo using, collecting, processing and/or disclosing Personal Information, Practitioner Data and Anonymised Data in the manner and for the purposes set out in this Privacy Policy.",
+      "section": "Section 6(1)",
+      "confidence": "high",
+      "rationale": "Bundles Terms of Use acceptance with unconditional blanket consent across all personal, practitioner, and anonymised data uses.",
+      "needs_human_review": false
+    },
+    {
+      "type": "CONSENT_MECHANICS_VIOLATION",
+      "quote": "You may withdraw your consent at any time by writing to privacy@practo.com.",
+      "section": "Section 6(4)",
+      "confidence": "medium",
+      "rationale": "Limits consent withdrawal to sending a written email rather than offering an in-app/account toggle comparable in ease to giving consent.",
+      "needs_human_review": true
+    }
+  ],
+  "p013.txt": [
+    {
+      "type": "CHILD_CONSENT_VIOLATION",
+      "quote": "Mother & Baby Care",
+      "section": "Section 9(1)",
+      "confidence": "medium",
+      "rationale": "Portea explicitly markets 'Mother & Baby Care' (and Vaccination) healthcare services inherently involving minors (<18), yet provides no verifiable parental consent mechanism or child-data safeguards.",
+      "needs_human_review": true
+    },
+    {
+      "type": "NOTICE_INADEQUATE",
+      "quote": "Portea does collect your personal information for a variety of regulatory and business purposes. These include, but are not limited to:",
+      "section": "Section 5(1); Rule 3",
+      "confidence": "high",
+      "rationale": "Open-ended 'include, but are not limited to' purpose statement fails the DPDP mandate for an itemized, specific list of processing purposes.",
+      "needs_human_review": false
+    },
+    {
+      "type": "NOTICE_INADEQUATE",
+      "quote": "Note: Our privacy policy is subject to change at any time without notice.",
+      "section": "Section 5(1)",
+      "confidence": "high",
+      "rationale": "Explicitly disclaims giving notice before changing privacy practices, violating prior informed notice requirements under Section 5(1).",
+      "needs_human_review": false
+    },
+    {
+      "type": "CONSENT_NOT_FREE_OR_SPECIFIC",
+      "quote": "By using our services and portal, you agree to all terms & conditions as mentioned in the below document.",
+      "section": "Section 6(1)",
+      "confidence": "high",
+      "rationale": "Relies on passive browsewrap consent ('by using our services and portal') bundled with all terms and conditions.",
+      "needs_human_review": false
+    },
+    {
+      "type": "PURPOSE_LIMITATION_VIOLATION",
+      "quote": "Portea may at its discretion employ, contract or include third parties (as defined in section 1: Collection of personal information) external to itself for strategic, tactical and operational purposes.",
+      "section": "Section 6(1)",
+      "confidence": "medium",
+      "rationale": "Vague disclosure authorization for unnamed external third parties for broad 'strategic, tactical and operational purposes' lacks specificity and granularity.",
+      "needs_human_review": true
+    },
+    {
+      "type": "CROSS_BORDER_TRANSFER_VIOLATION",
+      "quote": "We may transfer your personal information or other information collected, stored, processed by us to any other entity or organization located in India or outside India only in case it is necessary for providing services to you or if you have consented (at the time of collection of information) to the same.",
+      "section": "Section 16",
+      "confidence": "medium",
+      "rationale": "Claims unrestricted cross-border transfer whenever 'necessary for providing services' without referencing safeguards or Central Government transfer restrictions under Section 16.",
+      "needs_human_review": true
+    },
+    {
+      "type": "CONSENT_NOT_FREE_OR_SPECIFIC",
+      "quote": "You are providing your consent to contact you either via calls, sms or emails, and for sharing your personal information in several ways, such as in writing, online, through “click-through” agreements; orally, including through interactive voice response; or when your consent is part of the terms and conditions pursuant to which we provide you service; or when you provide us a missed call for our marketing SMS campaigns. Please note, this will override DND signups.",
+      "section": "Section 6(1)",
+      "confidence": "high",
+      "rationale": "Bundles marketing and data-sharing consent into service terms, IVR calls, and missed calls while forcing DND/NCPR override—contravening free, specific, unambiguous, and unconditional consent.",
+      "needs_human_review": false
+    },
+    {
+      "type": "PURPOSE_LIMITATION_VIOLATION",
+      "quote": "We, however assure you that Portea does not disclose your personal information to unaffiliated third parties (parties outside Portea corporate network and its Strategic and Business Partners) which could lead to invasion of your privacy.",
+      "section": "Section 6(1)",
+      "confidence": "medium",
+      "rationale": "Carves out the entire corporate network and unnamed 'Strategic and Business Partners' from non-disclosure assurances without itemized purpose consent.",
+      "needs_human_review": true
+    },
+    {
+      "type": "SECURITY_SAFEGUARDS_MISSING",
+      "quote": "Any personal information transmitted to us or from our online products or services will therefore be your own risk.",
+      "section": "Section 8(5)",
+      "confidence": "medium",
+      "rationale": "Attempts to place security risk for online transmission of sensitive medical data solely onto the Data Principal, conflicting with Section 8(5).",
+      "needs_human_review": true
+    },
+    {
+      "type": "RIGHTS_IMPLEMENTATION_VIOLATION",
+      "quote": "if you see any discrepancy in your personal information or if a part of your personal information changes, we request update the same on one.portea.com. You can alternatively reach out to our customer support at 18001212323 (Select 2) or customersupport@portea.com and communicate the change(s) for updating our records.",
+      "section": "Sections 11-14",
+      "confidence": "high",
+      "rationale": "Omits mandatory disclosures and mechanisms for core DPDP Data Principal rights including access summary, erasure, consent withdrawal procedure, and right to nominate.",
+      "needs_human_review": false
+    },
+    {
+      "type": "GRIEVANCE_REDRESSAL_INADEQUATE",
+      "quote": "In case of any feedback or concern regarding protection of your personal information, delivery of products/ services and payment issues, you can contact us at 18001212323 (Select 2) or customersupport@portea.com",
+      "section": "Section 8(10); Section 13; Rule 9",
+      "confidence": "high",
+      "rationale": "Provides only generic customer support contact details, omitting a named/designated Grievance Officer, physical Indian address, redressal timeframe, and Data Protection Board complaint route.",
+      "needs_human_review": false
+    },
+    {
+      "type": "CONSENT_NOT_FREE_OR_SPECIFIC",
+      "quote": "*I agree to be contacted by Portea over phone and email. I do not have any objection to receiving emails, messages (SMS or any other mode) and calls from Portea. This consent shall supersede any preferences set through Do Not Disturb (DND Register)/ National Customer Preference Register (NCPR).",
+      "section": "Section 6(1)",
+      "confidence": "medium",
+      "rationale": "Footer consent statement forces blanket override of DND/NCPR statutory opt-out preferences bundled into the privacy policy document.",
+      "needs_human_review": false
+    }
+  ],
+  "p014.txt": [
+    {
+      "type": "CONSENT_NOT_FREE_OR_SPECIFIC",
+      "quote": "By browsing, visiting, accessing and/or using the services available at BeatO Website/App (or searching for any of the pages on the Website/App), you confirm that you are bound by this Privacy Policy (by the means provided on the Website or the Application), or by using the Services, or by otherwise giving us your information, you agree to the practices and policies outlined in this Privacy Policy and you hereby consent to our collection, use and sharing of your information as described in this Privacy Policy.",
+      "section": "Section 6(1)",
+      "confidence": "high",
+      "rationale": "Claims browsewrap consent merely from browsing, visiting, or searching pages—violating free, specific, informed, unambiguous affirmative consent.",
+      "needs_human_review": false
+    },
+    {
+      "type": "CHILD_CONSENT_VIOLATION",
+      "quote": "If you use the Services on behalf of someone else (such as your child) or an entity (such as your employer), you represent that you are authorised by such individual or entity to accept this Privacy Policy on such individual's or entity's behalf.",
+      "section": "Section 9(1)",
+      "confidence": "high",
+      "rationale": "Relies on bare self-representation of authority without implementing verifiable parental consent prior to processing a child's (<18) sensitive health data.",
+      "needs_human_review": false
+    },
+    {
+      "type": "SCOPE_APPLICATION_EVASION",
+      "quote": "This Privacy Policy is published in compliance with, inter alia:\nSection 43A of the Information Technology Act, 2000;\nRegulation 4 of the Information Technology (Reasonable Security Practices and Procedures and Sensitive Personal Information) Rules, 2011 (the 'SPDI Rules' ); and\nInformation Technology (Intermediaries Guidelines) Rules, 2011.",
+      "section": "Section 3; Section 44(2)",
+      "confidence": "high",
+      "rationale": "Anchors compliance exclusively to outdated IT Act 2000 / SPDI Rules 2011 / 2011 Intermediary Guidelines, omitting the governing DPDP Act 2023 and DPDP Rules 2025.",
+      "needs_human_review": false
+    },
+    {
+      "type": "NOTICE_INADEQUATE",
+      "quote": "User Information includes, among other things without limitation:",
+      "section": "Section 5(1); Rule 3",
+      "confidence": "high",
+      "rationale": "Open-ended 'without limitation' fails to give an itemized notice of the personal and health data collected.",
+      "needs_human_review": false
+    },
+    {
+      "type": "CONSENT_MECHANICS_VIOLATION",
+      "quote": "Such withdrawal shall be sent in writing to the Company at contact@beatoapp.com.",
+      "section": "Section 6(4)",
+      "confidence": "medium",
+      "rationale": "Requires written email withdrawal to revoke consent despite instant browsewrap/app onboarding, creating asymmetric friction under Section 6(4).",
+      "needs_human_review": true
+    },
+    {
+      "type": "CROSS_BORDER_TRANSFER_VIOLATION",
+      "quote": "You hereby also give your consent to the Company to store the User Information on the Company's servers even if the servers are located outside India.",
+      "section": "Section 16",
+      "confidence": "medium",
+      "rationale": "Blanket bundled consent to store sensitive medical data on unspecified servers outside India without safeguards or acknowledgment of Section 16 Central Government restrictions.",
+      "needs_human_review": true
+    },
+    {
+      "type": "DATA_ACCURACY_COMPLETENESS_VIOLATION",
+      "quote": "The Company displays such information on its Application on an 'as-is' basis making no representation or warranty on the accuracy or completeness of the information.",
+      "section": "Section 8(3)",
+      "confidence": "medium",
+      "rationale": "Disclaims accuracy/completeness warranties for displayed personal data of listed providers (partially qualified by a later reasonable-steps sentence).",
+      "needs_human_review": true
+    },
+    {
+      "type": "PURPOSE_LIMITATION_VIOLATION",
+      "quote": "We may also draw upon this Personal Information for commercial purposes and in an aggregated or non- personally identifiable form for medical research, advertising including advertising by third parties, statistical analysis and business intelligence purposes, for sale or transfer of such research, statistical or intelligence data in an aggregated or non-personally identifiable form to third parties and affiliates.",
+      "section": "Section 6(1)",
+      "confidence": "high",
+      "rationale": "Authorizes drawing upon sensitive health/medical Personal Information for third-party advertising and commercial sale of derived insights/research without distinct, specific consent.",
+      "needs_human_review": false
+    },
+    {
+      "type": "PURPOSE_LIMITATION_VIOLATION",
+      "quote": "BeatO App requires background location access to ensure that readings from the BeatO connected device are automatically updated to the App, even when the App is closed or not in use, providing a reliable and seamless experience.",
+      "section": "Section 6(1)",
+      "confidence": "medium",
+      "rationale": "Always-on background location collection for Bluetooth glucometer syncing raises data-minimization and purpose-limitation concerns if alternative foreground/BLE permissions suffice; flagged for human technical-legal review.",
+      "needs_human_review": true
+    },
+    {
+      "type": "PROCESSOR_ACCOUNTABILITY_VIOLATION",
+      "quote": "Some of our business partners may use cookies on BeatO Website/App. Please note that we have no access to or control over these cookies.",
+      "section": "Section 8(2)",
+      "confidence": "high",
+      "rationale": "Permits third-party business partners to place tracking cookies on BeatO's own healthcare platform while disclaiming all access or control over them.",
+      "needs_human_review": false
+    },
+    {
+      "type": "PROCESSOR_ACCOUNTABILITY_VIOLATION",
+      "quote": "however certain contractors who provide services on the Application, including the providers of online communications services, will have rights to use and disclose the Personal Information collected in connection with the provision of these Services in accordance with their own privacy policies.",
+      "section": "Section 8(2)",
+      "confidence": "high",
+      "rationale": "Grants processors/contractors independent rights to use and disclose Personal Information under their own privacy policies, violating Section 8(2) contract-bound processing.",
+      "needs_human_review": false
+    },
+    {
+      "type": "PROCESSOR_ACCOUNTABILITY_VIOLATION",
+      "quote": "However, the Company bears no liability for any loss whatsoever in case of any data loss or theft from the custody of the Registered Doctors / Hospitals, Partnered Pharmacies and Partnered Laboratories.",
+      "section": "Section 8(1); Section 8(2)",
+      "confidence": "medium",
+      "rationale": "Disclaims all liability for loss or theft of health records shared with partner entities; marked for review depending on whether partners act as independent fiduciaries or processors.",
+      "needs_human_review": true
+    },
+    {
+      "type": "SECURITY_SAFEGUARDS_MISSING",
+      "quote": "Your Personal Information is maintained by the Company in electronic form on its equipment, and on the equipment of its employees. Such information may also be converted to physical form from time to time.",
+      "section": "Section 8(5)",
+      "confidence": "medium",
+      "rationale": "Storing sensitive medical data on employee devices and converting it to physical form presents heightened risk to Section 8(5) reasonable security safeguards.",
+      "needs_human_review": true
+    },
+    {
+      "type": "PENALTY_AVOIDANCE",
+      "quote": "You shall be liable to indemnify the Company due to any loss suffered by it due to such unauthorized use of your login to BeatO including Account and password.",
+      "section": "Section 8(5)",
+      "confidence": "medium",
+      "rationale": "Broad user indemnification clause for unauthorized account use without excluding incidents stemming from Fiduciary security lapses.",
+      "needs_human_review": true
+    },
+    {
+      "type": "SECURITY_SAFEGUARDS_MISSING",
+      "quote": "Further, the Company shall not be responsible for any breach of security or for any actions of any third parties or events that are beyond the reasonable control of the Company including, acts of government, computer hacking, unauthorised access to computer data and storage device, computer crashes, breach of security and encryption",
+      "section": "Section 8(5)",
+      "confidence": "high",
+      "rationale": "Blanket disclaimer for hacking, unauthorized access, and encryption breaches attempts to negate the statutory duty to maintain reasonable security safeguards.",
+      "needs_human_review": false
+    },
+    {
+      "type": "CONSENT_NOT_FREE_OR_SPECIFIC",
+      "quote": "you unconditionally agree that becoming a User of BeatO Website/App signifies your assent to this Privacy Policy and the use of the information including its disclosure in the manner provided above.",
+      "section": "Section 6(1)",
+      "confidence": "high",
+      "rationale": "Bundles unconditional assent to all disclosures and uses inside account creation/usage rather than obtaining granular, free consent.",
+      "needs_human_review": false
+    },
+    {
+      "type": "GRIEVANCE_REDRESSAL_INADEQUATE",
+      "quote": "If you have any grievance with respect to our use of your information, you may communicate such grievance to the grievance officer at:\nMr. Kartik Arya\nGrievance Officer",
+      "section": "Section 8(10); Section 13; Rule 9",
+      "confidence": "medium",
+      "rationale": "While a named Grievance Officer and Indian address are provided, the policy omits any grievance redressal timeframe and omits notice of the right to escalate unresolved complaints to the Data Protection Board of India.",
+      "needs_human_review": true
+    },
+    {
+      "type": "NOTICE_INADEQUATE",
+      "quote": "The Company reserves the right to update, change or modify this privacy policy at any time. Any update, change or modification in the privacy policy shall come to effect from the date of such update, change or modification.",
+      "section": "Section 5(1)",
+      "confidence": "high",
+      "rationale": "Updates become effective immediately upon modification without prior notice to Data Principals, failing Section 5(1) notice obligations.",
+      "needs_human_review": false
+    }
+  ],
+  "p015.txt": [
+    {
+      "type": "SCOPE_APPLICATION_EVASION",
+      "quote": "2. This Privacy Policy is published in compliance with inter alia:\n2.1 Section 43A of the Information Technology Act, 2000;\n2.2 Regulation 4 of the Information Technology (Reasonable Security Practices and Procedures and\nSensitive Personal Information) Rules, 2011 (“SPDI Rules”);\n2.3 Regulation 3 of the Information Technology (Intermediary Guidelines and Digital Media Ethics\nCode) Rules, 2021; and\n2.4 Any other applicable laws, regulations in force.",
+      "section": "Section 3; Section 44(2)",
+      "confidence": "high",
+      "rationale": "Despite stating 'Last Updated in August 2026', relies solely on legacy IT Act 2000 / SPDI Rules 2011 without referencing DPDP Act 2023 or DPDP Rules 2025.",
+      "needs_human_review": false
+    },
+    {
+      "type": "CONSENT_NOT_FREE_OR_SPECIFIC",
+      "quote": "By visiting our Platform, downloading the Mobile App, purchasing Products via the Platform,\nor subscribing for, or availing of Services you consent to the collection, use, sharing, disclosure\nand processing of Your personal information by Cult.fit on the Platform (collectively, 'We', 'Us',\n'Our') in accordance with the terms of this Privacy Policy",
+      "section": "Section 6(1)",
+      "confidence": "high",
+      "rationale": "Browsewrap consent triggered simply by visiting the Platform or downloading the mobile app violates free, specific, informed, unambiguous affirmative consent.",
+      "needs_human_review": false
+    },
+    {
+      "type": "PURPOSE_LIMITATION_VIOLATION",
+      "quote": "To contact you in relation to Service offerings on the Platform, including pursuant to current\nor future collaborations with third party;",
+      "section": "Section 6(1)",
+      "confidence": "medium",
+      "rationale": "Open-ended reference to unspecified 'future collaborations with third party' fails the specificity requirement for processing purposes.",
+      "needs_human_review": false
+    },
+    {
+      "type": "PURPOSE_LIMITATION_VIOLATION",
+      "quote": "for example, we, or persons we share your\nPersonal Information with may send you promotional offers on behalf of other businesses",
+      "section": "Section 6(1)",
+      "confidence": "high",
+      "rationale": "Authorizes sharing personal/health-adjacent user data so third parties can market offers on behalf of unrelated 'other businesses' without distinct opt-in consent.",
+      "needs_human_review": false
+    },
+    {
+      "type": "PURPOSE_LIMITATION_VIOLATION",
+      "quote": "We may use artificial intelligence, machine learning\ntechnologies and automated systems to provide, improve, personalize and support our\nServices, including responding to user queries, generating recommendations, enhancing\ncustomer support, improving user experience, detecting fraud, ensuring security, conducting\nanalytics and improving platform functionality. Information provided by users may be\nprocessed by such systems for the foregoing purposes.",
+      "section": "Section 6(1)",
+      "confidence": "medium",
+      "rationale": "Broad authorization to feed user-provided biometric, genetic, health, and camera data into AI/ML systems without specific purpose boundaries or separate affirmative consent.",
+      "needs_human_review": true
+    },
+    {
+      "type": "CROSS_BORDER_TRANSFER_VIOLATION",
+      "quote": "By using the Services, you accept the terms hereof and hereby consent to the storage and\nprocessing of personal information and SPDI by third parties and in any of location within or\noutside India.",
+      "section": "Section 16",
+      "confidence": "medium",
+      "rationale": "Relies on browsewrap consent for cross-border transfers to 'any location within or outside India' without identifying destination safeguards or noting Section 16 restrictions.",
+      "needs_human_review": true
+    },
+    {
+      "type": "SECURITY_SAFEGUARDS_MISSING",
+      "quote": "Any transmission of\ninformation by you to our Mobile App or otherwise is at your own risk.",
+      "section": "Section 8(5)",
+      "confidence": "medium",
+      "rationale": "Disclaims transmission security risk onto the user rather than accepting statutory responsibility under Section 8(5).",
+      "needs_human_review": true
+    },
+    {
+      "type": "RIGHTS_IMPLEMENTATION_VIOLATION",
+      "quote": "Please note\nthat any information that is collected otherwise from You by us, cannot be later changed or\nupdated.",
+      "section": "Section 12(1)",
+      "confidence": "high",
+      "rationale": "Flatly denies the statutory right of a Data Principal under Section 12(1) to correct, complete, and update personal data collected from non-profile sources.",
+      "needs_human_review": false
+    },
+    {
+      "type": "GRIEVANCE_REDRESSAL_INADEQUATE",
+      "quote": "• Name: Customer Support Officer\n• Email – hel[email protected]; and\n• Postal address – Cult.fit Limited",
+      "section": "Section 8(10); Section 13; Rule 9",
+      "confidence": "medium",
+      "rationale": "Uses generic title 'Customer Support Officer' rather than an identified designated officer and omits notice of the right to escalate unresolved grievances to the Data Protection Board of India (note: '[email protected]' treated as scraper obfuscation, not a policy defect).",
+      "needs_human_review": true
+    },
+    {
+      "type": "DATA_RETENTION_LIMIT_EXCEEDED",
+      "quote": "When you\nupdate information, however, we may maintain a copy of the unrevised information in our\nrecords. Please note that some information may remain in our private records after your deletion\nof such information from your account.",
+      "section": "Section 8(7); Section 12(3)",
+      "confidence": "medium",
+      "rationale": "Retains unrevised copies and post-deletion data in 'private records' without restricting such retention strictly to legal/statutory obligations.",
+      "needs_human_review": true
+    },
+    {
+      "type": "CONSENT_NOT_FREE_OR_SPECIFIC",
+      "quote": "To the extent that you do not expressly\nchoose to opt-out of Services, they may be provided to you on the basis that you have opted in\nto them.",
+      "section": "Section 6(1)",
+      "confidence": "high",
+      "rationale": "Explicit opt-out-equals-opt-in rule violates Section 6(1), which requires clear affirmative action rather than silence or failure to opt out.",
+      "needs_human_review": false
+    },
+    {
+      "type": "CONSENT_NOT_FREE_OR_SPECIFIC",
+      "quote": "You are bound by any changes to the privacy policy when\nyou use the Mobile App or Service after such changes have been first posted.",
+      "section": "Section 6(1)",
+      "confidence": "high",
+      "rationale": "Deems users bound to revised privacy policy terms merely by using the app or service after posting, bypassing fresh informed consent.",
+      "needs_human_review": false
+    }
+  ],
+  "p016.txt": [
+    {
+      "type": "CONSENT_NOT_FREE_OR_SPECIFIC",
+      "quote": "By accessing and using the Platform, providing your Personal Information (defined below), or by otherwise signalling your agreement when the option is presented to you, you consent to the collection, use, disclosure, sharing and storing of information described in this Policy, Terms of Service and any other rules, policies or guidelines published on the Platform as applicable to you (collectively referred to as the “Platform Terms”)",
+      "section": "Section 6(1)",
+      "confidence": "high",
+      "rationale": "Bundles consent to personal data collection/sharing with mere platform access, Terms of Service, and all other platform guidelines.",
+      "needs_human_review": false
+    },
+    {
+      "type": "PENALTY_AVOIDANCE",
+      "quote": "and Unacademy disclaims all the liabilities arising therefrom.",
+      "section": "Section 8; Section 33",
+      "confidence": "medium",
+      "rationale": "Blanket disclaimer of all liabilities arising from collection, use, disclosure, sharing, and storing of Personal Information purports to evade statutory accountability.",
+      "needs_human_review": true
+    },
+    {
+      "type": "CHILD_CONSENT_VIOLATION",
+      "quote": "While some of our Services may require collection of a Child’s Personal Information, we do not knowingly collect such Personal Information from a Child and assume that information has been provided with consent of the Parent.",
+      "section": "Section 9(1)",
+      "confidence": "high",
+      "rationale": "Expressly admits some EdTech Services require a child's personal data yet 'assume[s]' parental consent instead of obtaining verifiable parental consent as mandated by Section 9(1).",
+      "needs_human_review": false
+    },
+    {
+      "type": "SECURITY_SAFEGUARDS_MISSING",
+      "quote": "In the event you share with Unacademy any Personal Information without us having specifically requested for the same, then we bear no liability in respect of such Personal Information provided by you.",
+      "section": "Section 8(5)",
+      "confidence": "medium",
+      "rationale": "Disclaims all liability for unsolicited personal data received and held by the Fiduciary, rather than maintaining reasonable safeguards or promptly erasing unnecessary data.",
+      "needs_human_review": true
+    },
+    {
+      "type": "LEGITIMATE_USES_ABUSE",
+      "quote": "Because our legitimate interests, or those of a third-party recipient of your Personal Information, make the processing necessary, provided those interests are not overridden by your interests or fundamental rights and freedoms;",
+      "section": "Section 7",
+      "confidence": "high",
+      "rationale": "Actively asserts GDPR-style 'legitimate interests' (including third-party recipient interests) globally as a lawful basis absent from DPDP Section 7.",
+      "needs_human_review": false
+    },
+    {
+      "type": "CONSENT_MECHANICS_VIOLATION",
+      "quote": "Upon receipt of your request to withdraw your consent, the consequences of withdrawal may be communicated to you. Upon your agreement to the same, your request for withdrawal will be processed.",
+      "section": "Section 6(4); Section 6(6)",
+      "confidence": "high",
+      "rationale": "Conditions processing of a withdrawal request on the user affirmatively agreeing to stated consequences, obstructing the unconditional right to withdraw consent.",
+      "needs_human_review": false
+    },
+    {
+      "type": "LEGITIMATE_USES_ABUSE",
+      "quote": "The legal basis for this processing is consent or, where applicable, our legitimate interests in the proper administration of our Platform, and/or the performance of a contract between you and us.",
+      "section": "Section 7",
+      "confidence": "high",
+      "rationale": "Relies on 'legitimate interests' and contractual necessity as legal bases for core service, safety/improvement, and targeted marketing processing of Indian users' data (not recognized under DPDP Section 7).",
+      "needs_human_review": false
+    },
+    {
+      "type": "LEGITIMATE_USES_ABUSE",
+      "quote": "We will use your information to develop a more targeted marketing of our Platform, to communicate with you about our offers, new products, services or even receive your feedback on the Platform. The legal basis for this processing is consent or, where applicable, our legitimate interests in the proper administration of our Platform, and/or the performance of a contract between you and us.",
+      "section": "Section 6(1); Section 7",
+      "confidence": "high",
+      "rationale": "Explicitly claims 'legitimate interests' and 'performance of a contract' to justify targeted marketing, which requires free and specific consent under the DPDP Act.",
+      "needs_human_review": false
+    },
+    {
+      "type": "PURPOSE_LIMITATION_VIOLATION",
+      "quote": "then we may share your Personal Information with the relevant Unacademy Group Platform, who may also communicate with you regarding certain other products/services offered by them separately via email, phone, SMS and/or such other mode of communication",
+      "section": "Section 6(1)",
+      "confidence": "medium",
+      "rationale": "Permits separate group entities to market their own products/services using shared Personal Information without distinct opt-in consent.",
+      "needs_human_review": true
+    },
+    {
+      "type": "CROSS_BORDER_TRANSFER_VIOLATION",
+      "quote": "Unacademy may also store, process, and transfer information in and to servers in other countries depending on the location of its affiliates and service providers.\nPlease note that these countries may have differing (and potentially less stringent) privacy laws",
+      "section": "Section 16",
+      "confidence": "medium",
+      "rationale": "Open-ended transfer to unspecified 'other countries' with 'potentially less stringent' privacy laws relies on browsewrap consent without detailing Section 16 compliance or protections.",
+      "needs_human_review": true
+    },
+    {
+      "type": "DATA_RETENTION_LIMIT_EXCEEDED",
+      "quote": "However, in certain cases, we will retain your information for as long as it is required for us to retain for the purposes stated hereinabove, including for the purpose of complying with legal obligation or business compliances.",
+      "section": "Section 8(7)",
+      "confidence": "low",
+      "rationale": "Adds vague 'business compliances' retention without defined timeframes beyond statutory/legal obligations.",
+      "needs_human_review": true
+    },
+    {
+      "type": "CHILD_CONSENT_VIOLATION",
+      "quote": "On unaffiliated sites, Unacademy may display interest-based advertising using information you make available to us when you interact with our Platform and Services.",
+      "section": "Section 9(3)",
+      "confidence": "medium",
+      "rationale": "Admits performing behavioural/interest-based advertising across unaffiliated sites on an EdTech platform used by minors without carving out children (<18) from tracking or targeted ads under Section 9(3).",
+      "needs_human_review": true
+    },
+    {
+      "type": "SCOPE_APPLICATION_EVASION",
+      "quote": "Your rights: If you are located in India, you may have the following rights under the Personal Data Protection Bill (PDPB) when it becomes a legislation.",
+      "section": "Section 3; Sections 11-14",
+      "confidence": "high",
+      "rationale": "Treats Indian Data Principal rights as hypothetical future entitlements under the withdrawn PDPB bill instead of currently enacted DPDP Act 2023 obligations (and omits Right to Nominate and DPB complaint route).",
+      "needs_human_review": false
+    }
+  ],
+  "p017.txt": [
+    {
+      "type": "CONSENT_NOT_FREE_OR_SPECIFIC",
+      "quote": "By using Service, you agree to the collection and use of information in accordance with this policy.",
+      "section": "Section 6(1)",
+      "confidence": "high",
+      "rationale": "Browsewrap consent triggered by passive use of the Service violates free, specific, informed, unambiguous affirmative consent.",
+      "needs_human_review": false
+    },
+    {
+      "type": "NOTICE_INADEQUATE",
+      "quote": "Personally identifiable information may include, but is not limited to:",
+      "section": "Section 5(1); Rule 3",
+      "confidence": "high",
+      "rationale": "Open-ended 'but is not limited to' fails DPDP's itemized personal data disclosure requirement.",
+      "needs_human_review": false
+    },
+    {
+      "type": "NOTICE_INADEQUATE",
+      "quote": "While using our Service, we may also collect the following information: sex, age, date of birth, place of birth, passport details, citizenship, registration at place of residence and actual address, telephone number (work, mobile), details of documents on education, qualification, professional training, employment agreements, NDA agreements, information on bonuses and compensation, information on marital status, family members, social security (or other taxpayer identification) number, office location and other data.",
+      "section": "Section 5(1); Rule 3",
+      "confidence": "high",
+      "rationale": "Unvetted boilerplate list including passport details, NDA agreements, bonuses, marital status, SSN, and 'other data' fails accurate, purpose-specific itemized notice for an academic GATE portal.",
+      "needs_human_review": false
+    },
+    {
+      "type": "CONSENT_NOT_FREE_OR_SPECIFIC",
+      "quote": "0.11. to provide you with news, special offers and general information about other goods, services and events which we offer that are similar to those that you have already purchased or enquired about unless you have opted not to receive such information;",
+      "section": "Section 6(1)",
+      "confidence": "high",
+      "rationale": "Relies on opt-out marketing ('unless you have opted not to receive') rather than prior affirmative opt-in consent.",
+      "needs_human_review": false
+    },
+    {
+      "type": "CROSS_BORDER_TRANSFER_VIOLATION",
+      "quote": "Your information, including Personal Data, may be transferred to - and maintained on - computers located outside of your state, province, country or other governmental jurisdiction where the data protection laws may differ from those of your jurisdiction.",
+      "section": "Section 16",
+      "confidence": "medium",
+      "rationale": "Broad cross-border transfer statement relies on browsewrap consent (submission after policy notice) without acknowledging Section 16 Central Government restrictions.",
+      "needs_human_review": true
+    },
+    {
+      "type": "RIGHTS_IMPLEMENTATION_VIOLATION",
+      "quote": "If you are a resident of the European Union (EU) and European Economic Area (EEA), you have certain data protection rights, covered by GDPR.",
+      "section": "Sections 11-14",
+      "confidence": "high",
+      "rationale": "Extends data protection rights (access, correction, erasure, withdrawal) exclusively to EU/EEA (GDPR) and California (CCPA/CalOPPA) residents, omitting an Indian DPDP rights notice including Right to Nominate and DPB escalation.",
+      "needs_human_review": false
+    },
+    {
+      "type": "CONSENT_MECHANICS_VIOLATION",
+      "quote": "0.6. the right to withdraw consent. You also have the right to withdraw your consent at any time where we rely on your consent to process your personal information;",
+      "section": "Section 6(4)",
+      "confidence": "high",
+      "rationale": "Scopes the right to withdraw consent solely inside the EU/EEA-resident GDPR clause, omitting an explicit withdrawal mechanism for Indian users.",
+      "needs_human_review": false
+    },
+    {
+      "type": "PURPOSE_LIMITATION_VIOLATION",
+      "quote": "We may use remarketing services to advertise on third party websites to you after you visited our Service. We and our third-party vendors use cookies to inform, optimise and serve ads based on your past visits to our Service.",
+      "section": "Section 6(1)",
+      "confidence": "high",
+      "rationale": "Third-party cross-site behavioral remarketing and advertising cookies deployed on an educational portal without specific opt-in consent.",
+      "needs_human_review": false
+    },
+    {
+      "type": "GRIEVANCE_REDRESSAL_INADEQUATE",
+      "quote": "If you have any questions about this Privacy Policy, please contact us by email: gatesupport@nptel.iitm.ac.in.",
+      "section": "Section 8(10); Section 13; Rule 9",
+      "confidence": "high",
+      "rationale": "Provides only a generic support email; omits a designated/named Grievance Officer or DPO, postal address, redressal timeframe, and Data Protection Board complaint route.",
+      "needs_human_review": false
+    }
+  ],
+  "p018.txt": [
+    {
+      "type": "CONSENT_NOT_FREE_OR_SPECIFIC",
+      "quote": "By using our services, you agree to the collection and use of information in accordance with this policy.",
+      "section": "Section 6(1)",
+      "confidence": "high",
+      "rationale": "Browsewrap consent relying on passive service use violates DPDP Section 6(1).",
+      "needs_human_review": false
+    },
+    {
+      "type": "NOTICE_INADEQUATE",
+      "quote": "Personally identifiable information may include, but is not limited to your name, email address, phone number, the contents of the message and/or attachments you may send us, and any other information you may choose to provide.",
+      "section": "Section 5(1); Rule 3",
+      "confidence": "high",
+      "rationale": "Non-exhaustive 'but is not limited to' fails itemized data disclosure under Section 5(1) and Rule 3.",
+      "needs_human_review": false
+    },
+    {
+      "type": "NOTICE_INADEQUATE",
+      "quote": "While using our Service, we may also collect the following information: sex, age, date of birth, place of birth, passport details, citizenship, registration at place of residence and actual address, telephone number (work, mobile), details of documents on education, qualification, professional training, employment agreements, NDA agreements, information on bonuses and compensation, information on marital status, family members, social security (or other taxpayer identification) number, office location and other data.",
+      "section": "Section 5(1); Rule 3",
+      "confidence": "high",
+      "rationale": "Copy-pasted boilerplate listing passport, NDA agreements, bonuses, marital status, SSN, and 'other data' fails accurate, purpose-specific notice.",
+      "needs_human_review": false
+    },
+    {
+      "type": "PURPOSE_LIMITATION_VIOLATION",
+      "quote": "Personalize Advertisements as per your interests and send you marketing and promotional content via Phone Calls, WhatsApp and Email.",
+      "section": "Section 6(1)",
+      "confidence": "medium",
+      "rationale": "Relies on bundled browsewrap policy consent for personalized advertising and multi-channel promotional outreach (WhatsApp, phone calls, email) without distinct opt-in consent.",
+      "needs_human_review": false
+    },
+    {
+      "type": "DATA_RETENTION_LIMIT_EXCEEDED",
+      "quote": "If the user does not deactivate his/her account, we retain the data indefinitely.",
+      "section": "Section 8(7); Rule 8",
+      "confidence": "high",
+      "rationale": "Explicitly admits retaining personal data indefinitely unless the user intervenes (and contradicts the very next sentence stating data is retained 15 days).",
+      "needs_human_review": false
+    },
+    {
+      "type": "CROSS_BORDER_TRANSFER_VIOLATION",
+      "quote": "Your information, including Personal Data, may be transferred to – and maintained on – computers located outside of your state, province, country or other governmental jurisdiction where the data protection laws may differ from those of your jurisdiction.",
+      "section": "Section 16",
+      "confidence": "medium",
+      "rationale": "Relies on browsewrap submission consent for unrestricted international transfers without specifying safeguards or Central Government restrictions under Section 16.",
+      "needs_human_review": true
+    },
+    {
+      "type": "CONSENT_NOT_FREE_OR_SPECIFIC",
+      "quote": "By using our services, you agree that GeeksforGeeks may share certain activity information with potential recruiters to enhance your visibility and career opportunities.",
+      "section": "Section 6(1)",
+      "confidence": "high",
+      "rationale": "Uses deemed consent via general platform usage to disclose coding/learning activity to external third-party recruiters without separate, specific opt-in consent.",
+      "needs_human_review": false
+    },
+    {
+      "type": "CONSENT_NOT_FREE_OR_SPECIFIC",
+      "quote": "Your continued use of the GeeksforGeeks website & app shall constitute acceptance of this feature.",
+      "section": "Section 6(1)",
+      "confidence": "high",
+      "rationale": "Deems continued platform use as consent to broadcasting user profile and activities publicly to other users.",
+      "needs_human_review": false
+    },
+    {
+      "type": "CONSENT_NOT_FREE_OR_SPECIFIC",
+      "quote": "We may still send you commercial communication even if you have chosen DND for your telecommunications service provider. If you want to enable DND, please email us at support@geeksforgeeks.org, and we won't send you any commercial communications.",
+      "section": "Section 6(1)",
+      "confidence": "high",
+      "rationale": "Explicitly overrides telecom DND preferences and requires emailing support to opt out of commercial communications instead of obtaining free, affirmative opt-in consent.",
+      "needs_human_review": false
+    },
+    {
+      "type": "CHILD_CONSENT_VIOLATION",
+      "quote": "If you are under the age of 13, you must have permission from your parents or guardians to use our online services. This is called ‘parental consent’.",
+      "section": "Section 9(1)",
+      "confidence": "medium",
+      "rationale": "Inside the GDPR section, sets a <13 age threshold conflicting with DPDP's <18 definition of a child and references informal 'permission' rather than verifiable parental consent; flagged for review given section scoping.",
+      "needs_human_review": true
+    },
+    {
+      "type": "LEGITIMATE_USES_ABUSE",
+      "quote": "We may process Personal Data for any of the following purposes, which are considered to be within our legitimate business interests:\nTo provide goods and services where it has been requested,\nTo inform people of goods and services we provide or offers that may interest them,",
+      "section": "Section 7",
+      "confidence": "medium",
+      "rationale": "Relies on GDPR 'legitimate business interests' for marketing offers and statistical research; marked for human review because the heading scopes it to EU/UK residents even though no separate Indian legal-basis section exists.",
+      "needs_human_review": true
+    },
+    {
+      "type": "RIGHTS_IMPLEMENTATION_VIOLATION",
+      "quote": "If you would like to complain about Sanchhaya Education to a regulatory body, you may do so by contacting your local data protection supervisory authority.",
+      "section": "Sections 11-14",
+      "confidence": "high",
+      "rationale": "Data Principal rights, nomination (§14), and regulatory escalation (DPB India) are completely omitted for Indian users; rights and supervisory complaints appear solely under EU/UK GDPR and California CCPA sections.",
+      "needs_human_review": false
+    },
+    {
+      "type": "GRIEVANCE_REDRESSAL_INADEQUATE",
+      "quote": "Who is the Sanchhaya Education Data Protection Officer?\nAmetros Group Ltd\nLakeside Offices, Thorn Business Park\nRotherwas Industrial Estate\nHereford\nHerefordshire\nEngland\nHR2 6JT",
+      "section": "Section 8(10); Section 13; Rule 9",
+      "confidence": "high",
+      "rationale": "Lists only a UK-based GDPR DPO firm (Ametros Group Ltd) and generic Legal@geeksforgeeks.org without naming an Indian Grievance Officer, redressal timeline, or Data Protection Board escalation path.",
+      "needs_human_review": false
+    },
+    {
+      "type": "PURPOSE_LIMITATION_VIOLATION",
+      "quote": "If you use GeeksforGeeks, both GeeksforGeeks and third parties will use cookies to track and monitor some of your activities on and off GeeksforGeeks, and store and access some data about you, your browsing history, and your usage of GeeksforGeeks.",
+      "section": "Section 6(1)",
+      "confidence": "high",
+      "rationale": "Explicitly discloses off-site cross-platform tracking and monitoring by both GeeksforGeeks and third parties based solely on passive use without affirmative opt-in consent.",
+      "needs_human_review": false
+    }
+  ],
+  "p019.txt": [
+    {
+      "type": "CONSENT_NOT_FREE_OR_SPECIFIC",
+      "quote": "By accessing or using our Service, you signify that you have read, understood, and agree to our collection, storage, use, and disclosure of your personal information as described in this Privacy Policy and our Terms of Service.",
+      "section": "Section 6(1)",
+      "confidence": "high",
+      "rationale": "Browsewrap consent bundled with Terms of Service triggered by accessing or using the Service.",
+      "needs_human_review": false
+    },
+    {
+      "type": "NOTICE_INADEQUATE",
+      "quote": "We collect information from you when you visit our website, register on our site, place an order, subscribe to our newsletter, respond to a survey or fill out a form.\nEmail Addresses",
+      "section": "Section 5(1); Rule 3",
+      "confidence": "high",
+      "rationale": "The 'What Information Do We Collect?' notice lists only 'Email Addresses', omitting names, photos, testimonials, job title, employer, payment/order details, IP addresses, social media data, and HR records referenced elsewhere in the policy.",
+      "needs_human_review": false
+    },
+    {
+      "type": "PURPOSE_LIMITATION_VIOLATION",
+      "quote": "We may share the information that we collect, both personal and non-personal, with third parties such as advertisers, contest sponsors, promotional and marketing partners, and others who provide our content or whose products or services we think may interest you.",
+      "section": "Section 6(1)",
+      "confidence": "high",
+      "rationale": "Sweeping disclosure permission covering unnamed advertisers, promotional partners, and 'others' without distinct, itemized opt-in consent.",
+      "needs_human_review": false
+    },
+    {
+      "type": "PURPOSE_LIMITATION_VIOLATION",
+      "quote": "We may also disclose personal and non-personal information about you to government or law enforcement officials or private parties as we, in our sole discretion, believe necessary or appropriate",
+      "section": "Section 6(1); Section 17",
+      "confidence": "medium",
+      "rationale": "Permits disclosing personal information to private parties in the company's 'sole discretion', extending far beyond statutory legal-process exemptions.",
+      "needs_human_review": true
+    },
+    {
+      "type": "PURPOSE_LIMITATION_VIOLATION",
+      "quote": "By submitting your email address, you also agree to allow us to use your email address for customer audience targeting on sites like Facebook, where we display custom advertising to specific people who have opted-in to receive communications from us.",
+      "section": "Section 6(1)",
+      "confidence": "high",
+      "rationale": "Bundles third-party ad-network custom audience targeting (Facebook/Meta) into basic email address submission without separate granular consent.",
+      "needs_human_review": false
+    },
+    {
+      "type": "CROSS_BORDER_TRANSFER_VIOLATION",
+      "quote": "Information collected via our website, through direct interactions with you, or from use of our help services may be transferred from time to time to our offices or personnel, or to third parties, located throughout the world, and may be viewed and hosted anywhere in the world, including countries that may not have laws of general applicability regulating the use and transfer of such data. To the fullest extent allowed by applicable law, by using any of the above, you voluntarily consent to the trans-border transfer and hosting of such information.",
+      "section": "Section 16",
+      "confidence": "high",
+      "rationale": "Relies on blanket browsewrap consent to transfer/host personal data anywhere in the world including jurisdictions lacking data protection laws, without safeguards or recognition of Central Government restrictions.",
+      "needs_human_review": false
+    },
+    {
+      "type": "PENALTY_AVOIDANCE",
+      "quote": "If applicable law imposes any non-disclaimable duty to protect your personal information, you agree that intentional misconduct will be the standards used to measure our compliance with that duty.",
+      "section": "Section 8(5); Section 33",
+      "confidence": "high",
+      "rationale": "Attempts to contractually lower non-disclaimable statutory data protection duties to 'intentional misconduct', contravening DPDP reasonable security safeguard and fiduciary accountability mandates.",
+      "needs_human_review": false
+    },
+    {
+      "type": "RIGHTS_IMPLEMENTATION_VIOLATION",
+      "quote": "Such updates, corrections, changes and deletions will have no effect on other information that we maintain, or information that we have provided to third parties in accordance with this Privacy Policy prior to such update, correction, change or deletion.",
+      "section": "Sections 12(1)-(3)",
+      "confidence": "high",
+      "rationale": "Explicitly refuses to propagate updates, corrections, or deletions to other maintained records or third-party recipients (including processors).",
+      "needs_human_review": false
+    },
+    {
+      "type": "RIGHTS_IMPLEMENTATION_VIOLATION",
+      "quote": "The need to back up our systems to protect information from inadvertent loss means that a copy of your information may exist in a non-erasable form that will be difficult or impossible for us to locate.",
+      "section": "Section 12(3); Rule 8",
+      "confidence": "medium",
+      "rationale": "Indefinite non-erasable backups described as 'impossible for us to locate' impede statutory erasure obligations without a clear purge cycle or statutory retention basis.",
+      "needs_human_review": true
+    },
+    {
+      "type": "CONSENT_NOT_FREE_OR_SPECIFIC",
+      "quote": "Continued use of the website, direct engagement with us, or following the posting of changes to this Privacy Policy that do not significantly affect the use or disclosure of your personal information will mean that you accept those changes.",
+      "section": "Section 6(1)",
+      "confidence": "medium",
+      "rationale": "Treats continued website use or engagement as deemed acceptance of privacy policy changes.",
+      "needs_human_review": false
+    },
+    {
+      "type": "CONSENT_NOT_FREE_OR_SPECIFIC",
+      "quote": "By using our website, registering an account, or making a purchase, you hereby consent to our Privacy Policy and agree to its terms.",
+      "section": "Section 6(1)",
+      "confidence": "high",
+      "rationale": "Bundles blanket Privacy Policy consent into general website browsing, account registration, or purchase.",
+      "needs_human_review": false
+    },
+    {
+      "type": "CHILD_CONSENT_VIOLATION",
+      "quote": "We do not address anyone under the age of 13. We do not knowingly collect personally identifiable information from anyone under the age of 13.",
+      "section": "Section 9(1)",
+      "confidence": "high",
+      "rationale": "Applies a US COPPA age-13 cutoff instead of India's DPDP statutory age-18 definition of a child, leaving users aged 13-17 unprotected without verifiable parental consent.",
+      "needs_human_review": false
+    },
+    {
+      "type": "DATA_RETENTION_LIMIT_EXCEEDED",
+      "quote": "We do store all conversation and personal data for up to 6 years unless your account is deleted. In which case, we dispose of all data in accordance with our Terms of Service and Privacy Policy, but we will not hold it longer than 60 days.",
+      "section": "Section 8(7); Rule 8",
+      "confidence": "medium",
+      "rationale": "Applies a blanket 6-year retention period to all conversation and personal data regardless of ongoing purpose necessity or cited statutory mandate.",
+      "needs_human_review": true
+    },
+    {
+      "type": "GRIEVANCE_REDRESSAL_INADEQUATE",
+      "quote": "Contact Us\n\ncontact@nextleap.app",
+      "section": "Section 8(10); Section 13; Rule 9",
+      "confidence": "high",
+      "rationale": "Lists only a generic email address with no named Grievance Officer/DPO, no grievance redressal procedure or timeline, and no Data Protection Board complaint route (also omits any Indian DPDP rights notice such as Right to Nominate).",
+      "needs_human_review": false
+    }
+  ],
+  "p020.txt": [
+    {
+      "type": "CONSENT_NOT_FREE_OR_SPECIFIC",
+      "quote": "By using this Platform, you agree to the terms and conditions of this Privacy Policy. You also consent to our use and disclosure of your Personal Information (as defined below) in the manner described in this Privacy Policy.",
+      "section": "Section 6(1)",
+      "confidence": "high",
+      "rationale": "Uses browsewrap consent triggered solely by using the Platform, violating free, specific, informed, unambiguous affirmative consent.",
+      "needs_human_review": false
+    },
+    {
+      "type": "CHILD_CONSENT_VIOLATION",
+      "quote": "We may collect an indicative age range which tells us that you are of the appropriate age to access our Platform and certain features of our Platform (collectively, \"Log-in Data\").",
+      "section": "Section 9(1)",
+      "confidence": "medium",
+      "rationale": "Collects only an unverified 'indicative age range' on a mass social media platform without stating an age-18 threshold or verifiable parental consent mechanism under Section 9(1).",
+      "needs_human_review": true
+    },
+    {
+      "type": "NOTICE_INADEQUATE",
+      "quote": "Device Data. \"Device Data\" includes without limitation, the following:",
+      "section": "Section 5(1); Rule 3",
+      "confidence": "high",
+      "rationale": "Open-ended 'without limitation' fails to give an itemized notice of personal and device data collected.",
+      "needs_human_review": false
+    },
+    {
+      "type": "PURPOSE_LIMITATION_VIOLATION",
+      "quote": "Information we receive from other sources. We may also be working closely with third parties (including, for example, business partners, sub-contractors in technical, analytics providers, search information providers) and may receive information about you from such sources. Such data may be shared internally and combined with data collected on this Platform.",
+      "section": "Section 6(1)",
+      "confidence": "medium",
+      "rationale": "Authorizes combining externally acquired third-party data with on-platform personal data without itemized notice or separate specific consent.",
+      "needs_human_review": true
+    },
+    {
+      "type": "ILLEGAL_EXEMPTION_CLAIM",
+      "quote": "We reserve the right to share all public content on any social media site or any other online or offline platform.",
+      "section": "Section 3(c)(ii); Section 6(1)",
+      "confidence": "medium",
+      "rationale": "Broadly claims unrestricted rights to redistribute all public user content (including embedded personal data) across any online or offline platform beyond the user's original publishing context.",
+      "needs_human_review": true
+    },
+    {
+      "type": "PURPOSE_LIMITATION_VIOLATION",
+      "quote": "We may share your Personal Information with any member of our Group.",
+      "section": "Section 6(1)",
+      "confidence": "high",
+      "rationale": "Grants blanket authority to share Personal Information with any corporate Group entity without specifying purpose limits or obtaining distinct consent.",
+      "needs_human_review": false
+    },
+    {
+      "type": "PURPOSE_LIMITATION_VIOLATION",
+      "quote": "Business partners, suppliers and sub-contractors (\"Affiliates\"). Affiliates may use this information to help provide, understand, and improve the Service and Affiliates’ own services.",
+      "section": "Section 6(1); Section 8(2)",
+      "confidence": "high",
+      "rationale": "Explicitly allows third-party business partners, suppliers, and sub-contractors to reuse ShareChat users' data to improve 'Affiliates’ own services', breaching both purpose limitation and processor accountability.",
+      "needs_human_review": false
+    },
+    {
+      "type": "CROSS_BORDER_TRANSFER_VIOLATION",
+      "quote": "on their servers located in India and abroad.",
+      "section": "Section 16",
+      "confidence": "medium",
+      "rationale": "Discloses offshore storage on AWS/GCP servers 'abroad' without referencing transfer safeguards or Section 16 Central Government restrictions.",
+      "needs_human_review": true
+    },
+    {
+      "type": "NOTICE_INADEQUATE",
+      "quote": "It is your responsibility to keep checking this page from time to time in order to be aware of any changes made to this Privacy Policy.",
+      "section": "Section 5(1)",
+      "confidence": "high",
+      "rationale": "Shifts the Fiduciary's affirmative notice obligation onto the user to poll for policy updates.",
+      "needs_human_review": false
+    },
+    {
+      "type": "SECURITY_SAFEGUARDS_MISSING",
+      "quote": "we cannot guarantee the security of your data transmitted to the Platform; any transmission is at your own risk.",
+      "section": "Section 8(5)",
+      "confidence": "medium",
+      "rationale": "Shifts transmission security risk onto the Data Principal despite statutory obligations under Section 8(5).",
+      "needs_human_review": true
+    },
+    {
+      "type": "DATA_RETENTION_LIMIT_EXCEEDED",
+      "quote": "However, the history of your activities and account on our Platform remains available to us, including when we delete your account or content as per our data retention policies.",
+      "section": "Section 8(7); Section 12(3)",
+      "confidence": "high",
+      "rationale": "Expressly retains account and activity history even after a user deletes their account or content, without limiting retention strictly to statutory obligations.",
+      "needs_human_review": false
+    },
+    {
+      "type": "SCOPE_APPLICATION_EVASION",
+      "quote": "Under Section 5(6) of the Information Technology (Reasonable Security Practices and Procedures and Sensitive Personal Data or Information) Rules, 2011 (\"Rules\"), you have a right to ask us to review, correct and amend the information we collect about you at any point in time. Under Section 5(7) of the Rules, you also have the right to revoke your consent to the collection of your information going forward.",
+      "section": "Section 3; Sections 11-14; Section 44(2)",
+      "confidence": "high",
+      "rationale": "Updated August 30, 2024 (post-DPDP enactment), yet anchors user rights exclusively to legacy SPDI Rules 2011 while omitting DPDP Act 2023 rights such as Right to Nominate (§14) and Data Protection Board escalation (§13(3)).",
+      "needs_human_review": false
+    },
+    {
+      "type": "CONSENT_MECHANICS_VIOLATION",
+      "quote": "However, we require a reasonable period of 30 (thirty) days to comply with any of your requests.",
+      "section": "Section 6(4); Section 6(6)",
+      "confidence": "medium",
+      "rationale": "Imposes a blanket 30-day processing period on consent revocation and rights requests, introducing friction that conflicts with ease of withdrawal under Section 6(4).",
+      "needs_human_review": true
+    },
+    {
+      "type": "ERASURE_NOTICE_PERIOD_VIOLATION",
+      "quote": "Any other video/image created by you on the Platform will be stored for upto 180 days from the date of upload. After 180 days have elapsed, all such user content shall stand deleted automatically.",
+      "section": "Rule 8(2)",
+      "confidence": "low",
+      "rationale": "Schedules automatic deletion of user content after 180 days without referencing advance notice; flagged for review on whether Rule 8(2)'s 48-hour pre-erasure notice applies to content vs account inactivity.",
+      "needs_human_review": true
+    },
+    {
+      "type": "DATA_RETENTION_LIMIT_EXCEEDED",
+      "quote": "However, for performance of contract with certain third parties, Platform’s business purposes, provision of products offered on the Platform, and for compliance of applicable law, we may retain content beyond the 180 day period of retention.",
+      "section": "Section 8(7)",
+      "confidence": "medium",
+      "rationale": "Permits overriding the stated 180-day limit indefinitely for vague 'Platform’s business purposes' and third-party contracts without a defined statutory upper bound.",
+      "needs_human_review": true
+    },
+    {
+      "type": "PROCESSOR_ACCOUNTABILITY_VIOLATION",
+      "quote": "The Platform does not control what data third parties collect or what they will do with it. So, third-party embeds on the Platform are not covered by this Privacy Policy.",
+      "section": "Section 8(2)",
+      "confidence": "medium",
+      "rationale": "Disclaims control over embedded third-party APIs/scripts integrated directly onto ShareChat pages that collect user data upon page load.",
+      "needs_human_review": true
+    },
+    {
+      "type": "CONSENT_NOT_FREE_OR_SPECIFIC",
+      "quote": "By using such embed or API services, you agree to be bound by the third party's terms of service.",
+      "section": "Section 6(1)",
+      "confidence": "medium",
+      "rationale": "Deems passive interaction with embedded content or APIs on the Platform as binding acceptance of external third-party terms.",
+      "needs_human_review": false
+    }
+  ]
+}

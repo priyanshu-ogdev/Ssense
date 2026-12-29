@@ -17,45 +17,118 @@ from typing import List, Tuple, Optional
 # ═══════════════════════════════════════════════════════════════════════════
 # WILSON SCORE CONFIDENCE INTERVALS
 # ═══════════════════════════════════════════════════════════════════════════
+_Z_MAP = {0.90: 1.6448536269514722, 0.95: 1.959963984540054, 0.99: 2.5758293035489004}
+_ONE_SIDED_Z_MAP = {0.90: 1.2815515655446004, 0.95: 1.6448536269514722, 0.99: 2.3263478740408408}
+
+
+def _wilson_ci_from_p(p_hat: float, total: int, confidence: float = 0.95) -> Tuple[float, float]:
+    """Computes two-sided Wilson score CI directly from proportion p_hat in [0, 1]."""
+    if total <= 0:
+        return (0.0, 100.0)
+    if confidence not in _Z_MAP:
+        raise ValueError(f"Unsupported confidence level: {confidence}. Expected one of {sorted(_Z_MAP.keys())}.")
+
+    p_hat = max(0.0, min(1.0, float(p_hat)))
+    z = _Z_MAP[confidence]
+    z2 = z * z
+    denominator = 1.0 + z2 / total
+
+    centre = p_hat + z2 / (2.0 * total)
+    radicand = max(0.0, (p_hat * (1.0 - p_hat) + z2 / (4.0 * total)) / total)
+    margin = z * math.sqrt(radicand)
+
+    lower = max(0.0, (centre - margin) / denominator)
+    upper = min(1.0, (centre + margin) / denominator)
+    return (round(lower * 100.0, 2), round(upper * 100.0, 2))
+
+
 def wilson_ci(successes: int, total: int, confidence: float = 0.95) -> Tuple[float, float]:
     """
-    Computes Wilson score confidence interval for a binomial proportion.
+    Computes two-sided Wilson score confidence interval for a binomial count.
     Behaves correctly at extreme proportions (0% or 100%) and small N.
     Returns (lower_bound_pct, upper_bound_pct).
     """
     if total <= 0:
         return (0.0, 100.0)
+    if successes < 0 or successes > total:
+        raise ValueError(f"Invalid binomial count: successes={successes} out of bounds for total={total}.")
 
-    z_map = {0.90: 1.645, 0.95: 1.96, 0.99: 2.576}
-    z = z_map.get(confidence, 1.96)
+    return _wilson_ci_from_p(successes / total, total, confidence)
+
+
+def wilson_ucb(successes: int, total: int, confidence: float = 0.95) -> float:
+    """
+    Computes one-sided Wilson upper confidence bound (useful for zero-error rows, k=0).
+    Returns percentage in [0.0, 100.0].
+    """
+    if total <= 0:
+        return 100.0
+    if successes < 0 or successes > total:
+        raise ValueError(f"Invalid binomial count: successes={successes} out of bounds for total={total}.")
+    if confidence not in _ONE_SIDED_Z_MAP:
+        raise ValueError(f"Unsupported confidence level: {confidence}. Expected one of {sorted(_ONE_SIDED_Z_MAP.keys())}.")
 
     p_hat = successes / total
-    denominator = 1 + z * z / total
+    z = _ONE_SIDED_Z_MAP[confidence]
+    z2 = z * z
+    denom = 1.0 + z2 / total
+    centre = p_hat + z2 / (2.0 * total)
+    margin = z * math.sqrt(max(0.0, (p_hat * (1.0 - p_hat) + z2 / (4.0 * total)) / total))
+    return round(min(1.0, (centre + margin) / denom) * 100.0, 2)
 
-    centre = p_hat + z * z / (2 * total)
-    margin = z * math.sqrt((p_hat * (1 - p_hat) + z * z / (4 * total)) / total)
-
-    lower = max(0.0, (centre - margin) / denominator)
-    upper = min(1.0, (centre + margin) / denominator)
-
-    return (round(lower * 100.0, 2), round(upper * 100.0, 2))
 
 def wilson_ci_from_pct(point_pct: float, total: int, confidence: float = 0.95) -> Tuple[float, float]:
     """
-    Helper to compute Wilson CI directly from a percentage and N.
-    SOTA FIX: Applies standard rounding before int conversion to prevent float-truncation 
-    from deleting successful test passes (e.g., int(24.999) -> 24 vs round(24.999) -> 25).
+    Computes Wilson score CI directly from a percentage point estimate and N.
+    Avoids banker's-rounding distortion from converting percentages via int(round()).
     """
     if total <= 0:
         return (0.0, 100.0)
-        
-    pct_clamped = max(0.0, min(100.0, point_pct))
-    successes = int(round((pct_clamped / 100.0) * total))
-    
-    return wilson_ci(successes, total, confidence)
+
+    pct_clamped = max(0.0, min(100.0, float(point_pct)))
+    return _wilson_ci_from_p(pct_clamped / 100.0, total, confidence)
+
 
 # Alias for backward compatibility (used by compare_sota_models.py)
 wilson_score_interval = wilson_ci
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+# PAIRED MCNEMAR TEST (Exact Small-Sample + Continuity-Corrected Chi-Square)
+# ═══════════════════════════════════════════════════════════════════════════
+def mcnemar_p_value(b: int, c: int) -> float:
+    """
+    Computes the two-sided McNemar test p-value given discordant counts (b, c).
+      - b+c == 0 -> returns 1.0 (no disagreement).
+      - b+c < 25 -> exact two-sided binomial test (symmetric in b and c).
+      - b+c >= 25 -> Edwards' continuity-corrected chi-squared test with
+        max(0, |b-c| - 1)^2 so |b-c| < 1 yields chi2=0 and p=1.0.
+    """
+    if b < 0 or c < 0:
+        raise ValueError(f"Discordant counts must be non-negative: b={b}, c={c}")
+
+    total = b + c
+    if total == 0:
+        return 1.0
+
+    if total < 25:
+        k = min(b, c)
+        tail = sum(math.comb(total, i) * (0.5 ** total) for i in range(0, k + 1))
+        return float(min(1.0, 2.0 * tail))
+
+    diff_cc = max(0.0, abs(b - c) - 1.0)
+    chi2 = (diff_cc * diff_cc) / total
+    p_val = math.erfc(math.sqrt(chi2 / 2.0))
+    return float(max(0.0, min(1.0, p_val)))
+
+
+def mcnemar_test(first_correct: List[bool], second_correct: List[bool]) -> float:
+    """Computes two-sided McNemar p-value for paired binary outcome lists."""
+    if len(first_correct) != len(second_correct):
+        raise ValueError(f"Length mismatch: {len(first_correct)} vs {len(second_correct)}")
+    b = sum(1 for x, y in zip(first_correct, second_correct) if not x and y)
+    c = sum(1 for x, y in zip(first_correct, second_correct) if x and not y)
+    return mcnemar_p_value(b, c)
 
 # ═══════════════════════════════════════════════════════════════════════════
 # SMART STATISTICAL GATING (Solving the Wilson Paradox)
@@ -78,6 +151,9 @@ def evaluate_metric_against_target(
     
     Returns: (Passed, Evaluated_Value, Display_String)
     """
+    if op not in (">=", "<="):
+        raise ValueError(f"Unsupported operator: {op!r}. Expected '>=' or '<='.")
+
     if not is_rate or n_val is None or n_val <= 0:
         # Continuous metric (e.g., Latency, F1, MAE) -> Use Point Estimate
         passed = (point_val >= target) if op == ">=" else (point_val <= target)
@@ -134,7 +210,9 @@ def mtld(text: str, threshold: float = 0.72) -> float:
     Computes MTLD (Measure of Textual Lexical Diversity).
     Unlike TTR, MTLD is mathematically independent of generation length.
     """
-    tokens = re.findall(r'\b\w+\b', text.lower())
+    if threshold <= 0.0 or threshold >= 1.0:
+        raise ValueError(f"MTLD threshold must be strictly between 0 and 1, got {threshold}")
+    tokens = re.findall(r'\b\w+\b', (text or "").lower())
     if len(tokens) < 10:
         return len(set(tokens)) / len(tokens) if tokens else 0.0
     

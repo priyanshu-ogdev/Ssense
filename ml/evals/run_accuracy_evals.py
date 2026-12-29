@@ -296,11 +296,11 @@ def main():
             trust_errors.append(t_err)
 
             pred_subt = parsed.get("subtlety_score", None) if json_valid else None
-            gt_subt = item["expected_output"].get("subtlety_score", 5)
+            gt_subt = item["expected_output"].get("subtlety_score", 0)
             if isinstance(pred_subt, (int, float)) and isinstance(gt_subt, (int, float)):
                 s_err = abs(pred_subt - gt_subt)
             else:
-                s_err = 5.0
+                s_err = 50.0
             subtlety_errors.append(s_err)
 
             # 3. Evidence Quote Grounding & Hallucination Check
@@ -366,10 +366,10 @@ def main():
     
     quote_grounding_rate = ((total_quotes - total_hallucinated_quotes) / total_quotes * 100.0) if total_quotes > 0 else 100.0
     overall_halluc_rate = (total_hallucinated_quotes / total_quotes * 100.0) if total_quotes > 0 else 0.0
-    halluc_low, halluc_high = wilson_ci_from_pct(overall_halluc_rate, total_quotes) if total_quotes > 0 else (0.0, 0.0)
+    halluc_low, halluc_high = wilson_ci_from_pct(overall_halluc_rate, total_quotes) if total_quotes > 0 else (0.0, 100.0)
     
     overall_cit_validity = (valid_citations / total_citations * 100.0) if total_citations > 0 else 100.0
-    cit_low, cit_high = wilson_ci_from_pct(overall_cit_validity, total_citations) if total_citations > 0 else (100.0, 100.0)
+    cit_low, cit_high = wilson_ci_from_pct(overall_cit_validity, total_citations) if total_citations > 0 else (0.0, 100.0)
 
     # Sector summary
     sector_summary = {}
@@ -432,7 +432,7 @@ def main():
     print("📊 6-PILLAR LEGAL AI EVALUATION BENCHMARK SCORECARD (STANFORD LEGALBENCH)")
     print("═"*78)
     print(f"  • Total Policies Evaluated:        {total_cases}")
-    print(f"  • Macro-F1 (All 26 Classes):       {legalbench_stats['macro_f1']:.4f}  (Baseline 0.462 -> Target: >= 0.8800) -> {'✅ PASS' if legalbench_stats['macro_f1'] >= 0.88 else '⚠️ REVISE'}")
+    print(f"  • Macro-F1 (All 26 Classes):       {legalbench_stats['macro_f1']:.4f}  (Target: >= 0.8800) -> {'✅ PASS' if legalbench_stats['macro_f1'] >= 0.88 else '⚠️ REVISE'}")
     print(f"  • Micro-F1 (All 26 Classes):       {legalbench_stats['micro_f1']:.4f}")
     print(f"  • Balanced Accuracy:               {legalbench_stats['balanced_accuracy']:.4f}  (Guha et al., NeurIPS 2023)")
     print(f"  • Matthews Corr. Coeff. (MCC):     {legalbench_stats['matthews_corr_coeff']:.4f}  (Gold standard for class imbalance)")

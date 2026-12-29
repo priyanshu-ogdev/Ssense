@@ -1,8 +1,8 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "title": "Ssense DPDP Compliance Audit Result",
+  "title": "Ssense Raw SLM Audit Output Schema",
   "type": "object",
-  "description": "Deterministic legal audit output bridging the SLM reasoning engine to the Rust network interceptor.",
+  "description": "Strict pre-repair JSON contract for raw SLM audit outputs (bridging the SLM reasoning engine to validation). Post-pipeline API envelopes with nullable scores, coverage, provenance, and explainability are validated by dpdp_audit_envelope_schema.json.",
   "properties": {
     "global_legal_reasoning": {
       "type": "string",
@@ -112,30 +112,6 @@
       "minimum": 0,
       "maximum": 100,
       "description": "A score from 0 to 100 indicating how subtly the violation is camouflaged within corporate jargon (100 being masterfully hidden)."
-    },
-    "explainability": {
-      "type": "object",
-      "description": "Explainable AI (XAI) output indicating feature attributions for the audit.",
-      "properties": {
-        "method": {
-          "type": "string",
-          "enum": ["SHAP", "LIME", "Attention Rollout", "Integrated Gradients"],
-          "description": "The XAI method used for feature attribution."
-        },
-        "features": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "feature": { "type": "string", "description": "The feature or concept identified." },
-              "shap_value": { "type": ["number", "string"], "description": "The attribution score (SHAP value, impact score, etc.)." },
-              "evidence": { "type": "string", "description": "Quote or excerpt showing the feature in context." }
-            },
-            "required": ["feature", "shap_value"]
-          }
-        }
-      },
-      "required": ["method"]
     }
   },
   "required": [
@@ -146,3 +122,4 @@
   ],
   "additionalProperties": false
 }
+

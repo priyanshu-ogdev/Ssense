@@ -1,0 +1,612 @@
+{
+  "p001.txt": [
+    {
+      "type": "CONSENT_NOT_FREE_OR_SPECIFIC",
+      "quote": "By visiting our Platform or by providing your personal data, you consent to the collection, use, storage, disclosure and otherwise processing of your personal data on the Platform in accordance with this Privacy Policy.",
+      "section": "Section 6(1)",
+      "confidence": "high",
+      "rationale": "Treats mere Platform visit as blanket consent to all collection, use, storage, and disclosure, violating DPDP's requirement for free, specific, informed, unconditional, and unambiguous consent via clear affirmative action.",
+      "needs_human_review": false
+    },
+    {
+      "type": "CONSENT_NOT_FREE_OR_SPECIFIC",
+      "quote": "You, while providing your personal data over the Platform or any partner platforms or establishments, consent to us (including our other corporate entities, affiliates, lending partners, technology partners, marketing channels, business partners and other third parties like credit bureaus ) to contact you through SMS, instant messaging apps, call and/or e-mail for the purposes specified in this Privacy Policy.",
+      "section": "Section 6(1)",
+      "confidence": "high",
+      "rationale": "Bundles blanket consent covering multiple affiliates, lending/marketing partners, and third parties across all communication channels (SMS, IM, call, email) as a consequence of providing data on any partner platform.",
+      "needs_human_review": false
+    },
+    {
+      "type": "PURPOSE_LIMITATION_VIOLATION",
+      "quote": "These group companies, affiliates, related companies, business partners and third-parties may use such insights for promotions, advertisements and marketing, product development, and other commercial purposes. They may also leverage these insights to personalise your browsing experience and customise various aspects of the user journey such as the checkout flow, payment options, delivery recommendations either on our Platform or their own platforms.",
+      "section": "Section 4 & Section 6(1)",
+      "confidence": "high",
+      "rationale": "Permits broad secondary sharing and commercial reuse of behavioural/browsing insights across affiliates and unspecified third parties for marketing and personalisation beyond core order fulfilment without separate specific consent.",
+      "needs_human_review": false
+    },
+    {
+      "type": "PURPOSE_LIMITATION_VIOLATION",
+      "quote": "We and our affiliates will share / sell some or all of your personal data with another business entity should we (or our assets) plan to merge with, or be acquired by that business entity, or reorganization, amalgamation, restructuring of business.",
+      "section": "Section 4 & Section 6(1)",
+      "confidence": "medium",
+      "rationale": "Authorises sharing or selling personal data to prospective acquirers or merging entities without committing to fresh notice or purpose-limitation safeguards under DPDP.",
+      "needs_human_review": true
+    },
+    {
+      "type": "PROCESSOR_ACCOUNTABILITY_VIOLATION",
+      "quote": "Flipkart does not control, endorse, or assume responsibility for the privacy practices of third parties, and we encourage you to review their privacy policies.",
+      "section": "Section 8(1)–(2)",
+      "confidence": "medium",
+      "rationale": "Appears immediately after disclosures to third-party service providers 'who offer services to us', risking improper disclaimer of Data Fiduciary responsibility for Data Processors acting on Flipkart's behalf.",
+      "needs_human_review": true
+    },
+    {
+      "type": "CHILD_CONSENT_VIOLATION",
+      "quote": "If you have shared any personal data of children under the age of 18 years, you represent that you have the authority to do so and permit us to use the information in accordance with this Privacy Policy.",
+      "section": "Section 9(1) & Rule 10",
+      "confidence": "high",
+      "rationale": "Relies on a user's self-attestation of 'authority' to process personal data of children under 18 instead of obtaining verifiable parental consent as mandated by Section 9(1) and Rule 10.",
+      "needs_human_review": false
+    },
+    {
+      "type": "DATA_RETENTION_LIMIT_EXCEEDED",
+      "quote": "However, we may retain data related to you if we believe it may be necessary to prevent fraud or future abuse, to enable Flipkart to exercise its legal rights and/or defend against legal claims or if required by law or We may continue to retain your data in anonymised form for analytical and research purposes.",
+      "section": "Section 8(7)",
+      "confidence": "medium",
+      "rationale": "Carves out open-ended retention based on unilateral belief ('prevent fraud or future abuse') without specifying retention periods or erasure triggers beyond statutory mandates.",
+      "needs_human_review": true
+    },
+    {
+      "type": "NOTICE_INADEQUATE",
+      "quote": "Cookies do not contain any of your personal data.",
+      "section": "Section 5(1) & Rule 3",
+      "confidence": "medium",
+      "rationale": "Misleadingly asserts cookies contain no personal data despite stating in the same paragraph that cookies support interest-targeted advertising and Google Analytics tracking.",
+      "needs_human_review": true
+    },
+    {
+      "type": "CONSENT_MECHANICS_VIOLATION",
+      "quote": "You have an option to withdraw your consent that you have already provided by writing to us at the contact information provided below. Please mention “for withdrawal of consent” in the subject line of your communication. We will verify such requests before acting upon your request.",
+      "section": "Section 6(4)",
+      "confidence": "high",
+      "rationale": "Requires emailing with a specific subject line and undergoing verification to withdraw consent, which is materially harder than the effortless 'by visiting our Platform' consent mechanism claimed elsewhere.",
+      "needs_human_review": false
+    },
+    {
+      "type": "CONSENT_MECHANICS_VIOLATION",
+      "quote": "We provide all users with the opportunity to opt-out of receiving non-essential (promotional, marketing-related) communications after setting up an account with us.",
+      "section": "Section 6(1) & Section 6(4)",
+      "confidence": "medium",
+      "rationale": "Uses an opt-out model conditioned on setting up an account rather than affirmative opt-in consent with easy withdrawal for non-essential marketing communications.",
+      "needs_human_review": true
+    },
+    {
+      "type": "RIGHTS_IMPLEMENTATION_VIOLATION",
+      "quote": "You may delete certain non-mandatory information by logging into our website and visiting Profile and Settings sections.",
+      "section": "Section 12(3) & Section 14",
+      "confidence": "medium",
+      "rationale": "Limits deletion to 'certain non-mandatory information' and omits mandatory disclosure of the statutory Right to Nominate (Section 14) and complete erasure rights for data no longer necessary.",
+      "needs_human_review": true
+    },
+    {
+      "type": "GRIEVANCE_REDRESSAL_INADEQUATE",
+      "quote": "In accordance with Information Technology Act 2000 and rules made there under, the name and contact details of the Grievance Officer are provided below:",
+      "section": "Section 8(10), Section 13 & Rule 9 / Rule 14(3)",
+      "confidence": "high",
+      "rationale": "Frames grievance redressal exclusively under the IT Act 2000 and omits both a response/resolution timeline (Rule 14(3)) and the Data Principal's right to escalate unresolved complaints to the Data Protection Board.",
+      "needs_human_review": false
+    },
+    {
+      "type": "LANGUAGE_ACCESSIBILITY",
+      "quote": "Disclaimer: In case of any discrepancy or difference, the English version will take precedence over the translation",
+      "section": "Section 5(3)",
+      "confidence": "low",
+      "rationale": "Standard legal translation-precedence disclaimer; does not explicitly refuse Eighth Schedule languages, but warrants human review regarding parity of translated DPDP notices.",
+      "needs_human_review": true
+    }
+  ],
+  "p002.txt": [
+    {
+      "type": "CONSENT_NOT_FREE_OR_SPECIFIC",
+      "quote": "By using the Platform and/ or by providing your information, you agree and consent to us collecting, storing, processing, transferring, using and sharing of your personal information (including sensitive personal information as per applicable law) that you disclose on the Platform with third parties or service providers for the purposes set out and in accordance with this Privacy Policy.",
+      "section": "Section 6(1)",
+      "confidence": "high",
+      "rationale": "Uses browse-wrap, bundled consent triggered merely by using the Platform, violating DPDP's requirement for free, specific, informed, unconditional, and unambiguous affirmative consent.",
+      "needs_human_review": false
+    },
+    {
+      "type": "LEGITIMATE_USES_ABUSE",
+      "quote": "have a legitimate business reason for doing so",
+      "section": "Section 7",
+      "confidence": "high",
+      "rationale": "Lists 'legitimate business reason' as a standalone ground for disclosing personal data to third parties; India's DPDP Act Section 7 contains no GDPR-style legitimate-interest basis for commercial disclosures without consent.",
+      "needs_human_review": false
+    },
+    {
+      "type": "PURPOSE_LIMITATION_VIOLATION",
+      "quote": "Nykaa app contains third party SDKs that collect personally identifiable information (PII). They use this information to better target users or provide elements of our products & services on behalf of us.",
+      "section": "Section 4 & Section 6(1)",
+      "confidence": "high",
+      "rationale": "Discloses that third-party SDKs (e.g., CleverTap, AppsFlyer, Gamooga) collect PII to build user personas and target users with ads without itemized, granular consent for ad-targeting disclosures.",
+      "needs_human_review": false
+    },
+    {
+      "type": "NOTICE_INADEQUATE",
+      "quote": "No such data is shared outside Nykaa.",
+      "section": "Section 5(1) & Rule 3",
+      "confidence": "high",
+      "rationale": "Directly contradicts later disclosures stating third-party analytics/ad SDKs collect PII and third parties receive personal data for marketing assistance, rendering the Section 5 notice misleading and inaccurate.",
+      "needs_human_review": false
+    },
+    {
+      "type": "PROCESSOR_ACCOUNTABILITY_VIOLATION",
+      "quote": "These third party sites have separate and independent privacy policies.",
+      "section": "Section 8(1)–(2)",
+      "confidence": "medium",
+      "rationale": "Follows the statement that third-party SDKs collect PII 'on behalf of us', potentially deflecting Data Fiduciary accountability for processors acting on Nykaa's behalf.",
+      "needs_human_review": true
+    },
+    {
+      "type": "CROSS_BORDER_TRANSFER_VIOLATION",
+      "quote": "Personal Information we hold about you may be transferred to other countries outside your residential country for any of the purposes described in this Privacy Policy.",
+      "section": "Section 16 & Rule 15",
+      "confidence": "medium",
+      "rationale": "Grants blanket cross-border transfer authority without acknowledging Central Government restriction/negative-list notifications under Section 16 or confirming compliance with Indian law.",
+      "needs_human_review": true
+    },
+    {
+      "type": "DATA_RETENTION_LIMIT_EXCEEDED",
+      "quote": "We keep the Personal Information we collect about you on our systems or with third parties for as long as it is required for the purposes set out in this Privacy Policy and for legal or regulatory reasons.",
+      "section": "Section 8(7)",
+      "confidence": "medium",
+      "rationale": "States only an open-ended 'as long as it is required' standard without defined retention periods or erasure triggers by data category or purpose.",
+      "needs_human_review": true
+    },
+    {
+      "type": "RIGHTS_IMPLEMENTATION_VIOLATION",
+      "quote": "These rights involve providing reasonable steps to allow you to access your Personal Information, correct any errors among others, as enshrined by the DPDPA’23 you as a customer can also opt to get your account and associated data deleted.",
+      "section": "Section 6(4), Section 11–14",
+      "confidence": "medium",
+      "rationale": "Vaguely references 'among others' while omitting explicit disclosure and exercise mechanisms for the Right to Withdraw Consent, Right to Nominate (Section 14), and Right to complain to the Data Protection Board (Section 13).",
+      "needs_human_review": true
+    },
+    {
+      "type": "CONSENT_MECHANICS_VIOLATION",
+      "quote": "In the event that you want to opt for any of the above rights, you can get in touch with us to resolve the issue by means of privacy@nykaa.com.",
+      "section": "Section 6(4)",
+      "confidence": "medium",
+      "rationale": "Provides no dedicated consent-withdrawal path anywhere in the policy (unlike account deletion) and channels rights requests solely through email despite claiming browse-wrap consent on use.",
+      "needs_human_review": true
+    },
+    {
+      "type": "GRIEVANCE_REDRESSAL_INADEQUATE",
+      "quote": "Nykaa reserves the right to divert the e-mails to support@nykaa.com in event customers have directly written to grievanceofficercs@nykaa.com without exhausting the Grievance Redressal communication Procedure mentioned above",
+      "section": "Section 8(10), Section 13 & Rule 9 / Rule 14(3)",
+      "confidence": "high",
+      "rationale": "Actively restricts direct access to the Grievance Officer by reserving the right to divert emails to general support, while the Grievance Officer notice cites only the IT Act 2000 and omits a resolution timeline and DPB escalation path.",
+      "needs_human_review": false
+    }
+  ],
+  "p003.txt": [
+    {
+      "type": "CONSENT_NOT_FREE_OR_SPECIFIC",
+      "quote": "By mere use of the Website, you expressly consent to our use and disclosure of your personal information in accordance with this Privacy Policy. This Privacy Policy is incorporated into and subject to the Terms of Use.",
+      "section": "Section 6(1)",
+      "confidence": "high",
+      "rationale": "Claims express consent arises from 'mere use of the Website' and bundles the Privacy Policy into the Terms of Use, violating DPDP's requirement for free, specific, unambiguous affirmative consent.",
+      "needs_human_review": false
+    },
+    {
+      "type": "NOTICE_INADEQUATE",
+      "quote": "Note: Our privacy policy is subject to change at any time without notice. To make sure you are aware of any changes, please review this policy periodically.",
+      "section": "Section 5(1)–(2) & Rule 3",
+      "confidence": "high",
+      "rationale": "Expressly disclaims providing notice of changes to data-processing terms and shifts notice-monitoring onto the user, violating the fiduciary's affirmative Section 5 notice obligation.",
+      "needs_human_review": false
+    },
+    {
+      "type": "NOTICE_INADEQUATE",
+      "quote": "We also collect user photos under our ChumbakxMe feature and we don’t share the info with any third party and the info stays safe with us, but we may use it on our website.",
+      "section": "Section 5(1) & Section 6(1)",
+      "confidence": "medium",
+      "rationale": "Mentions publishing user photos publicly on the website without specifying the scope, duration, withdrawal mechanism, or specific consent notice for public display.",
+      "needs_human_review": true
+    },
+    {
+      "type": "NOTICE_INADEQUATE",
+      "quote": "The cookies do not contain any of your personally identifiable information.",
+      "section": "Section 5(1) & Rule 3",
+      "confidence": "medium",
+      "rationale": "States cookies contain no personally identifiable information despite saying cookies 'help us provide information that is targeted to your interests' and enable third-party advertising.",
+      "needs_human_review": true
+    },
+    {
+      "type": "PURPOSE_LIMITATION_VIOLATION",
+      "quote": "We may share personal information with our other corporate entities and affiliates. These entities and affiliates may market to you as a result of such sharing unless you explicitly opt-out.",
+      "section": "Section 4 & Section 6(1)",
+      "confidence": "high",
+      "rationale": "Shares personal data with separate corporate entities and affiliates for marketing on an opt-out basis rather than obtaining specific, affirmative prior consent.",
+      "needs_human_review": false
+    },
+    {
+      "type": "PURPOSE_LIMITATION_VIOLATION",
+      "quote": "We and our affiliates will share / sell some or all of your personal information with another business entity should we (or our assets) plan to merge with, or be acquired by that business entity, or re-organization, amalgamation, restructuring of business.",
+      "section": "Section 4 & Section 6(1)",
+      "confidence": "medium",
+      "rationale": "Authorises sharing or selling personal data during planned mergers/acquisitions without specifying fresh notice or consent safeguards under DPDP.",
+      "needs_human_review": true
+    },
+    {
+      "type": "PROCESSOR_ACCOUNTABILITY_VIOLATION",
+      "quote": "Additionally, you may encounter \"cookies\" or other similar devices on certain pages of the Website that are placed by third parties. We do not control the use of cookies by third parties.",
+      "section": "Section 8(1)–(2)",
+      "confidence": "medium",
+      "rationale": "Disclaims control over third-party tracking cookies placed on Chumbak's own website pages without verifying compliance or disclosing contractual safeguards.",
+      "needs_human_review": true
+    },
+    {
+      "type": "DATA_RETENTION_LIMIT_EXCEEDED",
+      "quote": "We retain this information as necessary to resolve disputes, provide customer support and troubleshoot problems as permitted by law.",
+      "section": "Section 8(7)",
+      "confidence": "medium",
+      "rationale": "Provides no defined retention schedule, duration, or erasure policy beyond vague operational wording ('resolve disputes, provide customer support and troubleshoot problems').",
+      "needs_human_review": true
+    },
+    {
+      "type": "CONSENT_MECHANICS_VIOLATION",
+      "quote": "We provide all users with the opportunity to opt-out of receiving non-essential (promotional, marketing-related) communications from us on behalf of our partners, and from us in general, after setting up an account.",
+      "section": "Section 6(1) & Section 6(4)",
+      "confidence": "high",
+      "rationale": "Uses an opt-out rather than opt-in model for partner/general marketing, requires creating an account to opt out, and provides no general consent-withdrawal path matching browse-wrap consent.",
+      "needs_human_review": false
+    },
+    {
+      "type": "RIGHTS_IMPLEMENTATION_VIOLATION",
+      "quote": "If you want to remove your contact information from all chumbak.com lists and newsletters, please click on unsubscribe in the email you receive",
+      "section": "Section 11–14",
+      "confidence": "high",
+      "rationale": "Offers only newsletter unsubscribe while completely omitting mandatory fiduciary disclosures for Data Principal rights of access, correction, erasure, consent withdrawal, and nomination (Sections 11–14).",
+      "needs_human_review": false
+    },
+    {
+      "type": "GRIEVANCE_REDRESSAL_INADEQUATE",
+      "quote": "In accordance with Information Technology Act 2000 and rules made there under, the name and contact details of the Grievance Officer are provided below:",
+      "section": "Section 8(10), Section 13 & Rule 9 / Rule 14(3)",
+      "confidence": "high",
+      "rationale": "Cites only the IT Act 2000 framework and omits DPDP Act 2023 grievance-redressal timelines (Rule 14(3)) and the Data Principal's right to escalate unresolved complaints to the Data Protection Board.",
+      "needs_human_review": false
+    }
+  ],
+  "p004.txt": [
+    {
+      "type": "CONSENT_NOT_FREE_OR_SPECIFIC",
+      "quote": "BY ACCESSING OR USING OUR PLATFORM, YOU AGREE TO BE BOUND BY THIS PRIVACY POLICY.",
+      "section": "Section 6(1)",
+      "confidence": "high",
+      "rationale": "Treats mere access or use of the Platform as binding acceptance/consent to the entire Privacy Policy, failing DPDP's requirement for free, specific, unambiguous affirmative consent.",
+      "needs_human_review": false
+    },
+    {
+      "type": "CONSENT_MECHANICS_VIOLATION",
+      "quote": "Changes and clarifications will take effect immediately upon their posting on the website. If we make material changes to this policy, we will notify you here that it has been updated, so that you are aware of what information we collect, how we use it, and under what circumstances, if any, we use and/or disclose it. Your continued use of the Platform after such changes constitutes your acceptance of the revised Privacy Policy.",
+      "section": "Section 5(1) & Section 6(1)",
+      "confidence": "high",
+      "rationale": "Makes material policy changes effective immediately upon passive webpage posting and deems continued use to constitute renewed consent without fresh affirmative action.",
+      "needs_human_review": false
+    },
+    {
+      "type": "NOTICE_INADEQUATE",
+      "quote": "This information may also include the contact information of anyone you invite to use and/or join the Application.",
+      "section": "Section 5(1) & Section 6(1)",
+      "confidence": "medium",
+      "rationale": "Collects personal data (contact details) of third-party invitees without indicating any direct notice or consent obtained from those Data Principals.",
+      "needs_human_review": true
+    },
+    {
+      "type": "NOTICE_INADEQUATE",
+      "quote": "● For other purposes: We may use Your information for other purposes, such as data analysis, identifying usage trends, determining the effectiveness of our promotional campaigns and to evaluate and improve our Service, products, and your experience.",
+      "section": "Section 5(1) & Rule 3",
+      "confidence": "high",
+      "rationale": "Uses an open-ended 'For other purposes' catch-all rather than enumerating specific, clear purposes mapped to itemized personal data categories as required by Section 5(1).",
+      "needs_human_review": false
+    },
+    {
+      "type": "PURPOSE_LIMITATION_VIOLATION",
+      "quote": "We may share your information with third parties for the purpose of conducting general business analysis. We may also share your information with such third parties for marketing purposes, as permitted by law.",
+      "section": "Section 4 & Section 6(1)",
+      "confidence": "high",
+      "rationale": "Authorises sharing personal data with unspecified third parties for 'general business analysis' and 'marketing purposes' without naming recipients/categories or obtaining separate opt-in consent.",
+      "needs_human_review": false
+    },
+    {
+      "type": "DATA_RETENTION_LIMIT_EXCEEDED",
+      "quote": "However, some information may be retained in our files to prevent fraud, troubleshoot problems, assist with any investigations, enforce our Terms of Use and/or comply with legal requirements.",
+      "section": "Section 8(7)",
+      "confidence": "medium",
+      "rationale": "Retains unspecified data in non-active files after an account-deletion request for broad operational purposes ('prevent fraud, troubleshoot problems') with no defined retention duration.",
+      "needs_human_review": true
+    },
+    {
+      "type": "RIGHTS_IMPLEMENTATION_VIOLATION",
+      "quote": "Upon your request to terminate your account, we will deactivate or delete your account and information from our active databases.",
+      "section": "Section 11, Section 12(3) & Section 14",
+      "confidence": "medium",
+      "rationale": "Offers only 'deactivate or delete' from active databases (failing to guarantee full erasure) and omits mandatory disclosure of the Right to Access a summary/sharing list, Right to Nominate (Section 14), and DPB complaint right.",
+      "needs_human_review": true
+    },
+    {
+      "type": "GRIEVANCE_REDRESSAL_INADEQUATE",
+      "quote": "In accordance with Information Technology Act, 2000 and the Information Technology (Reasonable Security Practices and Procedures and Sensitive Personal Data or Information) Rules, 2011, the name and contact details of the Grievance Officer are provided below:",
+      "section": "Section 8(10), Section 13 & Rule 9 / Rule 14(3)",
+      "confidence": "high",
+      "rationale": "References only the IT Act 2000 / SPDI Rules 2011 framework and omits a physical address, grievance resolution timeline (Rule 14(3)), and Data Protection Board escalation mechanism.",
+      "needs_human_review": false
+    }
+  ],
+  "p005.txt": [
+    {
+      "type": "LEGITIMATE_USES_ABUSE",
+      "quote": "for fraud detection, cybersecurity, network protection, and account authentication purposes, where necessary for legitimate interests, provided such processing does not override your fundamental rights and freedoms; and",
+      "section": "Section 7",
+      "confidence": "high",
+      "rationale": "Imports GDPR Article 6(1)(f)'s 'legitimate interests' balancing test as a ground for processing without consent; DPDP Act Section 7 provides an exhaustive list of legitimate uses that excludes 'legitimate interests'.",
+      "needs_human_review": false
+    },
+    {
+      "type": "LEGITIMATE_USES_ABUSE",
+      "quote": "Legitimate Purpose. boAt may collect and use your Personal Data for legitimate purposes including without limitation to: Providing you and others with better service and support, and for accounting, reporting and analytics purposes; Determining the availability of and enabling legally required features and services; Checking eligibility for offers; and Preventing fraud, abuse, and cybersecurity threats.",
+      "section": "Section 7",
+      "confidence": "high",
+      "rationale": "Claims open-ended 'legitimate purposes including without limitation'—such as analytics, reporting, and offer-eligibility checks—as bases permitting processing without separate consent outside Section 7's narrow grounds.",
+      "needs_human_review": false
+    },
+    {
+      "type": "BREACH_NOTIFICATION_FAILURE",
+      "quote": "Where the personal data breach is likely to result in significant harm to you, we will also notify you of the breach without undue delay.",
+      "section": "Section 8(6) & Rule 7",
+      "confidence": "high",
+      "rationale": "Restricts Data Principal breach notification to breaches 'likely to result in significant harm', whereas DPDP Act Section 8(6) and Rule 7 mandate notifying every affected Data Principal of every personal data breach with no harm threshold.",
+      "needs_human_review": false
+    },
+    {
+      "type": "CONSENT_MECHANICS_VIOLATION",
+      "quote": "Your consent to receive communications through one channel (such as email) also allows us to contact you through other electronic channels (such as SMS or WhatsApp) for the same purposes and you willingly agree and acknowledge for the opt-in or subscribed models of such email or WhatsApp or any other similar mode of communication.",
+      "section": "Section 6(1) & Section 6(4)",
+      "confidence": "high",
+      "rationale": "Automatically expands consent granted for one channel (e.g., email) to SMS and WhatsApp, undermining specific, granular, channel-level affirmative consent.",
+      "needs_human_review": false
+    },
+    {
+      "type": "DATA_RETENTION_LIMIT_EXCEEDED",
+      "quote": "boAt will stop collection and processing of your Personal Data once you withdraw your consent and will not retain your Personal Data, unless it is required to be maintained for compliance with applicable law and/or for internal record keeping purposes.",
+      "section": "Section 6(6) & Section 8(7)",
+      "confidence": "high",
+      "rationale": "Creates a vague 'internal record keeping purposes' exception allowing continued retention even after consent is withdrawn, beyond what applicable law mandates.",
+      "needs_human_review": false
+    },
+    {
+      "type": "PURPOSE_LIMITATION_VIOLATION",
+      "quote": "To the extent that the terms and conditions of such rules concerning the treatment of your Personal Data enlarge the scope of use of such information in terms of this Policy, the terms and conditions of such rules shall also apply.",
+      "section": "Section 4 & Section 6(1)",
+      "confidence": "medium",
+      "rationale": "Permits separate contest or promotion rules to unilaterally expand the scope of personal data processing and sponsor sharing beyond this Privacy Policy without fresh specific consent notice.",
+      "needs_human_review": true
+    },
+    {
+      "type": "NOTICE_INADEQUATE",
+      "quote": "boAt reserves the right to change this Policy, and any of its policies or procedures concerning the treatment of information collected through the Website, without prior notice.",
+      "section": "Section 5(1)",
+      "confidence": "medium",
+      "rationale": "Reserves the right to change privacy practices 'without prior notice', contradicting the following sentence promising email notice and weakening Section 5 notice certainty.",
+      "needs_human_review": true
+    },
+    {
+      "type": "RIGHTS_IMPLEMENTATION_VIOLATION",
+      "quote": "Note that despite any removal of or change to Personal Data requested there may also be residual information that will remain within boAt’s databases and other records, which will not be removed or changed, on account of technical feasibility.",
+      "section": "Section 12(1)–(3)",
+      "confidence": "medium",
+      "rationale": "Creates a broad 'technical feasibility' exception refusing correction or erasure of residual records beyond statutory retention safe harbors.",
+      "needs_human_review": true
+    },
+    {
+      "type": "PENALTY_AVOIDANCE",
+      "quote": "In no event will we be liable for any loss or damage including without limitation, indirect or consequential loss or damage, or any loss or damage whatsoever arising from loss of data or profits arise out of, or in connection with, the use of this Website.",
+      "section": "Section 8(5) & Section 33",
+      "confidence": "medium",
+      "rationale": "Contains a sweeping exclusion of liability for 'any loss or damage whatsoever arising from loss of data', which could purport to waive statutory Data Fiduciary accountability.",
+      "needs_human_review": true
+    }
+  ],
+  "p006.txt": [
+    {
+      "type": "LEGITIMATE_USES_ABUSE",
+      "quote": "The processing is necessary for the purposes of a legitimate interest pursued by us, which might be: to provide services to you; to ensure that Your trading & demat account products/services are running smoothly;",
+      "section": "Section 7",
+      "confidence": "medium",
+      "rationale": "Relies on GDPR-style 'legitimate interest' (also extending to service development and marketing updates in subsequent bullets) which is not a valid ground under DPDP Act Section 7; needs review on whether scoped strictly to EU residents or applied broadly.",
+      "needs_human_review": true
+    },
+    {
+      "type": "NOTICE_INADEQUATE",
+      "quote": "Zerodha may use persistent cookies which are permanently placed on your computer to store non-personal (Browser, ISP, OS, Clickstream information etc) and profiling information (age, gender, income etc).",
+      "section": "Section 5(1) & Rule 3",
+      "confidence": "high",
+      "rationale": "Mischaracterises profiling data (age, gender, income, clickstream) tied to unique cookie identifiers as 'non-personal' information, obscuring personal data collection in violation of Section 5 notice clarity.",
+      "needs_human_review": false
+    },
+    {
+      "type": "CONSENT_NOT_FREE_OR_SPECIFIC",
+      "quote": "Unless you have adjusted your browser setting so that it will refuse cookies, our system will issue cookies when you log on to our site.",
+      "section": "Section 6(1)",
+      "confidence": "medium",
+      "rationale": "Deploys persistent profiling/analytics cookies by default on an opt-out browser-setting basis rather than obtaining prior affirmative opt-in consent.",
+      "needs_human_review": true
+    },
+    {
+      "type": "NOTICE_INADEQUATE",
+      "quote": "This Privacy Policy is subject to change and may be updated or revised from time to time, without any prior notification to the User, at the sole discretion of Zerodha. It is the responsibility of the User to periodically review the Privacy Policy to determine whether there have been any revisions or updates.",
+      "section": "Section 5(1)–(2)",
+      "confidence": "high",
+      "rationale": "Explicitly states the policy may be revised without prior notification and puts the burden on the user to check for updates, violating affirmative Section 5 notice obligations.",
+      "needs_human_review": false
+    },
+    {
+      "type": "GRIEVANCE_REDRESSAL_INADEQUATE",
+      "quote": "The designated Data Protection Officer for the purposes of this GDPR shall be Mr Somnath Mukherjee.",
+      "section": "Section 8(10), Section 13 & Rule 9 / Rule 14(3)",
+      "confidence": "high",
+      "rationale": "Designates a DPO strictly 'for the purposes of this GDPR' and omits any named Indian Grievance Officer/DPDP contact person, grievance resolution timeline, or Data Protection Board escalation mechanism.",
+      "needs_human_review": false
+    },
+    {
+      "type": "RIGHTS_IMPLEMENTATION_VIOLATION",
+      "quote": "In case you would like to modify / delete any details with respect to your Personal / Non-personal information, or to access your information in readable format, you would have to write to: (i) “india[@]zerodha[.]com”; and (ii) “legal[@]zerodha[.]com” or to the address: Zerodha, #153/154, 4th Cross, Dollars Colony, Opp. Clarence Public School, J.P Nagar 4th Phase, Bangalore - 560078.",
+      "section": "Section 6(4), Section 11–14",
+      "confidence": "medium",
+      "rationale": "References repealed SPDI Rules for access and omits disclosure of the Indian Data Principal's Right to Withdraw Consent (for non-regulatory processing), Right to Nominate (Section 14), and Right to complain to the Data Protection Board (Section 13).",
+      "needs_human_review": true
+    },
+    {
+      "type": "SCOPE_APPLICATION_EVASION",
+      "quote": "In case You are subjected to the above stated Regulation, You would have the below stated rights:",
+      "section": "Section 3 & Section 11–14",
+      "confidence": "low",
+      "rationale": "Scopes the enumerated data-subject rights section solely to users subject to EU GDPR, creating ambiguity for Indian Data Principals even though the DPDP Act is cited in the Scope section.",
+      "needs_human_review": true
+    },
+    {
+      "type": "PENALTY_AVOIDANCE",
+      "quote": "“Perfect security” does not exist on the Internet, and therefore You use the website and mobile application at your own risk.",
+      "section": "Section 8(5) & Section 33",
+      "confidence": "low",
+      "rationale": "Boilerplate security disclaimer asserting users use the platform 'at your own risk'; borderline as it sits alongside SSL/HTTPS commitments, warranting human review.",
+      "needs_human_review": true
+    }
+  ],
+  "p007.txt": [
+    {
+      "type": "CONSENT_NOT_FREE_OR_SPECIFIC",
+      "quote": "By visiting or using the Website, you agree to be bound by this Privacy Policy and consent to the collection, use, processing, and sharing of your Personal Information as described below. If you do not agree with these terms, please do not use the Website.",
+      "section": "Section 6(1)",
+      "confidence": "high",
+      "rationale": "Asserts blanket consent is granted merely by visiting or using the Website, violating DPDP's requirement for free, specific, informed, unconditional, and unambiguous consent via clear affirmative action.",
+      "needs_human_review": false
+    },
+    {
+      "type": "CONSENT_MECHANICS_VIOLATION",
+      "quote": "If you do not agree to any changes in the way we use your Personal Information, you must promptly notify us of your desire to deactivate your account. Continued use of Razorpay after any changes to this Privacy Policy will signify your acknowledgment of those changes and your agreement to be bound by their terms",
+      "section": "Section 6(1) & Section 6(4)",
+      "confidence": "high",
+      "rationale": "Contradicts the earlier promise to seek fresh consent for material changes by forcing account deactivation or treating continued use as binding agreement to revised data-use terms.",
+      "needs_human_review": false
+    },
+    {
+      "type": "NOTICE_INADEQUATE",
+      "quote": "No Personal Information is collected or used in this process. These third parties do not have access to your name, phone number, address, email address, or any Personal Information about Razorpay users.",
+      "section": "Section 5(1) & Rule 3",
+      "confidence": "medium",
+      "rationale": "States no personal data is used when third-party ad/cookie tools track visits across Razorpay and other websites to target ads; persistent device/cookie identifiers enabling profiling constitute personal data under Section 2(t).",
+      "needs_human_review": true
+    },
+    {
+      "type": "PENALTY_AVOIDANCE",
+      "quote": "You acknowledge that Razorpay is not responsible for any information intercepted during transmission over the Internet, and you hereby release us from any and all claims arising out of or related to the unauthorized use of such intercepted information.",
+      "section": "Section 8(5) & Section 33",
+      "confidence": "high",
+      "rationale": "Sweeping contractual release waiving 'any and all claims' for intercepted data during transmission, even where a failure to maintain reasonable security safeguards under Section 8(5) / Rule 6 caused the exposure.",
+      "needs_human_review": false
+    },
+    {
+      "type": "RIGHTS_IMPLEMENTATION_VIOLATION",
+      "quote": "You have the right to access, correct, update, and withdraw consent in relation to your Personal Data, in accordance with the Digital Personal Data Protection Act, 2023.",
+      "section": "Section 11–14",
+      "confidence": "medium",
+      "rationale": "Omits disclosure of the statutory Right to Nominate (Section 14) and Right to complain to the Data Protection Board (Section 13), and does not explain a frictionless consent-withdrawal mechanism comparable to signup.",
+      "needs_human_review": true
+    },
+    {
+      "type": "GRIEVANCE_REDRESSAL_INADEQUATE",
+      "quote": "MR. Praveen Parihar Razorpay Payments Private Limited E-mail: dpo@razorpay.com Grievances portal: https://razorpay.com/grievances/",
+      "section": "Section 8(10), Section 13 & Rule 9 / Rule 14(3)",
+      "confidence": "medium",
+      "rationale": "Names a DPO with email and portal but omits a grievance response/resolution timeline (Rule 14(3)), physical business contact address, and escalation notice to the Data Protection Board of India.",
+      "needs_human_review": true
+    }
+  ],
+  "p008.txt": [],
+  "p009.txt": [
+    {
+      "type": "CONSENT_NOT_FREE_OR_SPECIFIC",
+      "quote": "When you create a login ID and password or sign-in to kuvera, you are providing your consent to this Privacy Policy.",
+      "section": "Section 6(1)",
+      "confidence": "high",
+      "rationale": "Bundles account creation and every sign-in with blanket consent to the entire Privacy Policy, failing DPDP's standard for free, specific, granular, and unambiguous affirmative consent.",
+      "needs_human_review": false
+    },
+    {
+      "type": "CONSENT_NOT_FREE_OR_SPECIFIC",
+      "quote": "Any information provided to us by you or collected by us about you shall be deemed to have been disclosed willingly by you, without any coercion by our officers, agents or affiliates.",
+      "section": "Section 6(1)",
+      "confidence": "high",
+      "rationale": "Creates a 'deemed' voluntariness fiction covering even data passively 'collected by us about you' (device IDs, location, tracking pixels), contravening affirmative consent under Section 6(1).",
+      "needs_human_review": false
+    },
+    {
+      "type": "CONSENT_MECHANICS_VIOLATION",
+      "quote": "You may withdraw your consent for the use of the personal information at any time by deactivating your account.",
+      "section": "Section 6(4)",
+      "confidence": "high",
+      "rationale": "Permits consent withdrawal only through full account deactivation, depriving users of granular withdrawal for optional marketing, analytics, or partner sharing and imposing punitive friction.",
+      "needs_human_review": false
+    },
+    {
+      "type": "NOTICE_INADEQUATE",
+      "quote": "We reserve the right to unconditionally modify, change or update this Privacy Policy in part or its entirety at any point at our discretion without assigning any reason whatsoever. Update of this Privacy Policy shall be adequate notification of these changes, if any.",
+      "section": "Section 5(1)–(2)",
+      "confidence": "high",
+      "rationale": "Declares that unilaterally editing the webpage constitutes 'adequate notification' of material changes, violating the Data Fiduciary's affirmative Section 5 notice obligation.",
+      "needs_human_review": false
+    },
+    {
+      "type": "NOTICE_INADEQUATE",
+      "quote": "When you install and access our mobile application or access our website through a mobile device, we collect information including your location, IP address, the make, model and the unique identifier of the device in use, the browser and its version, the operating system installed on the device and its version,",
+      "section": "Section 5(1) & Rule 3",
+      "confidence": "high",
+      "rationale": "Classifies precise location, IP address, and unique device identifiers under 'Non-Personal Information', misleading Data Principals about what personal data is collected and processed under DPDP Section 2(t).",
+      "needs_human_review": false
+    },
+    {
+      "type": "PURPOSE_LIMITATION_VIOLATION",
+      "quote": "As we add more services or wish to inform you of some additional benefits that we offer either directly or in partnership with any third party, we may use the information we have collected to offer you customized recommendations as well as marketing communications through any medium including e-mail, SMS etc.",
+      "section": "Section 4 & Section 6(1)",
+      "confidence": "medium",
+      "rationale": "Uses previously collected data to send future cross-sell and partner marketing communications via email/SMS on an opt-out basis rather than obtaining specific prior opt-in consent.",
+      "needs_human_review": true
+    },
+    {
+      "type": "DATA_ACCURACY_COMPLETENESS_VIOLATION",
+      "quote": "While we make efforts to validate the information provided by you, we do not/shall not undertake any liability and do not/shall not make no representations as to the genuineness, validity, completeness or correctness of the information provided by you.",
+      "section": "Section 8(3)",
+      "confidence": "medium",
+      "rationale": "Disclaims accuracy/completeness responsibility despite using financial/KYC data to make decisions and sharing it with AMCs, BSE, banks, and KRAs where Section 8(3) imposes an accuracy duty.",
+      "needs_human_review": true
+    },
+    {
+      "type": "RIGHTS_IMPLEMENTATION_VIOLATION",
+      "quote": "You can view and/or update/edit this information by logging on to your account through our website, e-mailing us or calling customer service.",
+      "section": "Section 11–14",
+      "confidence": "high",
+      "rationale": "Provides only profile viewing/editing and account deactivation, omitting mandatory disclosures for Right to Erasure (Section 12(3)), Right to Nominate (Section 14), Right to Access a summary and sharing list (Section 11), and DPB complaint right.",
+      "needs_human_review": false
+    },
+    {
+      "type": "GRIEVANCE_REDRESSAL_INADEQUATE",
+      "quote": "We comply with the requirements of the Information Technology (Reasonable Security Practices And Procedures And Sensitive Personal Data Or Information) Rules, 2011. And for the purposes of this act, we have designated Yogesh Parulekar as the Grievance Officer. The Grievance Officer may be reached by writing to support@kuvera.in.",
+      "section": "Section 8(10), Section 13 & Rule 9 / Rule 14(3)",
+      "confidence": "high",
+      "rationale": "References only IT SPDI Rules 2011, routes grievances to a generic support inbox without a physical address or resolution timeline (Rule 14(3)), and omits the right to escalate to the Data Protection Board.",
+      "needs_human_review": false
+    }
+  ],
+  "p010.txt": []
+}

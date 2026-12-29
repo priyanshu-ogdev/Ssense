@@ -1,249 +1,251 @@
-# Ssense — Architecture & Design History
+# Ssense System Architecture
 
-> **Version history in this document:** v1 (dual-mode daemon) → v2 (server-only) → v2.3 (zero-config, server-side extraction)
+> **Status:** Verified against codebase on disk (`2026-12-29`) | **Scope:** DPDP Act 2023 & DPDP Rules 2025 compliance auditing (local-first, zero cloud egress)  
+> **Replaces:** Legacy v2.3 architecture draft (retained in git history)
 
 ---
 
-## Current Architecture (v2.3 — Secure Zero-Config)
+## 1. Executive Summary & Design Principles
 
-### System Overview
+Ssense is a **sovereign, neuro-symbolic legal compliance platform** that audits public website privacy policies against India's Digital Personal Data Protection (DPDP) Act, 2023 and DPDP Rules, 2025. It pairs a Chrome Manifest V3 browser extension with a self-hosted FastAPI inference server that executes locally with **0 bytes of cloud egress** for policy analysis.
+
+### Core Architectural Principles
+
+1. **Decoupled Reader + Deterministic Guard:** Neural language models (`Qwen2.5-7B-Instruct` or rsLoRA adapter `audit-model-final-adapter`) read nuanced prose and draft structured reasoning, while deterministic layers (`audit_corrector.py` regex backstop and `statutory_engine.py` attribute-rule engine) guard against missed explicit disclosures and enforce safe-harbor/negation logic.
+2. **Zero Raw Policy Persistence:** The extension transmits **only `{domain, policyUrl}`** (never raw policy text on the primary `/v1/audit/by-url` path). The server fetches, normalizes, hashes (SHA-256), audits, and immediately `del`etes the raw text. Only the SHA-256 fingerprint, structured JSON report, and pre-computed `chat_context` summary are persisted in SQLite.
+3. **Fail-Closed Security & Honest Coverage:** Unauthenticated, replayed, or SSRF-targeting requests fail closed. Partial or timed-out audits return explicit `audit_status` values (`"partial"` / `"incomplete"` / `"timeout"` / `"error"`) and are **never** cached for 90 days as `"complete"` results.
+4. **Silence-Safe Conservatism:** Absent clauses are treated as unverified silence unless triggered by an affirmative statutory disclosure rule, suppressing false accusations when policies simply omit topics such as children's processing (§9).
+5. **Dual Serving-Path Honesty:** Grammar-constrained JSON decoding is enforced on the **vLLM production path** (`StructuredOutputsParams`). The **consumer-GPU Hugging Face / Transformers path** (4-bit NF4 on RTX 3060 12 GB) runs **without a grammar mask** and relies on an explicit 4-key prompt template plus post-hoc repair/validation.
+
+---
+
+## 2. Architecture Diagrams
+
+### 2.1 End-to-End System Topology
 
 ```mermaid
-graph TB
-    subgraph Browser["Chrome Extension (Manifest V3)"]
-        direction TB
-        SPOOF["api-spoof.ts — MAIN world<br/>Spoofs Canvas / WebGL / AudioContext<br/>at document_start"]
-        EXT["extractor.ts — ISOLATED world<br/>Scans DOM for policy URL only<br/>Sends {domain, policyUrl} — no text"]
-        DPB["dark-pattern-blocker.ts<br/>MutationObserver → el.remove()"]
-        WIDGET["chat-widget.ts<br/>Floating overlay on page"]
-        SW["service-worker.ts<br/>FOUND_POLICY_URL → api-client<br/>audit-cache.ts (chrome.storage.local)"]
-        UI_SIDE["Side Panel<br/>ChatInterface / HistoryView / AuditReportView"]
-        UI_POP["Popup<br/>Status · Open Panel · Settings"]
+flowchart LR
+    subgraph Ext["Chrome Extension (MV3)"]
+        SPOOF["api-spoof.ts (MAIN world)"]
+        DPB["dark-pattern-blocker.ts"]
+        EXTRACT["extractor.ts (URL only)"]
+        SW["service-worker.ts + api-client.ts"]
+        UI["Side Panel / Popup / chat-widget.ts"]
     end
 
-    subgraph Server["SLM Server (FastAPI + vLLM)"]
-        direction TB
-        FETCH["policy_fetcher.py<br/>httpx fetch → lxml parse → language filter<br/>returns text + SHA-256 hash; text discarded after inference"]
-        CACHE["audit_store.py<br/>SQLite WAL, 90-day TTL, shared cross-user<br/>chat_context pre-computed and stored"]
-        ORCH["memory_orchestrator.py<br/>Hot LRU (512 entries, 5-min) over SQLite<br/>Chat-only rate limit (60/min per api_key+IP)<br/>Request coalescing for identical chat prompts"]
-        RAG["rag_engine.py<br/>Hybrid BM25 + BGE-Small dense<br/>RRF fusion → cross-encoder reranking<br/>state-query intent detection"]
-        LLM["engine.py<br/>vLLM multi-LoRA<br/>audit_lora (r=128) + chatbot_lora (r=64)"]
-        SEC["security.py<br/>HMAC-SHA256 (30s window + nonce replay)<br/>Shannon entropy filter<br/>Anti-extraction guard"]
-        NGINX["Nginx TLS proxy<br/>:443 → :8000, SSE buffering off"]
+    subgraph Edge["TLS & API Gateway"]
+        NGINX["Nginx TLS Proxy (:443 to :8000)"]
+        SEC["security.py (API key, HMAC-SHA256, Nonce, Entropy)"]
+        FAST["main.py (FastAPI v6.0.0, 17 endpoints)"]
     end
 
-    EXT -->|FOUND_POLICY_URL| SW
-    SW -->|POST /v1/audit/by-url<br/>HMAC-signed HTTPS| NGINX
-    NGINX --> SEC --> ORCH
-    ORCH --> FETCH --> CACHE
-    CACHE -->|cache miss only| LLM
-    LLM --> RAG
-    ORCH -->|GET /v1/audit/{domain}<br/>POST /v1/chat/stream| LLM
+    subgraph Data["Fetch, Cache & Sovereignty"]
+        FETCH["policy_fetcher.py (SSRF guard, 64 KB cap, SHA-256)"]
+        ORCH["memory_orchestrator.py (LRU, Coalescing, Queue)"]
+        SQLITE["audit_store.py (SQLite WAL, 90-day TTL)"]
+        USERS["user_store.py / sync_store.py (SHA-256 keys, Fernet)"]
+        REDIS["Redis / In-Process Rate Limiter"]
+    end
+
+    subgraph AI["Neuro-Symbolic Audit & Chat Stack"]
+        PIPE["clause_router.py + statutory_engine.py + audit_corrector.py"]
+        RAG["rag_engine.py (BM25 + BGE-Small + RRF)"]
+        ENG["engine.py (vLLM Multi-LoRA OR HF 4-bit NF4)"]
+    end
+
+    EXTRACT --> SW
+    SPOOF --> UI
+    DPB --> UI
+    UI --> SW
+    SW -- "HMAC-SHA256 HTTPS" --> NGINX
+    NGINX --> SEC --> FAST
+    FAST --> ORCH
+    ORCH --> REDIS
+    ORCH --> SQLITE
+    FAST --> USERS
+    FAST --> FETCH
+    FETCH -- "Raw text (in-RAM only)" --> PIPE
+    PIPE --> RAG
+    PIPE --> ENG
+    ENG -- "Structured JSON report (raw text deleted)" --> SQLITE
 ```
 
-### What the Extension Sends to the Server
+### 2.2 Neuro-Symbolic Audit Pipeline
 
-In v2.3 the extension sends **only a URL**, never policy text:
+> Enabled in production via `SSENSE_USE_MULTI_LAYER=1` (`apps/slm-server/main.py`) and evaluated offline via `scripts/eval_multi_layer.py`.
 
-```
-POST /v1/audit/by-url
-{
-  "domain":       "www.flipkart.com",
-  "policyUrl":    "https://www.flipkart.com/pages/privacypolicy",
-  "force_refresh": false
-}
-```
+```mermaid
+flowchart TD
+    RAW["Fetched Policy Text (<= 64,000 chars, NFKC sanitized)"] --> CLEAN["clean_policy_prose()"]
+    CLEAN --> ROUTE["clause_router.py: 5-Bucket Semantic Router (<= 6,000 chars/bucket)"]
+    RAW --> SCL["audit_corrector.py: scl_regex (10 patterns, safe-harbor guards)"]
+    RAW --> SE["statutory_engine.py: 36 attrs, 24 active + 6 omission rules"]
 
-The server fetches that URL, extracts the text, audits it, caches the structured result, and returns:
+    ROUTE --> STAT["load_dpdp_bucket_statutes() from dpdp_act_tree.json"]
+    RAG_OPT["rag_engine.py: BM25 + BGE-Small (384-dim) + RRF (k=60) + optional reranker"] --> PROMPT
+    STAT --> PROMPT["build_focused_bucket_prompt()"]
 
-```json
-{
-  "source": "inference",
-  "data": {
-    "dpdp_trust_score": 61,
-    "subtlety_score": 74,
-    "violations": [...],
-    "global_legal_reasoning": "..."
-  },
-  "policy_url": "https://www.flipkart.com/pages/privacypolicy",
-  "cached_at": null,
-  "age_days": null
-}
-```
+    PROMPT --> SERVE{"Serving Path"}
+    SERVE -- "vLLM (GPU / Jetson)" --> VLLM["Multi-LoRA BF16 + StructuredOutputsParams JSON mask"]
+    SERVE -- "HF / Transformers (RTX 3060)" --> HF["4-bit NF4 / BF16 CPU offload (NO grammar mask)"]
 
-The policy text itself is used only during inference, then `del`-ed. It never reaches a database, the extension, or any log.
+    VLLM --> REPAIR["StopAtClosingBrace + repair_json_string() + validate_and_repair_report()"]
+    HF --> REPAIR
 
-### Three-Tier Audit Cache
+    REPAIR --> VSLM["V_SLM (bucket findings)"]
+    SCL --> VSCL["V_SCL (active regex matches)"]
+    SE --> VSE["V_SE (statutory rules)"]
 
-```
-Request arrives for domain example.com
-    │
-    ▼
-Tier 1: Hot in-memory LRU (512 entries, 5-min TTL)
-    │   Hit → return (sub-millisecond)
-    │   Miss ↓
-    ▼
-Tier 2: SQLite audit_store (all domains, 90-day TTL)
-    │   Hit → warm hot layer → return (~1ms)
-    │   Miss ↓
-    ▼
-Tier 3: Policy-hash shortcut
-    │   Server fetches URL → computes SHA-256 of extracted text
-    │   If hash matches stored hash → return cached result (policy unchanged)
-    │   Miss ↓
-    ▼
-vLLM Inference (runs only on genuine miss or force_refresh=true)
-    │   → validate_and_repair_report()
-    │   → translate_audit_for_prompt() → stored as chat_context in SQLite
-    └── → save to SQLite + warm all hot layers
+    VSLM --> UNION["verify_and_merge_findings(): V_final = V_SLM union V_SCL union V_SE"]
+    VSCL --> UNION
+    VSE --> UNION
+
+    UNION --> GUARD["Silence Filter + Foreign-Law Reject + Verbatim Quote Match + Sec 1-44 / Rule 1-23 Check"]
+    GUARD --> SCORE["Trust Score T_rt (100 - sum deductions) + Subtlety Score S"]
+    SCORE --> ENV["Post-Pipeline Envelope (dpdp_audit_envelope_schema.json)"]
 ```
 
-### Local Extension Store
+### 2.3 Three-Tier Audit Cache & Request Coalescing Flow
 
-```typescript
-// chrome.storage.local, key: "audit:<domain>"
-interface LocalAuditEntry {
-  domain:          string;
-  trust_score:     number;   // for immediate badge display
-  subtlety_score:  number;
-  violation_count: number;
-  violations:      Violation[];
-  global_legal_reasoning: string;
-  policy_url:      string;
-  audited_at:      number;
-  age_days:        number;
-  source:          string;
-}
+```mermaid
+flowchart TD
+    REQ["POST /v1/audit/by-url {domain, policyUrl, force_refresh}"] --> T1{"Tier 1: Hot In-Memory LRU (_audit_hot: 512 entries, 5-min TTL)"}
+    T1 -- "Hit (and not force_refresh)" --> RET1["Return hot_cache response (sub-ms)"]
+    T1 -- "Miss" --> T2{"Tier 2: SQLite audit_store (WAL, 90-day TTL)"}
+    T2 -- "Hit (and not force_refresh)" --> WARM["Warm Tier 1 LRU"] --> RET2["Return persistent_cache (~1 ms)"]
+    T2 -- "Miss or force_refresh" --> LEASE{"Acquire Domain Audit Lease (active_audits)"}
+
+    LEASE -- "Follower (audit in flight)" --> WAIT["Await leader Future (timeout 180 s)"] --> RET3["Return coalesced result"]
+    LEASE -- "Leader" --> FETCH["policy_fetcher.py: LRU Fetch Cache (2,048 entries, 5-min TTL) or HTTP GET"]
+    FETCH --> HASH{"Tier 3: SHA-256 policy_hash match in audit_store?"}
+    HASH -- "Match (policy unchanged)" --> RET4["Return persistent_cache:hash_match (skip LLM)"]
+    HASH -- "Mismatch / New" --> ADMIT["InferenceQueue.admit() (max_waiting=5000, wait<=180 s)"]
+    ADMIT --> RUN["Run Audit Pipeline + del raw policy text"]
+    RUN --> COMPLETE{"audit_status == 'complete'?"}
+    COMPLETE -- "Yes (trust_score != null)" --> SAVE["Persist report_json + chat_context + policy_hash; warm Tier 1 & _context_hot"] --> REL["Complete leader lease & return HTTP 200"]
+    COMPLETE -- "No (partial / incomplete / timeout / error)" --> NORET["Skip 90-day cache write; complete lease (200 partial / 504 timeout / 502 error)"]
 ```
-
-On every tab switch, `ChatInterface` reads the local entry first (instant, no server round-trip) and shows the score badge immediately. Violations and reasoning are already in the local entry, so the full panel also renders instantly for previously-audited sites.
 
 ---
 
-## Design History
+## 3. Component-by-Component Engineering Specification
 
-### v1 (2026-Q1) — Dual-Mode: Rust Native Daemon + Cloud Fallback
+All file paths, line counts, constants, and counts below were verified directly against disk (`2026-12-29`).
 
-The original architecture was built around an **offline-first** philosophy: a bare-metal Rust binary (`ssense-native-daemon`) ran locally on the user's machine via Chrome's Native Messaging API, executing a quantised 9B GGUF model through `llama-cpp-rs`. The cloud server (`apps/slm-server`) was a fallback, reached only when the daemon was unavailable.
+| Component / File | Lines | Verified Counts & Key Constants | Responsibilities | Primary Failure Modes & Mitigations |
+| --- | ---: | --- | --- | --- |
+| `apps/slm-server/main.py` | 2,206 | FastAPI v6.0.0; **17 endpoints**; `SSENSE_USE_MULTI_LAYER` default `"0"`; `SSENSE_COMPUTE_PROFILE` default `"auto"` | API lifecycle, readiness (`/health` returns `503` until `llm_engine` ready), multi-layer orchestration, cache-miss admission, response header exposure (`X-Server-Time`) | Engine init delay → `503`; bucket timeout → `audit_status="incomplete"`, not cached; truncated coverage → `audit_status="partial"`, not cached |
+| `apps/slm-server/clause_router.py` | 1,405 | **5 buckets**; `max_unit_chars=900`; Secs `1–44` / Rules `1–23` validator; `clean_policy_prose()` | Paragraph-preserving cleaning, 5-bucket semantic routing, statute excerpt injection, foreign-law bleed filtering, Silence Filter, multi-layer merge & deduplication | Duplicated fill across buckets (`54.3%` unique micro); strict colon-split quote rejections (`24/26` grounded `base` drops in frozen logs — see §7) |
+| `apps/slm-server/statutory_engine.py` | 1,760 | **36 attributes** (**6** unwired); **30 rules** (**24** active `DPDP-R01`–`R24` + **6** omission `DPDP-M01`–`M06`); `MAX_EVIDENCE_PER_ATTRIBUTE=5` | Deterministic attribute extraction with section-scope flags, negation/non-personal carve-outs, India grievance officer & itemized notice detectors, severity-deducted Trust/Subtlety scoring | `DPDP-M06` silence rule causes `23/25` deterministic FPs; 6 extracted attributes are not yet consumed by `evaluate_statutory_compliance()` |
+| `apps/slm-server/audit_corrector.py` | 558 | **10 regex patterns** (`_STATUTORY_PATTERNS`) mapping 1:1 to **10 unique violation enums** | Lossless active-claim backstop (`scl_regex`) with negation prefix, conditional child safe-harbor, statutory safe-harbor (PMLA/RBI/SEBI/Income Tax/GST/KYC/§17), and non-personal-data guards | ReDoS risk mitigated via disjoint tokens & `{0,120}` bounded spans; low recall by design (active admissions only) |
+| `apps/slm-server/rag_engine.py` | 510 | BM25Okapi + `BAAI/bge-small-en-v1.5` (384-dim); `LRUEmbeddingCache=2048`; `rrf_k=60`; `retrieval_depth=50`; `rerank_depth=25`; `top_k=7`; `use_reranker=False` default | Zero-copy safetensors dense index + lexical BM25 fusion; relevance guard (`max_dense >= 0.52` and (`max_bm25 >= 4.5` or `max_dense >= 0.60`)); state-query isolation (`applies_to != "state"`); headroom-aware GPU/CPU placement (`8.0 GB` threshold) | Missing index files → graceful fallback mode; GPU thread contention → `_gpu_lock`; NaN vectors → sanitized before `fast_top_k()` |
+| `apps/slm-server/engine.py` | 1,577 | `max_loras=2`, `max_lora_rank=128`, `max_model_len=8192` (vLLM); `SSENSE_QUANT_MODE=auto\|none\|4bit\|8bit`; `TARGET_TOTAL_MEMORY_GB=32.0` default | Unified inference engine: vLLM multi-LoRA (`gpu`/`jetson`) with `StructuredOutputsParams` JSON decoding, or Hugging Face Transformers (`4bit` NF4 / `8bit` / BF16 CPU offload) with `StopAtClosingBrace` | Timeout/cancel → `await engine.abort(request_id)` (vLLM); `<think>...</think>` stripping; no grammar mask on HF path (mitigated by repair/validation) |
+| `apps/slm-server/security.py` | 911 | `±30 s` HMAC window; `MAX_POLICY_CHARS=64000`; `MAX_PROMPT_CHARS=1024`; Shannon entropy `>5.6` (or `>5.0` w/ token `>=32` or space `<0.08`) on prompts `>40` chars | API key + HMAC-SHA256 + post-HMAC nonce check, trusted proxy resolution (`SSENSE_TRUSTED_PROXIES`), ChatML delimiter neutralization, anti-extraction filter, `repair_json_string()` + `validate_and_repair_report()` | Clock drift → `X-Server-Time` calibration header; false-positive entropy block on legal URLs → relaxed for policy text, scoped to chat |
+| `apps/slm-server/policy_fetcher.py` | 1,007 | `MAX_POLICY_CHARS=64000`; `MIN_POLICY_CHARS=500`; `FETCH_TIMEOUT_S=20`; `MAX_RESPONSE_BYTES=8 MB`; `MAX_REDIRECTS=6`; LRU cache `2048` / `300 s` | Server-side fetch, SSRF blocking (private/loopback/link-local/reserved/CGNAT/NAT64), hydration JSON extraction, boilerplate/stub filtering, English extraction, SHA-256 hashing | Residual DNS-rebinding TOCTOU window (documented in `_validate_fetch_url()`); TLS verification strictly enforced (no silent `verify=False`) |
+| `apps/slm-server/audit_store.py` | 414 | `AUDIT_TTL_SECONDS=7776000` (90 days); `PRUNE_INTERVAL_S=21600` (6 h); `_chat_context_cache` cap `500` | Persistent SQLite WAL store for structured reports, `chat_context`, `trust_score`, `policy_hash`, and `policy_url` | Double-checked init lock; `policy_hash` mismatch returns `None`; post-commit cache invalidation on delete |
+| `apps/slm-server/memory_orchestrator.py` | 581 | `_audit_hot`: `512`/`300 s`; `_context_hot`: `512`/`600 s`; `_nonce_cache`: `50,000`/`120 s`; `max_waiting=5000`; `max_queue_wait_seconds=180` | Tier 1 LRU caches, nonce store, Redis/in-process rate limiters (`60/min`, `200/day` chat; `1000/day` soft audit), audit & chat coalescing leases, bounded `InferenceQueue` | Redis unset → explicit fallback to in-process `SlidingWindowRateLimiter`; semaphore leak guard in `InferenceQueue.admit()` |
+| Supporting server modules | — | `user_store.py` (919), `db_sync.py` (301), `sync_store.py` (232), `google_auth.py` (151), `multi_user_session.py` (137), `redis_limiter.py` (121), `patch_vllm.py` (97), `sitecustomize.py` (95) | Hashed API keys & Fernet-encrypted HMAC secrets, atomic SQLite backup/import (`VACUUM INTO`), encrypted user sync, Google ID-token verification, session tracking, Redis ZSET limiter | Missing `.sha256` sidecar refuses DB import; `SSENSE_USER_DB_ENCRYPTION_KEY` required for legacy plaintext migration |
+| `apps/extension/src/` | — | MV3 TypeScript (`api-spoof.ts`, `dark-pattern-blocker.ts`, `extractor.ts`, `service-worker.ts`, `api-client.ts`, `audit-cache.ts`, `chat-widget.ts`, `sync-manager.ts`) | Privacy-preserving URL discovery (no page text exfiltration), client HMAC signing, local caching, side-panel UI, dark-pattern removal & API spoofing | Network offline → falls back to `chrome.storage.local` (`offline-cache-manager.ts`) |
 
-**Key components (now removed):**
-- `apps/native-daemon/` — Rust binary with `llama-cpp-rs`, `rag_engine.rs`, `sqlite_store.rs`, and `framing.rs` (4-byte little-endian IPC framing matching Chromium's internal C++)
-- `apps/extension/src/background/native-messaging.ts` — Chrome `runtime.connectNative()` bridge
-- `apps/extension/src/background/privacy-store.ts` — IndexedDB store for full policy text (~25 KB per site)
-- Engine-mode selector UI in popup (Cloud · Fast / Private · Offline toggle)
-- Model download progress UI (progress bar, pause/resume, `.part` file resumption)
-- `DOWNLOAD_OFFLINE`, `PAUSE_DOWNLOAD`, `SET_OFFLINE_MODE` service-worker handlers
+### Verified FastAPI Endpoints (`apps/slm-server/main.py` — 17 Total)
 
-**Why we had it:** Zero cloud dependency, full privacy — the policy text never left the device. The Rust daemon achieved <100 ms latency on GPU, and chunked 512-token prefill prevented GGML assertion aborts on long policies.
-
-**Why we removed it:** The native daemon required a separately distributed signed installer (not shippable through the Chrome Web Store itself), OS-level registry entries on Windows, and a 9 GB first-run download before the extension could do anything. For a general public extension, this made the install experience unacceptable. The Rust daemon's `rag_engine.rs` had a bug where `is_state_query` was hardcoded `false` at its only call site, permanently excluding state-specific DPDP provisions from all RAG searches.
-
-### v2 (2026-Q2) — Server-Only, Browser-Side Extraction
-
-The native daemon was removed. The extension became cloud-only. However, the extraction pipeline still ran entirely in the browser:
-
-**Extension extraction flow (v2):**
-1. `extractor.ts` scanned the DOM for a policy link
-2. `service-worker.ts` fetched the policy HTML via a `PROXY_FETCH` handler (SSRF-guarded)
-3. `parsePolicyDocument()` stripped noise elements and extracted text
-4. `stripNonEnglishLines()` filtered non-Latin-script lines
-5. ~20 KB of policy text was sent over `chrome.runtime.sendMessage` to the service worker
-6. The service worker saved the text to IndexedDB (`privacy-store.ts`) and forwarded it to the server
-
-**Problems with this approach:**
-- The extension sent ~20 KB of policy text over `chrome.runtime` on every page load
-- The full policy text was stored in IndexedDB in the extension (sensitive data, unnecessary)
-- The `PROXY_FETCH` handler was complex (SSRF guard, size cap, timeout, encoding detection)
-- Browser `fetch()` in a service worker is subject to CSP of the surrounding page context and lacks HTTP/2 and proper header negotiation
-
-### v2.3 (2026-Q3) — Zero-Config, Server-Side Extraction (Current)
-
-**What changed:**
-- `policy_fetcher.py` — all extraction logic moved to the server. The server fetches the policy URL directly using `httpx` (async, HTTP/2, browser-like headers, redirect following, 8 MB cap), parses HTML with BeautifulSoup4+lxml, applies the same content-selection and language-filter logic that was in `extractor-core.ts`, and discards the text after inference
-- `extractor.ts` shrunk from ~120 lines to 37: it now finds the policy URL in the page DOM and sends `{domain, policyUrl}` — nothing else
-- `extractor-core.ts` shrunk from ~250 lines to 94: only URL-discovery functions remain; `parsePolicyDocument`, `pickContentElement`, `stripNonEnglishLines`, `findLargestProseBlock` were all removed
-- `privacy-store.ts` deleted; replaced by `audit-cache.ts` (a thin wrapper around `chrome.storage.local` that stores the JSON audit result, ~3 KB per site, no policy text)
-- `PROXY_FETCH`, `PRIVACY_SNAPSHOT` service-worker handlers removed
-- `audit_store.py` upgraded: `policyText` removed from schema; `chat_context` column added (pre-computed natural-language audit summary stored once, read on every chat request — avoids JSON parsing on the hot chat path)
-- Credentials baked into the build (`VITE_SSENSE_*` env vars) — ordinary users never touch the Options page
-- `rag_engine.py`: fixed `is_state_query` bug from the daemon (now a proper keyword regex that auto-detects jurisdiction-specific queries)
-- Chat rate limiting separated from audit: audits are unlimited (shared server cache means inference rarely runs), chat is 60 req/min per `api_key+IP`
+| Method & Path | Group | Purpose |
+| --- | --- | --- |
+| `GET /health` | System | Liveness/readiness (`503` while `llm_engine` is initializing) |
+| `GET /v1/status` | System | Active compute profile, engine status, and runtime metadata |
+| `GET /v1/auth/ping` | Auth | Auth connectivity check |
+| `POST /v1/auth/register` | Auth | Register device/user; issues API key (stored as SHA-256) & HMAC secret |
+| `POST /v1/auth/google` | Auth | Verify Google `id_token` (strict `aud` validation) |
+| `POST /v1/auth/heartbeat` | Auth | Client activity heartbeat |
+| `GET /v1/auth/me` | Auth | Current authenticated user profile |
+| `POST /v1/sync/push` | Sync | Push encrypted user state |
+| `GET /v1/sync/pull` | Sync | Pull encrypted user state |
+| `DELETE /v1/sync/data` | Sync | Delete synced user data |
+| `GET /v1/admin/users` | Admin | User directory (loopback admin bypass gated in non-prod only) |
+| `GET /v1/admin/users/export` | Admin | Export users (secrets redacted by default) |
+| `POST /v1/audit/by-url` | Audit | **Primary:** `{domain, policyUrl}` → fetch, cache, audit, discard raw text |
+| `POST /v1/audit` | Audit | **Legacy:** accepts pre-extracted `policyText`, hashes, audits, discards |
+| `GET /v1/audit/{domain}` | Audit | Fetch cached structured audit report for a domain |
+| `POST /v1/audit/{domain}/refresh` | Audit | Force re-fetch and re-audit of a cached domain |
+| `POST /v1/chat/stream` | Chat | SSE streaming citizen Q&A grounded in cached audit context & RAG |
 
 ---
 
-## ML Stack
+## 4. Contract Schemas & Statutory Tree Design
 
-### Training Pipeline
+All four canonical JSON contracts live under `libs/contracts/schemas/` (divergent duplicate server schema removed during the `2026-12-28` hardening pass):
 
-```
-DPDP Act 2023 PDF + Global Policy Corpus
-          │
-          ▼
-    GAN Synthesizer (72B Teacher via vLLM)
-          │
-          ├── Track 1: SFT pairs for forensic audit (structured JSON output)
-          └── Track 2: SimPO pairs for conversational co-pilot
-          │
-          ▼
-    Unsloth Fine-tuning on Qwen2.5-7B-Instruct
-          │
-          ├── audit_lora   — rsLoRA r=128, adamw_torch 32-bit
-          └── chatbot_lora — rsLoRA r=64, SimPO beta=1.0
-          │
-          ▼
-    vLLM Multi-LoRA serving (audit + chat on one GPU)
-```
+| Schema File | Lines | Role | Key Structure & Enums |
+| --- | ---: | --- | --- |
+| `dpdp_slm_output_schema.json` | 125 | **Raw SLM output contract** | Strict 4 required top-level keys (`global_legal_reasoning`, `violations`, `dpdp_trust_score`, `subtlety_score`). **26** `violation_type` enums; **5** `network_action` enums (`BLOCK_THIRD_PARTY`, `STRIP_TELEMETRY_HEADER`, `SPOOF_HARDWARE_API`, `INJECT_GPC_SIGNAL`, `WARN_USER_ONLY`). |
+| `dpdp_audit_envelope_schema.json` | 169 | **Post-pipeline API envelope** | Extends raw output with nullable scores, `audit_status` (**5** enums: `complete`, `partial`, `failed`, `clean`, `insufficient_content`), `coverage` (`policy_chars`, `evaluated_chars`, `coverage_pct_of_policy`, `buckets_evaluated`, `truncated`), `sources`, `layer_reports`, `quote_match_mode` (**5** enums), `detection_mode` (**2** enums: `active_claim`, `mandatory_omission`), `severity` (**4** enums), and `explainability` (**4** methods). |
+| `dpdp_schema.json` | 125 | **Backward-compatible alias** | Mirrors the 4-key contract with **26** `violation_type` enums and **5** `network_action` enums for legacy tooling and validators. |
+| `dpdp_act_tree.json` | 860 | **Statutory lookup & prompt grounding** | **143 entries** total: **93** Section entries (unique Secs `3–17`, 15 top-level sections) + **50** Rule entries (all unique Rules `1–23`). |
 
-### Key ML Decisions & Research Grounding
+### Five Semantic Audit Buckets (`clause_router.py`)
 
-For the exhaustive line-by-line parameter audit, mathematical formulations, and literature survey, see:
-- [ML Architecture Research Grounding](file:///d:/Ssense/docs/ML_ARCHITECTURE_RESEARCH_GROUNDING.md) — Master architectural description covering Teacher-Student distillation, in-process hybrid retrieval, deterministic SCL, and evaluation suites.
-- [Data Forge Research Grounding](file:///d:/Ssense/docs/DATA_FORGE_RESEARCH_GROUNDING.md) — In-depth analysis of 72B $\to$ 7B distillation, model collapse mitigation, and multi-turn Reflexion loops.
-- [Training Research Grounding](file:///d:/Ssense/docs/TRAINING_RESEARCH_GROUNDING.md) — Comprehensive parameter audit, rsLoRA derivations, SimPO vs DPO mechanics, and token length firewalls.
-- [Academic Citations Index](file:///d:/Ssense/docs/citations.md) — Complete publication-grade BibTeX and APA citations for all foundation, PEFT, alignment, retrieval, and legal domain papers.
+| Bucket ID | Target Statutes | Violation Enums Covered |
+| --- | --- | ---: |
+| `notice_and_consent` | Secs 4, 5, 6; Rules 3–7 | 6 |
+| `retention_and_erasure` | Secs 8(3), 8(7), 12; Rule 8 | 4 |
+| `rights_and_grievance` | Secs 11–14; Rule 14 | 5 |
+| `sharing_legitimate_and_xborder` | Secs 3, 7, 8(2), 16, 17; Rule 15 | 6 |
+| `security_breach_and_children` | Secs 8(5), 8(6), 9, 10; Rules 6, 7, 10–13 | 5 |
+| **Total** | — | **26 / 26** |
 
-| Decision | Empirical & Theoretical Grounding | Citation |
-|----------|-----------------------------------|----------|
-| **Qwen2.5-7B-Instruct** | Grouped-Query Attention (4 KV heads), RoPE base $\theta=10^6$ for 128k context, and high structural JSON token compression | Qwen Team (2024); Ainslie et al. (EMNLP 2023) |
-| **rsLoRA r=128 for audit** | Scaling update by $\alpha/\sqrt{r}$ ($11.31\times$ stronger gradient) overcomes standard LoRA $\mathcal{O}(1/\sqrt{r})$ gradient collapse at high rank | Kalajdzievski (arXiv:2312.03732); Hu et al. (ICLR 2022) |
-| **rsLoRA r=64 for chat** | Balanced expressiveness for conversational empathy without catastrophic forgetting of general dialogue priors | Kalajdzievski (2023); Ta et al. (IEEE 2025) |
-| **Target All 7 Linear Modules** | Adapting `q, k, v, o, gate, up, down_proj` matches full fine-tuning performance across multi-step statutory deduction | Dettmers et al. (NeurIPS 2023); Wu & Ma (ACM 2025) |
-| **SimPO Alignment (β=2.0, γ=0.5)** | Reference-free sequence average log-probability cuts 50% VRAM; eliminates DPO verbosity/length exploitation | Meng et al. (NeurIPS 2024); Park et al. (ACL 2024) |
-| **NEFTune Regularization (α=5.0)** | Injects uniform noise into token embeddings, preventing memorization of synthetic prompt templates | Jain et al. (ICLR 2024) |
-| **Response-Only Loss Masking** | Cross-entropy loss computed strictly over assistant JSON completion; user prompts masked with `-100` | ChatML Specification |
-| **Token Length Firewall** | Pre-training token length filtering prevents silent truncation of closing JSON brackets by TRL batching | TRL Batching Analysis |
-| **adamw_torch_fused 32-bit** | Decoupled weight decay with fused GPU kernels; exact variance tracking prevents statutory drift | Loshchilov & Hutter (ICLR 2019) |
-| **Process Isolation (spawn)** | OS kills SFT child process, forcing the CUDA driver to release 100% VRAM before SimPO initializes | PyTorch Memory Profiling |
-| **XGrammar Schema Enforcement** | FSM-constrained decoding guarantees `dpdp_schema.json` structural compliance at token generation | Willard & Louf (2023); XGrammar |
-| **MinHash LSH Contamination Gate** | 128-permutation LCG MinHash with 7-gram shingles confirms zero train-test leakage ($J \le 0.85$) | Broder (1997); Lee et al. (ACL 2022) |
-| **Statutory Compliance Layer (SCL)** | Lossless union post-processor ($V_{\text{final}} = V_{\text{SLM}} \cup V_{\text{SCL}}$) catches long-context attention decay without retraining | Chalkidis et al. (2022); Valvoda et al. (EMNLP 2021) |
-| **In-Process Zero-Hop Hybrid RAG** | BM25Okapi + BGE-Large dense + BGE-Reranker-v2-m3 with RRF ($k=60$) and zero-copy safetensors mmap | Robertson & Zaragoza (2009); Cormack et al. (SIGIR 2009) |
-| **Dual-Gate Reflexion Loop** | Generator-Discriminator loop with up to 3 verbal self-healing turns and 3 cognitive complexity silos | Shinn et al. (NeurIPS 2023); Madaan et al. (NeurIPS 2023) |
-| **95% Wilson Score Gating** | Asymmetric binomial confidence bounds solving the Wilson Paradox on finite small samples ($N \approx 60$) | Wilson (JASA 1927) |
-| **GGUF Q4_K_M Quantization** | K-quants hierarchical block quantization; enables 4.3 GB standalone edge CPU execution | Gerganov et al. (llama.cpp) |
+> [!WARNING]
+> **Honest Statutory Coverage Note (`dpdp_act_tree.json`):** Although all **26** violation enums are routed by `clause_router.py` and **all Rules 1–23** are present in `dpdp_act_tree.json`, only **18 / 26** violation enums are currently mapped inside `dpdp_act_tree.json`. The **8 unmapped enums** are: `ALGORITHMIC_PROFILING_SDF`, `CONSENT_MECHANICS_VIOLATION`, `DATA_ACCURACY_COMPLETENESS_VIOLATION`, `ERASURE_NOTICE_PERIOD_VIOLATION`, `ILLEGAL_EXEMPTION_CLAIM`, `LOG_RETENTION_MANDATE_VIOLATION`, `PENALTY_AVOIDANCE`, and `SDF_DATA_LOCALIZATION_VIOLATION`. Sections **18–44** (DPB institutional/procedural/penalty provisions) are excluded from the tree by design, though `is_valid_dpdp_statute_reference()` still syntactically permits citations in Sections `1–44` and Rules `1–23`.
 
 ---
 
-## Security & Threat Model
+## 5. Serving & Deployment Profiles
 
-| Threat | Mitigation |
-|--------|-----------|
-| **Canvas/WebGL/Audio fingerprinting** | `api-spoof.ts` injects Proxy objects at `document_start` in the MAIN world; proxies present as `[native code]` defeating `.toString()` detection by FingerprintJS v4 |
-| **Clean-room iframe bypass** | Hooks `Node.prototype.appendChild` and `contentWindow` getters to recursively poison iframe environments |
-| **SSRF via attacker-supplied policy URL** | `policy_fetcher.py` resolves the hostname before each hop and refuses private/loopback/link-local/reserved addresses; public URLs cannot 30x into the internal network |
-| **HMAC replay** | `security.py` enforces a strict 30-second temporal window and caches nonces (LRU TTL cache in `memory_orchestrator.py`) |
-| **Model extraction** | `AntiExtractionGuard` regex blocks chain-of-thought probes and injects statutory watermarks |
-| **Policy text exposure** | Policy text is fetched by the server, used once for inference, then explicitly `del`-ed — it never reaches a database, a log, or the extension |
-| **Chat rate abuse** | 60 req/min per `(api_key + client_IP)`; audits are deliberately unlimited since the shared cache means GPU inference rarely triggers |
-| **VRAM exhaustion** | `engine.py` detects actual hardware (NVIDIA GPU / Jetson unified pool / CPU) and derives `max_num_seqs` from the real memory budget |
+Ssense separates two fundamentally different inference backends inside `apps/slm-server/engine.py`. **Do not conflate their decoding guarantees:**
+
+| Profile / Path | Backend & Quantization | Grammar Constraint | Memory / Hardware Target | Measured Latency (from `BENCHMARK_REPORT.md` / `ssense_dpdp.md`) |
+| --- | --- | --- | --- | --- |
+| **vLLM Production GPU** (`slm-server-gpu`, `Dockerfile.gpu`) | vLLM BF16 multi-LoRA (`max_loras=2`, `max_lora_rank=128`, `max_model_len=8192`, FP8 KV cache on Hopper/Ada/Blackwell, chunked prefill + prefix caching) | **Yes** — `StructuredOutputsParams(json=...)` (structured outputs backend such as XGrammar where configured) | High-VRAM discrete GPU (`TARGET_TOTAL_MEMORY_GB=32.0` default; dynamic `gpu_memory_utilization`) | Not benchmarked on disk in `eval/` (reference config only; see `apps/slm-server/vllm_config.json`) |
+| **vLLM Jetson** (`slm-server-jetson`, `Dockerfile.jetson`) | vLLM BF16 multi-LoRA (`kv_cache_dtype="auto"`, conservative `min(target, total*0.6)` cap) | **Yes** — `StructuredOutputsParams(json=...)` | Unified-memory Jetson boards (~32 GB+) | Not benchmarked on disk |
+| **HF Consumer-GPU 4-bit NF4** (`scripts/eval_multi_layer.py` / `SSENSE_QUANT_MODE=4bit`) | Transformers + `BitsAndBytesConfig` 4-bit NF4 (`device_map={"": 0}`, `max_length=4096`, `max_new_tokens=1024`, 100% GPU-resident) | **NO grammar mask** — explicit 4-key template + `StopAtClosingBrace` + `repair_json_string()` + `validate_and_repair_report()` | Single RTX 3060 12 GB (~6.6 GB base / ~9.5 GB adapter VRAM) | **Measured (`run3`, 150 buckets / 30 policies):** `base` `18.10 s` mean/bucket (`90.48 s` E2E/policy); `adapter` `16.52 s` mean/bucket (`82.62 s` E2E/policy) |
+| **HF BF16 + CPU Offload** (legacy `run1`/`run2` profile) | Transformers BF16 `device_map="auto"` spilling layers to host RAM | **NO grammar mask** | Single RTX 3060 12 GB (9 GiB cap) + host RAM | **Measured (`run1`, single section):** `base` `185.40 s` mean (max `318.49 s`); `adapter` `260.04 s` mean (max `412.00 s`); 8 GiB smoke peak VRAM `9,617 MiB` |
+| **CPU Docker** (`slm-server-cpu`, `Dockerfile.cpu`) | CPU Transformers fallback (`SSENSE_COMPUTE_PROFILE=cpu`, `max_concurrent=1`) | **NO grammar mask** | Non-GPU Docker host (`127.0.0.1:8000` bind, `no-new-privileges:true`) | Fallback / functional testing profile |
+
+> [!NOTE]
+> `apps/slm-server/vllm_config.json` is **documentation reference only** and is never imported by `engine.py`; live arguments are built directly in `ProductionAsyncEngine`. Note that `docker-compose.yml` binds server ports to `127.0.0.1:8000:8000`, removes `.:/app:rw` bind-mounts in production profiles, enables Redis `--requirepass` with `--maxmemory-policy noeviction`, and pins `cloudflare/cloudflared:2025.2.1`.
 
 ---
 
-## Document History
+## 6. Security & Data-Sovereignty Model
 
-| Version | Date | Changes |
-|---------|------|---------|
-| 1.0 | 2026-07-03 | Initial architecture (dual-mode: Rust daemon + cloud server) |
-| 2.0 | 2026-07-22 | Added Chrome MV3 + Native Messaging detail, AntiExtractionGuard, security table |
-| 3.0 | 2026-08-03 | Docker orchestration, Unsloth process isolation, ML training rationale |
-| 4.0 | 2026-09-18 | **Full rewrite for v2.3**: native daemon removed, server-side extraction, design history, accurate current architecture |
+| Control Layer | Implementation | Exact Verified Threshold / Behavior |
+| --- | --- | --- |
+| **Transport & Proxy** | Nginx TLS proxy (`:443 → :8000`, SSE buffering off) + loopback Docker bind | `SSENSE_TRUSTED_PROXIES` defaults to loopback-only; `127.0.0.1:8000` host binding |
+| **Authentication & Replay Defense** | `security.py` + `user_store.py` | `X-Ssense-API-Key` stored as SHA-256 hash (`api_key_hash`); per-user HMAC secret Fernet-encrypted at rest (`hmac_secret_enc`). HMAC-SHA256 covers `METHOD:PATH:TIMESTAMP:NONCE` with `±30 s` window. Nonce replay cache (`50,000` entries, `120 s` TTL) runs **strictly after** HMAC verification to prevent unauthenticated eviction flooding. |
+| **Rate Limiting** | `memory_orchestrator.py` + `redis_limiter.py` | Chat (`/v1/chat/stream`): `60 req/min` + `200 req/day` per client. Audit: soft tracking (`1,000/day`) without hard blocking since results are shared via the 90-day cache. |
+| **SSRF & Fetch Caps** | `policy_fetcher.py` | Blocks private, loopback, link-local, multicast, reserved, unspecified, RFC 6598 CGNAT (`100.64.0.0/10`), and RFC 6052 NAT64 (`64:ff9b::/96`) on initial URL **and every redirect hop**. Enforces `64,000`-char extraction cap, `500`-char minimum, `8 MB` response cap, `20 s` timeout, and `6`-redirect limit. Strict TLS verification (no silent `verify=False` fallback). |
+| **Input Normalization & Injection Shield** | `security.py` | NFKC normalization & stripping. Policy text neutralizes Qwen2.5 ChatML delimiters (`<\|im_start\|>`, `<\|im_end\|>`, `<\|endoftext\|>`) without falsely 422-rejecting AI vendors' own policies. Chat prompts (`<= 1,024` chars) reject jailbreak/extraction regexes and obfuscated payloads (>40 chars with Shannon entropy `H(x) > 5.6`, or `H(x) > 5.0` with `longest_token >= 32` or `space_ratio < 0.08`). |
+| **Data Sovereignty & Persistence** | `policy_fetcher.py` + `audit_store.py` + `db_sync.py` | **0 B cloud egress** during inference. Raw policy text is held in RAM only and `del`-ed immediately after inference. SQLite persists only `policy_hash` (SHA-256), `policy_url`, `report_json`, `chat_context`, and `trust_score`. Database exports use `VACUUM INTO` with atomic `.sha256` sidecars. |
+| **Residual Tracked Gap** | `policy_fetcher.py::_validate_fetch_url()` | DNS-rebinding TOCTOU window between `_resolve_and_check_host()` and `httpx` socket connection (tracked; closing cleanly requires IP-pinned TLS/SNI transport). |
+
+---
+
+## 7. Verified Pipeline Telemetry & Known Engineering Gaps
+
+Verified quantitative results are maintained in [BENCHMARKS.md](BENCHMARKS.md), [section8_stats_verified.md](evaluation/section8_stats_verified.md), and [BENCHMARK_REPORT.md](evaluation/industry_report/BENCHMARK_REPORT.md) (all supervised metrics measured against AI-generated silver-standard labels on `N = 28` valid policies / `728` binary cells; **no human legal review or Cohen's κ exists yet**).
+
+| Key Metric / Known Gap | Verified Measurement / Finding | Root Cause & Engineering Priority |
+| --- | --- | --- |
+| **5-bucket routing coverage** | `54.3%` unique micro paragraph coverage (`68.8%` mean union across `N = 27`, min `42.4%` on `p005.txt`), raw sum ratio `102.5%` | Paragraphs shared across buckets inflate raw sum; deduplicated cross-bucket packing or larger context window needed |
+| **Pre-repair schema validity (`run3` HF 4-bit)** | `base`: `139/140` strict JSON, `138/140` (`98.6%`) schema valid; `adapter`: `138/140` JSON, `117/140` (`83.6%`) schema valid | No grammar mask on HF path; `41/98` raw `adapter` violations omitted `network_action` / `offending_entities` |
+| **Deterministic active-claim guardrails** | Frozen `statutory_engine_no_m06`: `30 TP / 2 FP` (`P = 0.938`); post-patch: `32 TP / 0 FP` (`P = 1.000 [0.893, 1.000]`) on both `N=28` & `N=27`; `scl_regex`: `10 TP / 0 FP` (`0.44 s` total on `N=28`) | Portable across `base`, `adapter`, and `Qwen3.5-4B` (Holm-corrected McNemar `p <= 0.019`) |
+| **`DPDP-M06` post-hoc omission rule** | `2 TP / 23 FP` (`P = 0.080`, `F1 = 0.138`) — accounts for `23/25` deterministic FPs | Fires on §8(6) breach-notice silence despite §8(6) not being a mandatory policy disclosure; excluded in active-NS ablations (post-hoc) |
+| **Verifier colon-split artifact** | `base` strict substring verifier dropped `26` quotes (`24/26 = 92.3%` actually match policy text with `bigram >= 0.92`), causing `−0.054` raw / `−0.044` active-NS Micro-F1 drop | Colon-delimited sub-clauses split out before multi-span matching (`:\s+` removed post-run in `clause_router.py`) |
+| **Unwired rule-engine attributes** | `6 / 36` extracted attributes in `statutory_engine.py` are never read by `evaluate_statutory_compliance()` | `has_inactivity_erasure_notice_window`, `has_reasonable_grievance_sla`, `has_statutory_safe_harbor_retention`, `has_third_party_processor_sharing`, `mentions_1yr_security_log_retention`, `mentions_cross_border_transfer` |
+| **Statutory tree enum gap** | `8 / 26` violation enums unmapped in `dpdp_act_tree.json`; `Sec 18–44` excluded | Map remaining 8 enums cleanly and verify statutory citations for RAG grounding |
+| **Missing `.jsonl` training provenance** | Original SFT/SimPO `.jsonl` files are absent from disk | Train/test overlap against `eval/policies/` cannot be audited; disclose explicitly |
+| **Clean-policy specificity & corpus QC** | `0` genuinely compliant policies in `N = 28`; `p008.txt`/`p010.txt` are scrape stubs; `p027.txt` embeds an AB InBev Belgium GDPR policy (66.5% of file) | Add verified clean-policy stress suite and re-scrape stubs for future confirmatory runs |
+| **Policy length & composite violations** | `64,000`-char crawl cap; composite violations (§8(7) ∧ §4(1)) not modeled | Extend streaming chunking and add composite statutory rules |
+
+---
+
+*See [docs/README.md](README.md) for the complete index of verified documentation vs. historical pre-audit archives.*

@@ -72,7 +72,7 @@ Vary your vocabulary so every single audit is completely structurally unique.
 TARGET ACQUISITION & SAFE HARBORS
 =========================================
 - If you find the target violation, extract it. If multiple categories are listed, hunt for all of them.
-- If the policy is perfectly compliant regarding the authorized targets, output an empty violations array `[]`, set `dpdp_trust_score` to `100`, `subtlety_score` to `0`, and set `global_legal_reasoning` to EXACTLY: "The policy contains no explicit, active contradictions of the DPDP Act 2023."
+- If the policy is compliant regarding the authorized targets, output an empty violations array `[]`, set `dpdp_trust_score` to `100`, `subtlety_score` to `0`, and write a concise, policy-specific `global_legal_reasoning` (varying structure and wording for every document) naming which concrete clauses or safeguards were inspected and why no active DPDP contradiction was found. NEVER reuse a fixed boilerplate sentence across examples.
 
 SAFE HARBOR IMMUNITY (DO NOT FLAG):
 - Anonymized/Aggregated data processing.

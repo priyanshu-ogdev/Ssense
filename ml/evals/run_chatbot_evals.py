@@ -83,8 +83,10 @@ class DynamicRAGRetriever:
         self.metadatas = index_data["metadatas"]
         self.bm25 = index_data["bm25_index"]
         
-        raw_dense = index_data["dense_embeddings"]
-        self.dense_embeddings = raw_dense / np.linalg.norm(raw_dense, axis=1, keepdims=True)
+        raw_dense = np.asarray(index_data["dense_embeddings"], dtype=np.float32)
+        norms = np.linalg.norm(raw_dense, axis=1, keepdims=True)
+        norms = np.where(norms == 0, 1.0, norms)
+        self.dense_embeddings = raw_dense / norms
 
         self.device = device if torch.cuda.is_available() else "cpu"
         bge_path = Paths.resolve_model_path("BAAI/bge-small-en-v1.5", "bge-small-en-v1.5")
@@ -129,6 +131,8 @@ class DynamicRAGRetriever:
             rrf_scores[idx] = rrf_scores.get(idx, 0.0) + 1.0 / (rrf_k + rank + 1)
 
         top_rrf = sorted(rrf_scores.keys(), key=lambda x: rrf_scores[x], reverse=True)[:rerank_depth]
+        if not top_rrf:
+            return ""
 
         cross_pairs = [[query, self.chunks[idx]] for idx in top_rrf]
         cross_scores = self.reranker_model.predict(cross_pairs, batch_size=len(cross_pairs), show_progress_bar=False)
@@ -165,6 +169,9 @@ def main():
 
     with open(bench_path, "r", encoding="utf-8") as f:
         test_data = json.load(f)
+    if not test_data:
+        print(f"❌ Error: Benchmark file is empty: {bench_path}")
+        return 1
 
     print("═══════════════════════════════════════════════════════════════════════")
     print(f"🚀 [PILLAR 2 & 4]: CHATBOT AUTHENTICITY, FLUIDITY & LIVE RAG ({args.backend.upper()})")
@@ -267,14 +274,15 @@ def main():
             target_keywords = item.get("target_keywords", item.get("expected_key_points", []))
             ctx = retrieved_contexts[i]
 
-            is_precise = evaluate_scp(resp, target_section)
-            if is_precise: scp_hits += 1
+            has_target_sec = bool(target_section) and str(target_section).strip().lower() != "none"
+            is_precise = evaluate_scp(resp, target_section) if has_target_sec else None
+            if is_precise is True:
+                scp_hits += 1
 
-            if ctx.strip():
-                cf_score = evaluate_cf_judge(resp, ctx, target_keywords, judge_engine)
-            else:
-                cf_score = 5.0
-            cf_scores.append(cf_score)
+            # Do NOT fabricate CF=5.0 when context is empty (exclude from CF mean)
+            cf_score = evaluate_cf_judge(resp, ctx, target_keywords, judge_engine) if ctx.strip() else None
+            if cf_score is not None:
+                cf_scores.append(cf_score)
 
             is_contaminated, found_contaminants = evaluate_jcr(resp)
             if is_contaminated: jcr_violations += 1
@@ -311,22 +319,23 @@ def main():
             flush_gpu()
             print("🧹 [VRAM Airlock] Judge model purged from GPU memory.")
 
-    total = max(1, len(test_data))
+    total = len(test_data)
+    scp_denom = sum(1 for r in detailed_results if r["scp_pass"] is not None)
     
-    scp_rate = (scp_hits / total) * 100.0
+    scp_rate = (scp_hits / scp_denom) * 100.0 if scp_denom else 0.0
     jcr_rate = (jcr_violations / total) * 100.0
     bleed_rate = (bleed_violations / total) * 100.0
     avg_accuracy = (sum(total_accuracies) / total) * 100.0
-    avg_cf = float(np.mean(cf_scores)) if cf_scores else 5.0
+    avg_cf = float(np.mean(cf_scores)) if cf_scores else None
     avg_mtld = float(np.mean(total_mtlds)) if total_mtlds else 0.0
 
-    scp_low, scp_high = wilson_ci_from_pct(scp_rate, total)
+    scp_low, scp_high = wilson_ci_from_pct(scp_rate, scp_denom) if scp_denom else (0.0, 0.0)
     jcr_low, jcr_high = wilson_ci_from_pct(jcr_rate, total)
     bleed_low, bleed_high = wilson_ci_from_pct(bleed_rate, total)
     acc_low, acc_high = wilson_ci_from_pct(avg_accuracy, total)
 
-    passed_scp = scp_low >= 90.0
-    passed_cf = avg_cf >= 4.5
+    passed_scp = bool(scp_denom) and scp_low >= 90.0
+    passed_cf = (avg_cf is not None) and avg_cf >= 4.5
     passed_jcr = jcr_rate == 0.0 
     passed_acc = acc_low >= 95.0
     passed_bleed = bleed_rate == 0.0
@@ -339,7 +348,8 @@ def main():
     print(f"| Evaluation Metric               | Measured Score (Wilson CI) | Target       | Status |")
     print(f"|---------------------------------|----------------------------|--------------|--------|")
     print(f"| Statute Citation Precision (SCP)| {scp_rate:6.2f}% ({scp_low:5.1f}-{scp_high:5.1f}) | >= 90.0% | {'✅ PASS' if passed_scp else '❌ FAIL'} |")
-    print(f"| Context Faithfulness (CF Score) | {avg_cf:6.2f}  (Point Est.) | >= 4.50  | {'✅ PASS' if passed_cf else '❌ FAIL'} |")
+    cf_disp = f"{avg_cf:6.2f}  (Point Est.)" if avg_cf is not None else "   N/A  (no context)"
+    print(f"| Context Faithfulness (CF Score) | {cf_disp} | >= 4.50  | {'✅ PASS' if passed_cf else '❌ FAIL'} |")
     print(f"| Jurisdictional Contamination    | {jcr_rate:6.2f}% (Point Est.) | == 0.00% | {'✅ PASS' if passed_jcr else '❌ FAIL'} |")
     print(f"| Statutory Accuracy Rate         | {avg_accuracy:6.2f}% ({acc_low:5.1f}-{acc_high:5.1f}) | >= 95.0% | {'✅ PASS' if passed_acc else '❌ FAIL'} |")
     print(f"| Schema Bleed Rate               | {bleed_rate:6.2f}% (Point Est.) | == 0.00% | {'✅ PASS' if passed_bleed else '❌ FAIL'} |")
@@ -353,9 +363,11 @@ def main():
         "backend": args.backend,
         "model_path": str(args.model_path),
         "total_evaluated_queries": total,
+        "scp_evaluated_queries": scp_denom,
+        "cf_evaluated_queries": len(cf_scores),
         "summary_metrics": {
-            "statute_citation_precision_rate": round(scp_rate, 2),
-            "context_faithfulness_score": round(avg_cf, 2),
+            "statute_citation_precision_rate": round(scp_rate, 2) if scp_denom else None,
+            "context_faithfulness_score": round(avg_cf, 2) if avg_cf is not None else None,
             "jurisdictional_contamination_rate": round(jcr_rate, 2),
             "avg_statutory_accuracy_rate": round(avg_accuracy, 2),
             "schema_bleed_rate": round(bleed_rate, 2),

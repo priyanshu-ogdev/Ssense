@@ -87,10 +87,10 @@ def calculate_percentiles(values: List[float]) -> Dict[str, float]:
 # ═══════════════════════════════════════════════════════════════════════════
 # BENCHMARK ENGINE
 # ═══════════════════════════════════════════════════════════════════════════
-def warmup_engine(engine: BackendEngine, num_passes: int = 1):
-    """Executes warm-up passes to prime GPU kernels and JIT caches for ALL batch sizes."""
-    print("🔥 Warming up GPU inference kernels across all batch sizes to compile CUDA graphs...")
-    for bs in BATCH_SIZES:
+def warmup_engine(engine: BackendEngine, batch_sizes: List[int], num_passes: int = 1):
+    """Executes warm-up passes to prime GPU kernels and JIT caches for the requested batch sizes."""
+    print(f"🔥 Warming up GPU inference kernels across batch sizes {batch_sizes}...")
+    for bs in batch_sizes:
         warmup_prompts = [format_chatml_prompt("You are a legal assistant.", "Ping.")] * bs
         for _ in range(num_passes):
             _ = engine.generate(warmup_prompts, max_tokens=128, temperature=0.0)
@@ -108,6 +108,8 @@ def generate_32k_stress_prompt() -> str:
         except Exception:
             pass
 
+    if not base_law:
+        base_law = "DPDP Act 2023 statutory provision placeholder text. "
     # Approximate ~30,000–32,000 tokens (~115,000 to 120,000 characters)
     target_chars = 115000
     repeats = (target_chars // len(base_law)) + 1
@@ -156,14 +158,17 @@ def main():
     stress_metrics = {}
 
     try:
-        # 1. Warm-up Phase
-        warmup_engine(engine)
+        # 1. Warm-up Phase (only requested batch sizes to avoid OOM on small GPUs)
+        unique_batch_sizes = list(dict.fromkeys(bs for bs in args.batch_sizes if bs > 0))
+        if not unique_batch_sizes:
+            raise ValueError("--batch-sizes must contain at least one positive integer")
+        warmup_engine(engine, unique_batch_sizes)
 
         # 2. Concurrency Load Benchmarks
         built_prompt = format_chatml_prompt(STANDARD_SYS_MSG, STANDARD_USER_MSG)
 
         print("\n🚀 Executing Multi-Batch Concurrency Throughput Benchmarks...")
-        for bs in args.batch_sizes:
+        for bs in unique_batch_sizes:
             print(f"   ⏱️ Evaluating Concurrency Batch Size = {bs}...")
             
             # SOTA FIX: Vectorized batching replaces ThreadPoolExecutor
@@ -220,8 +225,13 @@ def main():
                     
                 resp_32k = out_32k.get("raw_output", "").strip()
                 
-                # Non-empty response indicates successful full KV-cache prefill without OOM
-                stress_32k_passed = len(resp_32k) > 5
+                # Non-empty response without error markers indicates successful full KV-cache prefill without OOM
+                has_error_marker = (
+                    resp_32k.startswith(("Error", "HTTP Error", "Traceback", "[ERROR]", "ERROR:"))
+                    or "HTTP Error" in resp_32k
+                    or out_32k.get("error") is not None
+                )
+                stress_32k_passed = len(resp_32k) > 5 and not has_error_marker
                 peak_stress_vram_mb = get_vram_usage_mb()
 
                 stress_metrics = {
@@ -257,15 +267,22 @@ def main():
     print(f"| Batch | TTFT Mean (P95) ms | Latency Mean (P95) ms | System TPS   | Peak VRAM   | Status |")
     print(f"|-------|--------------------|-----------------------|--------------|-------------|--------|")
     
-    for bs in args.batch_sizes:
-        data = batch_results[f"batch_{bs}"]
-        ttft_str = f"{data['ttft_ms']['mean']:.2f} ({data['ttft_ms']['p95']:.2f})"
+    for bs in list(dict.fromkeys(bs for bs in args.batch_sizes if bs > 0)):
+        data = batch_results.get(f"batch_{bs}")
+        if not data:
+            print(f"| {bs:<5} | {'MISSING':<18} | {'MISSING':<21} | {'N/A':<12} | {'N/A':<11} | ⚠️ ERR |")
+            continue
+        ttft_mean = data['ttft_ms']['mean']
+        ttft_str = f"{ttft_mean:.2f} ({data['ttft_ms']['p95']:.2f})" if ttft_mean > 0 else "N/A"
         lat_str = f"{data['latency_ms']['mean']:.1f} ({data['latency_ms']['p95']:.1f})"
         vram_str = f"{data['peak_vram_mb']:.1f} MB"
         tps_str = f"{data['system_throughput_tps']:.2f} tok/s"
         
         target_ttft = 350.0 if bs <= 2 else 1200.0
-        status = "✅ PASS" if data["ttft_ms"]["mean"] < target_ttft else "⚠️ NOTICE"
+        if ttft_mean <= 0:
+            status = "⚪ N/A"
+        else:
+            status = "✅ PASS" if ttft_mean < target_ttft else "⚠️ NOTICE"
         print(f"| {bs:<5} | {ttft_str:<18} | {lat_str:<21} | {tps_str:<12} | {vram_str:<11} | {status:<6} |")
     
     print("-----------------------------------------------------------------------------------------------")
@@ -275,7 +292,8 @@ def main():
 
     b1_data = batch_results.get("batch_1", {})
     certified_efficient = (
-        all(b["ttft_ms"]["mean"] < 1200.0 for b in batch_results.values()) and 
+        bool(batch_results) and
+        all(0 < b["ttft_ms"]["mean"] < 1200.0 for b in batch_results.values()) and
         (stress_32k_passed or args.skip_32k)
     )
 

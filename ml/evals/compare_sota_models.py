@@ -97,7 +97,8 @@ class DynamicRAGRetriever:
         self.bm25 = index_data["bm25_index"]
         
         raw_dense = index_data["dense_embeddings"]
-        self.dense_embeddings = raw_dense / np.linalg.norm(raw_dense, axis=1, keepdims=True)
+        norms = np.linalg.norm(raw_dense, axis=1, keepdims=True)
+        self.dense_embeddings = raw_dense / np.where(norms == 0, 1.0, norms)
 
         self.device = device if torch.cuda.is_available() else "cpu"
         bge_path = Paths.resolve_model_path("BAAI/bge-small-en-v1.5", "bge-small-en-v1.5")
@@ -142,6 +143,8 @@ class DynamicRAGRetriever:
 
         top_rrf = sorted(rrf_scores.keys(), key=lambda x: rrf_scores[x], reverse=True)[:rerank_depth]
 
+        if not top_rrf:
+            return ""
         cross_pairs = [[query, self.chunks[idx]] for idx in top_rrf]
         cross_scores = self.reranker_model.predict(cross_pairs, batch_size=len(cross_pairs), show_progress_bar=False)
 
@@ -161,20 +164,8 @@ class DynamicRAGRetriever:
 # STATISTICAL SIGNIFICANCE TESTING
 # ═══════════════════════════════════════════════════════════════════════════
 def compute_paired_mcnemar(b_correct: List[bool], a_correct: List[bool]) -> float:
-    n01 = sum(1 for b, a in zip(b_correct, a_correct) if not b and a)
-    n10 = sum(1 for b, a in zip(b_correct, a_correct) if b and not a)
-    
-    total_discordant = n01 + n10
-    if total_discordant == 0: return 1.0
-    
-    if total_discordant < 25:
-        from math import comb
-        p_val = sum(comb(total_discordant, i) * (0.5 ** total_discordant) for i in range(n01, total_discordant + 1))
-        return float(min(1.0, p_val * 2))
-    else:
-        chi2 = (abs(n01 - n10) - 1.0) ** 2 / total_discordant
-        p_val = math.erfc(math.sqrt(chi2 / 2.0))
-        return float(max(0.0, min(1.0, p_val)))
+    from stats import mcnemar_test
+    return mcnemar_test(b_correct, a_correct)
 
 def compute_paired_t_test(scores_a: List[float], scores_b: List[float]) -> Tuple[float, float]:
     diffs = np.array(scores_a) - np.array(scores_b)
@@ -260,6 +251,15 @@ def compute_offline_metrics(responses: List[Dict[str, Any]], queries: List[Dict[
         })
 
     total = len(queries)
+    if total == 0:
+        return {
+            "model_label": model_label,
+            "total_queries": 0,
+            "scp": {"point_estimate": 0.0, "wilson_ci_95": [0.0, 100.0], "hits": 0, "boolean_mask": []},
+            "jcr": {"point_estimate": 0.0, "wilson_ci_95": [0.0, 100.0], "violations": 0, "boolean_mask": []},
+            "latency": {"avg_ms": 0.0, "p95_ms": 0.0},
+            "traces": []
+        }
     scp_point = (scp_hits / total) * 100.0
     scp_ci_low, scp_ci_high = wilson_ci(scp_hits, total)
 
@@ -290,7 +290,8 @@ def main():
     parser.add_argument("--lora-name", type=str, default="chatbot")
     parser.add_argument("--vllm-url", type=str, default="http://localhost:8000/v1/completions")
     parser.add_argument("--use-judge", action="store_true", help="Explicitly enable the 72B Teacher Judge")
-    parser.add_argument("--allow-simulated-baseline", action="store_true", help="Allow using simulated baseline metrics")
+    parser.add_argument("--allow-simulated-baseline", action="store_true",
+                        help="QUARANTINED: simulated baselines are disabled for scientific integrity.")
     args = parser.parse_args()
 
     print("═══════════════════════════════════════════════════════════════════════")
@@ -345,7 +346,6 @@ def main():
     # -------------------------------------------------------------------------
     # STAGE 2: Evaluate Vanilla Baseline Model
     # -------------------------------------------------------------------------
-    baseline_is_simulated = False
     base_raw_responses = []
     baseline_path = Path(args.baseline_path)
 
@@ -367,11 +367,12 @@ def main():
         flush_gpu_memory()
     else:
         if args.allow_simulated_baseline:
-            print("\n⚠️ NOTICE: Vanilla baseline weights not detected. Using simulated baseline metrics.")
-            baseline_is_simulated = True
-        else:
-            print(f"❌ HARD-FAIL: Baseline model not found at {baseline_path}.")
-            return 1
+            raise RuntimeError(
+                "compare_sota_models.py is fail-closed: --allow-simulated-baseline is disabled "
+                "to prevent emitting fabricated comparison metrics. Supply real baseline weights."
+            )
+        print(f"❌ HARD-FAIL: Baseline model not found at {baseline_path}.")
+        return 1
 
     # -------------------------------------------------------------------------
     # STAGE 3: Context Faithfulness Judging
@@ -395,10 +396,9 @@ def main():
         
         ft_cf = evaluate_cf_judge(ft_raw_responses[idx]["raw_output"], ground_truth_context, target_kws, judge_engine)
         ft_cf_scores.append(ft_cf)
-        
-        if not baseline_is_simulated:
-            base_cf = evaluate_cf_judge(base_raw_responses[idx]["raw_output"], ground_truth_context, target_kws, judge_engine)
-            base_cf_scores.append(base_cf)
+
+        base_cf = evaluate_cf_judge(base_raw_responses[idx]["raw_output"], ground_truth_context, target_kws, judge_engine)
+        base_cf_scores.append(base_cf)
 
     if judge_engine is not None:
         judge_engine.unload()
@@ -411,25 +411,8 @@ def main():
     ft_results = compute_offline_metrics(ft_raw_responses, queries, "RAFT-Trained DPDP Chatbot")
     ft_results["cf_score"] = {"mean": round(float(np.mean(ft_cf_scores)), 4), "std": round(float(np.std(ft_cf_scores)), 4), "raw_scores": ft_cf_scores}
 
-    if baseline_is_simulated:
-        base_total = len(queries)
-        sim_scp_hits = int(base_total * 0.42)
-        sim_jcr_hits = int(base_total * 0.28)
-        sim_scp_low, sim_scp_high = wilson_ci(sim_scp_hits, base_total)
-        sim_jcr_low, sim_jcr_high = wilson_ci(sim_jcr_hits, base_total)
-        
-        base_results = {
-            "model_label": "[SIMULATED] Vanilla Qwen2.5-7B",
-            "total_queries": base_total,
-            "scp": {"point_estimate": round((sim_scp_hits / base_total) * 100.0, 2), "wilson_ci_95": [sim_scp_low, sim_scp_high], "hits": sim_scp_hits, "boolean_mask": [i < sim_scp_hits for i in range(base_total)]},
-            "cf_score": {"mean": 3.1200, "std": 0.6500, "raw_scores": [3.12] * base_total},
-            "jcr": {"point_estimate": round((sim_jcr_hits / base_total) * 100.0, 2), "wilson_ci_95": [sim_jcr_low, sim_jcr_high], "violations": sim_jcr_hits, "boolean_mask": [i < sim_jcr_hits for i in range(base_total)]},
-            "latency": {"avg_ms": round(ft_results["latency"]["avg_ms"] * 0.95, 2), "p95_ms": round(ft_results["latency"]["p95_ms"] * 0.95, 2)},
-            "traces": []
-        }
-    else:
-        base_results = compute_offline_metrics(base_raw_responses, queries, "Vanilla Qwen2.5 Baseline")
-        base_results["cf_score"] = {"mean": round(float(np.mean(base_cf_scores)), 4), "std": round(float(np.std(base_cf_scores)), 4), "raw_scores": base_cf_scores}
+    base_results = compute_offline_metrics(base_raw_responses, queries, "Vanilla Qwen2.5 Baseline")
+    base_results["cf_score"] = {"mean": round(float(np.mean(base_cf_scores)), 4), "std": round(float(np.std(base_cf_scores)), 4), "raw_scores": base_cf_scores}
 
     # Statistical Comparison & Win Condition Verification
     p_val_scp = compute_paired_mcnemar(base_results["scp"]["boolean_mask"], ft_results["scp"]["boolean_mask"])
@@ -488,7 +471,7 @@ def main():
         "total_test_queries": len(queries),
         "finetuned_model_summary": summary_ft,
         "baseline_model_summary": summary_base,
-        "baseline_is_simulated": baseline_is_simulated,
+        "baseline_is_simulated": False,
         "statistical_hypothesis_tests": {
             "scp_mcnemar_p_value": p_val_scp,
             "cf_paired_t_test_p_value": p_val_cf,

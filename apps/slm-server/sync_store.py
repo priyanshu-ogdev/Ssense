@@ -12,6 +12,7 @@ Only audit *results* and usage counters are stored — never page content.
 """
 
 import asyncio
+import contextlib
 import json
 import os
 import sqlite3
@@ -40,6 +41,7 @@ class SyncStore:
         c.execute("PRAGMA journal_mode=WAL;")
         c.execute("PRAGMA synchronous=NORMAL;")
         c.execute("PRAGMA busy_timeout=5000;")
+        c.execute("PRAGMA foreign_keys=ON;")
         c.row_factory = sqlite3.Row
         return c
 
@@ -49,7 +51,7 @@ class SyncStore:
                 return
 
             def _init():
-                with self._conn() as c:
+                with contextlib.closing(self._conn()) as c:
                     c.execute(
                         """CREATE TABLE IF NOT EXISTS sync_sites (
                             user_id TEXT NOT NULL,
@@ -92,13 +94,14 @@ class SyncStore:
 
             def _do():
                 accepted = rejected = 0
-                with self._conn() as c:
+                max_updated_at = int(time.time() * 1000) + 300_000
+                with contextlib.closing(self._conn()) as c:
                     c.execute("BEGIN IMMEDIATE;")
                     try:
                         seq = self._next_seq(c, user_id)
                         for s in sites:
                             domain = str(s.get("domain", "")).strip().lower()[:253]
-                            updated_at = int(s.get("updated_at", 0))
+                            updated_at = min(int(s.get("updated_at", 0)), max_updated_at)
                             data = s.get("data")
                             if not domain or updated_at <= 0 or not isinstance(data, dict):
                                 rejected += 1
@@ -126,7 +129,7 @@ class SyncStore:
                             seq += 1
 
                         if prefs and isinstance(prefs.get("data"), dict):
-                            p_at = int(prefs.get("updated_at", 0))
+                            p_at = min(int(prefs.get("updated_at", 0)), max_updated_at)
                             p_blob = json.dumps(prefs["data"], separators=(",", ":"))
                             if p_at > 0 and len(p_blob.encode("utf-8")) <= MAX_PREFS_BYTES:
                                 row = c.execute(
@@ -155,7 +158,8 @@ class SyncStore:
                             )
                         c.execute("COMMIT;")
                     except Exception:
-                        c.execute("ROLLBACK;")
+                        if c.in_transaction:
+                            c.execute("ROLLBACK;")
                         raise
                 return {"accepted": accepted, "rejected": rejected}
 
@@ -165,7 +169,7 @@ class SyncStore:
         await self.initialize()
 
         def _do():
-            with self._conn() as c:
+            with contextlib.closing(self._conn()) as c:
                 rows = c.execute(
                     """SELECT domain, updated_at, server_seq, payload FROM sync_sites
                        WHERE user_id=? AND server_seq>? ORDER BY server_seq ASC LIMIT ?""",
@@ -179,14 +183,19 @@ class SyncStore:
                 ]
                 new_cursor = rows[-1]["server_seq"] if rows else cursor
                 prefs = None
-                if not has_more:
+                if has_more:
+                    pr = c.execute(
+                        "SELECT updated_at, server_seq, payload FROM sync_prefs WHERE user_id=? AND server_seq>? AND server_seq<=?",
+                        (user_id, cursor, new_cursor),
+                    ).fetchone()
+                else:
                     pr = c.execute(
                         "SELECT updated_at, server_seq, payload FROM sync_prefs WHERE user_id=? AND server_seq>?",
                         (user_id, cursor),
                     ).fetchone()
-                    if pr:
-                        prefs = {"updated_at": pr["updated_at"], "data": json.loads(pr["payload"])}
-                        new_cursor = max(new_cursor, pr["server_seq"])
+                if pr:
+                    prefs = {"updated_at": pr["updated_at"], "data": json.loads(pr["payload"])}
+                    new_cursor = max(new_cursor, pr["server_seq"])
                 return {"sites": sites, "prefs": prefs, "cursor": new_cursor, "has_more": has_more}
 
         return await asyncio.get_running_loop().run_in_executor(None, _do)
@@ -196,10 +205,17 @@ class SyncStore:
         async with self._lock:
 
             def _do():
-                with self._conn() as c:
-                    n = c.execute("DELETE FROM sync_sites WHERE user_id=?", (user_id,)).rowcount
-                    c.execute("DELETE FROM sync_prefs WHERE user_id=?", (user_id,))
-                    return n
+                with contextlib.closing(self._conn()) as c:
+                    c.execute("BEGIN IMMEDIATE;")
+                    try:
+                        n = c.execute("DELETE FROM sync_sites WHERE user_id=?", (user_id,)).rowcount
+                        c.execute("DELETE FROM sync_prefs WHERE user_id=?", (user_id,))
+                        c.execute("COMMIT;")
+                        return n
+                    except Exception:
+                        if c.in_transaction:
+                            c.execute("ROLLBACK;")
+                        raise
 
             return await asyncio.get_running_loop().run_in_executor(None, _do)
 
@@ -207,7 +223,7 @@ class SyncStore:
         await self.initialize()
 
         def _do():
-            with self._conn() as c:
+            with contextlib.closing(self._conn()) as c:
                 return c.execute("SELECT COUNT(*) FROM sync_sites WHERE user_id=?", (user_id,)).fetchone()[0]
 
         return await asyncio.get_running_loop().run_in_executor(None, _do)

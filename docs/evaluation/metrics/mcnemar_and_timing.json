@@ -1,0 +1,124 @@
+{
+  "gold_file": "D:\\1)MY PROJECTS\\ssense\\eval\\ai_draft_labels\\draft_labels_score_format.json",
+  "server_sha256": {
+    "main.py": "ae5eb74ec305237e7457c974b7a1601be5cbdfbf1817ddfb031ec9866f1b3f9b",
+    "security.py": "37e3d00fa964f16447449ee288aa039201fa917e2f1408b661bf4076b43ca5b5",
+    "audit_corrector.py": "6315b3ba301f8452b4a3c1ca8e19df557e8c7e8dde77741d5856b8428fd49d35",
+    "engine.py": "614c05c0b7bfe4d4dea596b7c0a4f9d30ac2b24a957927d397089d6ad563b766"
+  },
+  "note": "Re-scores saved JSONL outputs using the current working-tree apps/slm-server/ rules/repair code.",
+  "n_all": 30,
+  "n_excluding_scrape_artifacts": 28,
+  "timing_per_section_all": {
+    "adapter_production": {
+      "sections": 30,
+      "sec_min": 198.37,
+      "sec_median": 229.27,
+      "sec_mean": 260.04,
+      "sec_p95": 393.03,
+      "sec_max": 412.0,
+      "sec_total": 7801.21,
+      "in_tok_mean": 1103.0,
+      "out_tok_mean": 105.0,
+      "over_45s": 30,
+      "prompt_truncated": 0
+    },
+    "base_production": {
+      "sections": 30,
+      "sec_min": 67.44,
+      "sec_median": 193.15,
+      "sec_mean": 185.4,
+      "sec_p95": 267.56,
+      "sec_max": 318.49,
+      "sec_total": 5562.07,
+      "in_tok_mean": 1103.0,
+      "out_tok_mean": 246.6,
+      "over_45s": 30,
+      "prompt_truncated": 0
+    }
+  },
+  "mcnemar_n28": {
+    "adapter_production/model vs base_production/model": {
+      "b": 27,
+      "c": 41,
+      "n_discordant": 68,
+      "chi2_cc": 2.4853,
+      "p_two_sided": 0.11425430684992328,
+      "method": "exact_binomial_two_sided"
+    },
+    "adapter_production/model+rules vs base_production/model+rules": {
+      "b": 27,
+      "c": 41,
+      "n_discordant": 68,
+      "chi2_cc": 2.4853,
+      "p_two_sided": 0.11425430684992328,
+      "method": "exact_binomial_two_sided"
+    },
+    "adapter_production/model+rules vs rules_only": {
+      "b": 6,
+      "c": 0,
+      "n_discordant": 6,
+      "chi2_cc": 4.1667,
+      "p_two_sided": 0.03125,
+      "method": "exact_binomial_two_sided"
+    },
+    "adapter_production/model+rules vs adapter_production/model": {
+      "b": 2,
+      "c": 0,
+      "n_discordant": 2,
+      "chi2_cc": 0.5,
+      "p_two_sided": 0.5,
+      "method": "exact_binomial_two_sided"
+    },
+    "base_production/model+rules vs base_production/model": {
+      "b": 2,
+      "c": 0,
+      "n_discordant": 2,
+      "chi2_cc": 0.5,
+      "p_two_sided": 0.5,
+      "method": "exact_binomial_two_sided"
+    }
+  },
+  "mcnemar_n30": {
+    "adapter_production/model vs base_production/model": {
+      "b": 30,
+      "c": 41,
+      "n_discordant": 71,
+      "chi2_cc": 1.4085,
+      "p_two_sided": 0.23509756240834184,
+      "method": "exact_binomial_two_sided"
+    },
+    "adapter_production/model+rules vs base_production/model+rules": {
+      "b": 30,
+      "c": 41,
+      "n_discordant": 71,
+      "chi2_cc": 1.4085,
+      "p_two_sided": 0.23509756240834184,
+      "method": "exact_binomial_two_sided"
+    },
+    "adapter_production/model+rules vs rules_only": {
+      "b": 6,
+      "c": 0,
+      "n_discordant": 6,
+      "chi2_cc": 4.1667,
+      "p_two_sided": 0.03125,
+      "method": "exact_binomial_two_sided"
+    },
+    "adapter_production/model+rules vs adapter_production/model": {
+      "b": 2,
+      "c": 0,
+      "n_discordant": 2,
+      "chi2_cc": 0.5,
+      "p_two_sided": 0.5,
+      "method": "exact_binomial_two_sided"
+    },
+    "base_production/model+rules vs base_production/model": {
+      "b": 2,
+      "c": 0,
+      "n_discordant": 2,
+      "chi2_cc": 0.5,
+      "p_two_sided": 0.5,
+      "method": "exact_binomial_two_sided"
+    }
+  }
+}

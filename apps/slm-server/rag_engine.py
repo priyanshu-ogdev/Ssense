@@ -48,28 +48,35 @@ MODELS_DIR = Path(os.getenv("MODELS_DIR", str(ROOT_DIR / "ml" / "models")))
 # ═══════════════════════════════════════════════════════════════
 def fast_top_k(scores: np.ndarray, k: int) -> np.ndarray:
     """O(N) extraction. Bypasses full array sorting for <1ms execution."""
-    if len(scores) <= k:
-        return np.argsort(scores)[::-1]
-    idx = np.argpartition(scores, -k)[-k:]
-    return idx[np.argsort(scores[idx])[::-1]]
+    n = len(scores)
+    if k <= 0 or n == 0:
+        return np.array([], dtype=int)
+    clean = np.nan_to_num(scores, nan=-np.inf, posinf=np.inf, neginf=-np.inf)
+    if n <= k:
+        return np.argsort(clean)[::-1]
+    idx = np.argpartition(clean, -k)[-k:]
+    return idx[np.argsort(clean[idx])[::-1]]
 
 class LRUEmbeddingCache:
-    """Bounded LRU Cache to instantly serve repeated semantic queries."""
+    """Thread-safe bounded LRU Cache to instantly serve repeated semantic queries."""
     def __init__(self, maxsize: int = 2048):
         self.cache: OrderedDict[str, np.ndarray] = OrderedDict()
         self.maxsize = maxsize
+        self._lock = threading.Lock()
 
     def get(self, key: str) -> Optional[np.ndarray]:
-        if key in self.cache:
-            self.cache.move_to_end(key)
-            return self.cache[key]
-        return None
+        with self._lock:
+            if key in self.cache:
+                self.cache.move_to_end(key)
+                return self.cache[key].copy()
+            return None
 
     def put(self, key: str, vector: np.ndarray):
-        self.cache[key] = vector
-        self.cache.move_to_end(key)
-        if len(self.cache) > self.maxsize:
-            self.cache.popitem(last=False)
+        with self._lock:
+            self.cache[key] = vector.copy()
+            self.cache.move_to_end(key)
+            if len(self.cache) > self.maxsize:
+                self.cache.popitem(last=False)
 
 
 # ═══════════════════════════════════════════════════════════════
@@ -153,7 +160,7 @@ class AsyncHybridRAG:
             print(f"⚠️ [RAGEngine] Could not probe GPU memory for device auto-selection ({e}); defaulting to CPU (safe).")
             return "cpu"
 
-    def __init__(self, use_reranker: bool = True):
+    def __init__(self, use_reranker: bool = False):
         self.index_json_path = MODELS_DIR / "rag-index" / "dpdp_index.json"
         if not self.index_json_path.exists():
             alt_json = MODELS_DIR / "dpdp_index.json"
@@ -234,7 +241,24 @@ class AsyncHybridRAG:
         # 3. Map Dense Safetensors (Zero-Copy)
         tensors = load_file(str(self.safetensors_path), backend="mmap")
         raw_dense = tensors["dense_embeddings"]
-        self.dense_embeddings = raw_dense / np.linalg.norm(raw_dense, axis=1, keepdims=True)
+        if (
+            len(self.chunks) == 0
+            or len(self.chunks) != len(self.metadatas)
+            or raw_dense.ndim != 2
+            or raw_dense.shape[0] != len(self.chunks)
+        ):
+            print(
+                f"⚠️ [RAGEngine] Index integrity mismatch "
+                f"(chunks={len(self.chunks)}, metadatas={len(self.metadatas)}, embeddings_shape={raw_dense.shape}). "
+                f"RAG disabled until re-indexed."
+            )
+            return
+        # Clean non-finite entries BEFORE norm calculation so a single NaN
+        # element doesn't collapse an otherwise valid row vector to zero.
+        raw_dense = np.nan_to_num(raw_dense, nan=0.0, posinf=0.0, neginf=0.0)
+        norms = np.linalg.norm(raw_dense, axis=1, keepdims=True)
+        norms = np.where(norms == 0, 1.0, norms)
+        self.dense_embeddings = np.nan_to_num(raw_dense / norms, nan=0.0, posinf=0.0, neginf=0.0)
 
         # 4. Mount Neural Models to GPU with BF16/FP16 Tensor Core Acceleration
         model_kwargs = {"torch_dtype": self.compute_dtype}
@@ -272,7 +296,10 @@ class AsyncHybridRAG:
         r"\b(state|rajasthan|maharashtra|karnataka|delhi|telangana|andhra|gujarat|"
         r"bihar|punjab|haryana|tamil\s*nadu|west\s*bengal|uttar\s*pradesh|"
         r"provincial|regional|local\s+law|local\s+regulation|state-level|"
-        r"jurisdiction|territory|union\s+territory)\b",
+        r"jurisdiction|territory|union\s+territory|"
+        r"central\s+government|government|subsid(?:y|ies)|benefits?|licen[cs]es?|permits?|"
+        r"instrumentalit(?:y|ies)|research|archiving|intermediar(?:y|ies)|"
+        r"calling\s+for\s+information|rule\s+5|rule\s+16|rule\s+23|second\s+schedule)\b",
         re.I,
     )
 
@@ -293,17 +320,15 @@ class AsyncHybridRAG:
         is_state_query: bool = False,
     ) -> List[Dict[str, Any]]:
         """Hybrid BM25 + dense retrieval with RRF fusion and cross-encoder reranking."""
-        if not self.is_ready:
+        if not self.is_ready or top_k <= 0 or not self.chunks or not isinstance(query, str) or not re.search(r'\w', query):
             return []
 
         # A. Lexical (BM25)
         q_tokens = self._tokenize(query)
         if self.bm25 and q_tokens:
-            bm25_scores  = self.bm25.get_scores(q_tokens)
-            top_bm25_idx = fast_top_k(bm25_scores, k=retrieval_depth)
+            bm25_scores = np.array(self.bm25.get_scores(q_tokens), dtype=float)
         else:
-            bm25_scores  = np.zeros(len(self.chunks))
-            top_bm25_idx = np.array([], dtype=int)
+            bm25_scores = np.zeros(len(self.chunks), dtype=float)
 
         # B. Dense (BGE cosine) — GPU lock guards the shared embed_model instance
         cache_key = hashlib.sha256(query.encode("utf-8")).hexdigest()
@@ -314,50 +339,65 @@ class AsyncHybridRAG:
                 q_emb = self.embed_model.encode(
                     [dense_q], normalize_embeddings=True, show_progress_bar=False
                 )[0]
+            q_emb = np.nan_to_num(np.asarray(q_emb, dtype=np.float32), nan=0.0, posinf=0.0, neginf=0.0)
+            q_norm = float(np.linalg.norm(q_emb))
+            if q_norm == 0.0 or not np.isfinite(q_norm):
+                return []
+            q_emb = q_emb / q_norm
             self.cache.put(cache_key, q_emb)
+        else:
+            q_emb = np.nan_to_num(np.asarray(q_emb, dtype=np.float32), nan=0.0, posinf=0.0, neginf=0.0)
+            q_norm = float(np.linalg.norm(q_emb))
+            if q_norm == 0.0 or not np.isfinite(q_norm):
+                return []
+            q_emb = q_emb / q_norm
 
-        dense_scores  = np.dot(self.dense_embeddings, q_emb)
-        top_dense_idx = fast_top_k(dense_scores, k=retrieval_depth)
+        if self.dense_embeddings.ndim != 2 or self.dense_embeddings.shape[1] != q_emb.shape[0]:
+            return []
+        dense_scores = np.nan_to_num(np.dot(self.dense_embeddings, q_emb), nan=-1.0, posinf=0.0, neginf=-1.0)
 
+        # Pre-mask state-only chunks when is_state_query is False so relevance
+        # thresholds and top-k candidate ranks are computed strictly over eligible
+        # documents (prevents state-only chunks from inflating RRF ranks or
+        # falsely satisfying the relevance guard).
+        if not is_state_query:
+            eligible_mask = np.array(
+                [m.get("applies_to") != "state" for m in self.metadatas], dtype=bool
+            )
+            if not np.any(eligible_mask):
+                return []
+            bm25_eligible = np.where(eligible_mask, bm25_scores, -np.inf)
+            dense_eligible = np.where(eligible_mask, dense_scores, -np.inf)
+        else:
+            bm25_eligible = bm25_scores
+            dense_eligible = dense_scores
+
+        max_bm25 = float(np.max(bm25_eligible)) if len(bm25_eligible) > 0 else 0.0
+        max_dense = float(np.max(dense_eligible)) if len(dense_eligible) > 0 else 0.0
         # Relevance guard: require either strong semantic grounding (dense >= 0.60)
         # or moderate semantic grounding (dense >= 0.52) alongside lexical confirmation (bm25 >= 4.5).
         # Out-of-domain, adversarial, or ungrounded queries return empty to trigger RAFT refusal.
-        max_bm25 = float(np.max(bm25_scores)) if len(bm25_scores) > 0 else 0.0
-        max_dense = float(np.max(dense_scores)) if len(dense_scores) > 0 else 0.0
         if max_dense < 0.52 or (max_bm25 < 4.5 and max_dense < 0.60):
             return []
 
-        # C. RRF merge with pre-filter state-isolation.
-        #
-        # CRITICAL FIX (Atigravity review — Defect 1):
-        # The previous implementation accumulated ALL chunks into rrf_scores first,
-        # then applied a post-hoc set filter. This was wrong in two ways:
-        #
-        #   (a) For non-state queries (is_state_query=False): no filtering happened
-        #       at all — state-only chunks leaked into every commercial-site audit,
-        #       violating Pillar 18 (jurisdictional_contamination_rate <= 0.0%).
-        #
-        #   (b) The post-hoc filter checked `applies_to not in ("all fiduciaries",
-        #       "all", "")` — but build_vector_db.py stores "all" for general
-        #       provisions and "state" for state-only provisions. The string
-        #       "all fiduciaries" never appears in any metadata record, so the
-        #       filter silently matched nothing.
-        #
-        # Fix: mirror build_vector_db.py exactly — exclude chunks whose
-        # applies_to == "state" at accumulation time when is_state_query is False.
-        # State queries receive all chunks (both general and state-specific).
-        rrf_scores: Dict[int, float] = {}
-        for rank, idx in enumerate(top_bm25_idx):
-            if bm25_scores[idx] <= 0.0:
-                continue  # Never award RRF credit to non-matching documents
-            if not is_state_query and self.metadatas[idx].get("applies_to") == "state":
-                continue  # banned from private/commercial query candidate pool
-            rrf_scores[idx] = rrf_scores.get(idx, 0.0) + 1.0 / (rrf_k + rank + 1)
+        top_bm25_idx = fast_top_k(bm25_eligible, k=retrieval_depth) if (self.bm25 and q_tokens) else np.array([], dtype=int)
+        top_dense_idx = fast_top_k(dense_eligible, k=retrieval_depth)
 
-        for rank, idx in enumerate(top_dense_idx):
-            if not is_state_query and self.metadatas[idx].get("applies_to") == "state":
+        # C. RRF merge over eligible (already state-isolated) candidate pools.
+        rrf_scores: Dict[int, float] = {}
+        eff_rank = 0
+        for idx in top_bm25_idx:
+            if bm25_eligible[idx] <= 0.0:
+                continue  # Never award RRF credit to non-matching documents
+            rrf_scores[int(idx)] = rrf_scores.get(int(idx), 0.0) + 1.0 / (rrf_k + eff_rank + 1)
+            eff_rank += 1
+
+        eff_rank = 0
+        for idx in top_dense_idx:
+            if not np.isfinite(dense_eligible[idx]):
                 continue
-            rrf_scores[idx] = rrf_scores.get(idx, 0.0) + 1.0 / (rrf_k + rank + 1)
+            rrf_scores[int(idx)] = rrf_scores.get(int(idx), 0.0) + 1.0 / (rrf_k + eff_rank + 1)
+            eff_rank += 1
 
         if not rrf_scores:
             return []
@@ -371,14 +411,32 @@ class AsyncHybridRAG:
                 cross_scores = self.reranker_model.predict(
                     pairs, batch_size=len(pairs), show_progress_bar=False
                 )
-            ranked = sorted(zip(top_rrf, cross_scores), key=lambda x: x[1], reverse=True)[:top_k]
+            cross_scores = np.nan_to_num(np.asarray(cross_scores, dtype=float), nan=-1e9, posinf=1e9, neginf=-1e9)
+            score_type = "reranker_logit"
+            ranked_all = sorted(zip(top_rrf, cross_scores), key=lambda x: x[1], reverse=True)
         else:
-            ranked = [(idx, rrf_scores[idx]) for idx in top_rrf[:top_k]]
+            score_type = "rrf"
+            ranked_all = [(idx, rrf_scores[idx]) for idx in top_rrf]
 
-        return [
-            {"chunk": self.chunks[idx], "metadata": self.metadatas[idx], "score": float(sc)}
-            for idx, sc in ranked
-        ]
+        # Deduplicate identical chunks before final top_k truncation
+        seen_chunks = set()
+        results: List[Dict[str, Any]] = []
+        for idx, sc in ranked_all:
+            chunk_text = self.chunks[idx]
+            norm_c = " ".join(chunk_text.split())
+            if norm_c in seen_chunks:
+                continue
+            seen_chunks.add(norm_c)
+            results.append({
+                "chunk": chunk_text,
+                "metadata": self.metadatas[idx],
+                "score": float(sc),
+                "score_type": score_type,
+            })
+            if len(results) >= top_k:
+                break
+
+        return results
 
     async def retrieve_context(
         self,
@@ -400,7 +458,7 @@ class AsyncHybridRAG:
         was trained into the model, instead of a pseudo-XML stub that confuses
         attention heads and risks schema-bleed (Pillar 8).
         """
-        if not self.is_ready or not query or not re.search(r'\w', query):
+        if not self.is_ready or not isinstance(query, str) or not query or not re.search(r'\w', query):
             return "", []
 
         is_state = self._detect_state_query(query)

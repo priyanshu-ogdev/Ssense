@@ -93,6 +93,37 @@ def format_chatml_multi_turn(
 # ═══════════════════════════════════════════════════════════════════════════
 # UNIVERSAL BACKEND ENGINE
 # ═══════════════════════════════════════════════════════════════════════════
+def _is_local_path_like(path_str: str) -> bool:
+    """Returns True if path_str looks like a local filesystem path rather than a HF repo ID."""
+    if not path_str:
+        return False
+    s = str(path_str).strip()
+    if s.startswith(("/", "./", "../", "~")):
+        return True
+    if "\\" in s:
+        return True
+    # Windows drive letter (e.g. C:/... or C:\...)
+    if len(s) >= 2 and s[1] == ":" and s[0].isalpha():
+        return True
+    # More than one slash cannot be a valid 'namespace/repo' HuggingFace ID
+    if s.count("/") > 1:
+        return True
+    return False
+
+
+def _validate_local_model_path(path_str: Optional[str], label: str = "model") -> None:
+    """Raises FileNotFoundError instead of letting HuggingFace Hub raise HFValidationError
+    on missing local absolute paths like '/app/models/audit-model-final'.
+    """
+    if not path_str:
+        raise FileNotFoundError(f"Missing {label} path.")
+    if _is_local_path_like(path_str) and not os.path.exists(path_str):
+        raise FileNotFoundError(
+            f"Local {label} path does not exist: {path_str!r}. "
+            f"(Refusing to pass local path to HuggingFace Hub, which would raise HFValidationError.)"
+        )
+
+
 class BackendEngine:
     def __init__(
         self,
@@ -144,12 +175,13 @@ class BackendEngine:
             raise ValueError(f"Unknown backend type: {self.backend_type}. Supported: docker, http, unsloth, vllm, llamacpp, mock.")
 
     def _init_docker(self):
+        from urllib.parse import urlsplit
         print(f"[BackendEngine] Initializing Docker/HTTP Container Backend at: {self.vllm_url}...")
-        self.api_key = os.getenv("SSENSE_API_KEY", "REDACTED_SECRET")
-        self.hmac_secret = os.getenv("SSENSE_HMAC_SECRET", "REDACTED_SECRET")
-        self.base_url = "http://localhost:8000"
-        if "localhost" in self.vllm_url or "127.0.0.1" in self.vllm_url:
-            self.base_url = "http://localhost:8000"
+        self.api_key = os.getenv("SSENSE_API_KEY", "")
+        self.hmac_secret = os.getenv("SSENSE_HMAC_SECRET", "")
+        parts = urlsplit(self.vllm_url)
+        if parts.scheme and parts.netloc:
+            self.base_url = f"{parts.scheme}://{parts.netloc}"
         elif "/v1" in self.vllm_url:
             self.base_url = self.vllm_url.split("/v1")[0]
         else:
@@ -221,6 +253,7 @@ class BackendEngine:
 
     def _init_unsloth(self):
         print(f"[BackendEngine] Initializing Unsloth Backend with model: {self.model_path} | adapter: {self.adapter_path}...")
+        _validate_local_model_path(self.adapter_path or self.model_path, "unsloth model/adapter")
         import torch
         from unsloth import FastLanguageModel
         from unsloth.chat_templates import get_chat_template
@@ -269,6 +302,7 @@ class BackendEngine:
 
     def _init_llamacpp(self):
         print(f"[BackendEngine] Initializing llama_cpp GGUF Backend with model: {self.model_path}...")
+        _validate_local_model_path(self.model_path, "GGUF model")
         try:
             from llama_cpp import Llama
         except ImportError:
@@ -288,6 +322,9 @@ class BackendEngine:
 
     def _init_vllm(self):
         print(f"[BackendEngine] Initializing vLLM Production Backend natively for: {self.model_path}...")
+        _validate_local_model_path(self.model_path, "vLLM model")
+        if self.adapter_path:
+            _validate_local_model_path(self.adapter_path, "vLLM adapter")
         try:
             from vllm import LLM
             from vllm.lora.request import LoRARequest
@@ -390,7 +427,12 @@ class BackendEngine:
                             report = res_json.get("data", res_json)
                             raw_out = json.dumps(report, indent=2)
                     except Exception as e:
-                        raw_out = json.dumps({"violations": [], "dpdp_trust_score": 50, "error": str(e)})
+                        raw_out = json.dumps({
+                            "violations": [],
+                            "dpdp_trust_score": None,
+                            "audit_status": "error",
+                            "error": str(e),
+                        })
                     
                     t1 = time.perf_counter()
                     lat_ms = (t1 - t0) * 1000.0
@@ -485,6 +527,7 @@ class BackendEngine:
                 kwargs["lora_request"] = self.lora_request
 
             # 🚨 SOTA FIX: Passing `prompts` directly (No inner brackets)
+            start_time = time.perf_counter()
             outputs = self.llm.generate(prompts, sampling_params, **kwargs)
             end_time = time.perf_counter()
 
@@ -525,7 +568,7 @@ class BackendEngine:
             for p in prompts:
                 t0 = time.perf_counter()
                 inputs = self.tokenizer([p], return_tensors="pt").to("cuda")
-                with torch.no_grad():
+                with torch.inference_mode():
                     outputs = self.model.generate(
                         **inputs,
                         max_new_tokens=max_tokens,

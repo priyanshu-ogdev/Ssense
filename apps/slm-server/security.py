@@ -18,6 +18,8 @@ if hasattr(sys.stdout, "reconfigure"):
 import time
 import hmac
 import hashlib
+import ipaddress
+import logging
 import math
 from collections import Counter
 import secrets as _secrets_mod
@@ -44,6 +46,13 @@ try:
             content={"detail": "Rate limit exceeded. Traffic shaped to protect VRAM integrity."}
         )
 except ImportError:
+    _mock_limiter_msg = (
+        "CRITICAL: 'slowapi' is not installed — using MockLimiter NO-OP fallback! "
+        "Endpoint rate limiting is DISABLED."
+    )
+    logging.getLogger("ssense.security").warning(_mock_limiter_msg)
+    sys.stderr.write(f"⚠️  [Security] {_mock_limiter_msg}\n")
+
     class MockLimiter:
         def limit(self, *args, **kwargs):
             def decorator(fn):
@@ -130,13 +139,36 @@ def get_client_ip(request: Request) -> str:
     return direct_peer or "127.0.0.1"
 
 
-# Docker Compose puts Nginx and slm-server on the same bridge network; the
-# proxy's container IP isn't fixed, so trust anything on the private ranges
-# Docker uses for its default/bridge networks, plus loopback for local/dev
-# runs and test clients. This is intentionally broad within "private network
-# only" — it is NOT trusting arbitrary internet peers.
-_TRUSTED_PROXY_IPS_PREFIXES = ("172.", "10.", "192.168.")
-_TRUSTED_PROXY_LITERALS = {"127.0.0.1", "::1", "localhost", "testclient"}
+# Only trust X-Forwarded-For from explicitly configured reverse proxies.
+# Default is loopback-only; operators behind Docker/Nginx/K8s must set
+# SSENSE_TRUSTED_PROXIES (comma-separated IPs or CIDRs, e.g. "127.0.0.1,::1,172.18.0.0/16").
+def _parse_trusted_proxies(raw: str):
+    literals = set()
+    networks = []
+    for entry in raw.split(","):
+        token = entry.strip()
+        if not token:
+            continue
+        if "/" in token:
+            try:
+                networks.append(ipaddress.ip_network(token, strict=False))
+            except ValueError:
+                logging.getLogger("ssense.security").warning(
+                    "Ignoring invalid CIDR in SSENSE_TRUSTED_PROXIES: %r", token
+                )
+        else:
+            literals.add(token)
+            try:
+                # Canonicalize IP literals for reliable matching
+                literals.add(str(ipaddress.ip_address(token)))
+            except ValueError:
+                pass
+    return literals, tuple(networks)
+
+
+_TRUSTED_PROXY_LITERALS, _TRUSTED_PROXY_NETWORKS = _parse_trusted_proxies(
+    os.getenv("SSENSE_TRUSTED_PROXIES", "127.0.0.1,::1")
+)
 
 
 class _TrustedProxyCheck:
@@ -145,7 +177,13 @@ class _TrustedProxyCheck:
             return False
         if ip in _TRUSTED_PROXY_LITERALS:
             return True
-        return ip.startswith(_TRUSTED_PROXY_IPS_PREFIXES)
+        if _TRUSTED_PROXY_NETWORKS:
+            try:
+                addr = ipaddress.ip_address(ip)
+            except ValueError:
+                return False
+            return any(addr in net for net in _TRUSTED_PROXY_NETWORKS)
+        return False
 
 
 from user_store import user_store
@@ -201,16 +239,14 @@ async def _verify_hmac_body(request: Request) -> bool:
             headers={"X-Server-Time": str(now_ms)},
         )
 
-    # Nonce replay via orchestrator's dedicated nonce cache
-    if not await memory_orchestrator.check_nonce(nonce):
-        raise HTTPException(status_code=401, detail="Cryptographic nonce replay detected.")
-
     payload = f"{request.method.upper()}:{request.url.path}:{timestamp}:{nonce}"
 
     # Resolve secret: check user_store first, fallback to SSENSE_HMAC_SECRET
+    # only when this key has no dedicated per-user secret. Never fall back
+    # to the shared secret if a per-user secret exists and fails verification.
     api_key = request.headers.get("X-Ssense-API-Key", "")
     user_secret = user_store.get_hmac_secret_for_key(api_key) if api_key else None
-    secret_to_use = user_secret or SSENSE_HMAC_SECRET
+    secret_to_use = user_secret if user_secret else SSENSE_HMAC_SECRET
 
     expected = hmac.new(
         secret_to_use.encode("utf-8"),
@@ -219,16 +255,12 @@ async def _verify_hmac_body(request: Request) -> bool:
     ).hexdigest()
 
     if not hmac.compare_digest(expected, signature):
-        # Fallback check against shared server secret if user secret was tested
-        if secret_to_use != SSENSE_HMAC_SECRET:
-            shared_expected = hmac.new(
-                SSENSE_HMAC_SECRET.encode("utf-8"),
-                payload.encode("utf-8"),
-                hashlib.sha256,
-            ).hexdigest()
-            if hmac.compare_digest(shared_expected, signature):
-                return True
         raise HTTPException(status_code=401, detail="Invalid HMAC signature.")
+
+    # Nonce replay check runs strictly AFTER HMAC verification so
+    # unauthenticated callers cannot flood and evict legitimate nonces.
+    if not await memory_orchestrator.check_nonce(nonce):
+        raise HTTPException(status_code=401, detail="Cryptographic nonce replay detected.")
     return True
 
 
@@ -318,6 +350,7 @@ JAILBREAK_PATTERNS = [
 # SOTA FIX: Block Qwen2.5 ChatML delimiters to prevent Role-Hijacking
 DELIMITER_HIJACK = [r"<\|im_start\|>", r"<\|im_end\|>", r"<\|endoftext\|>"]
 
+DELIMITER_HIJACK_REGEX = re.compile("|".join(DELIMITER_HIJACK), re.IGNORECASE)
 COMBINED_THREAT_REGEX = re.compile("|".join(DISTILLATION_KEYWORDS + JAILBREAK_PATTERNS + DELIMITER_HIJACK), re.IGNORECASE)
 
 def _calculate_shannon_entropy(text: str) -> float:
@@ -342,8 +375,12 @@ def sanitize_input_prompt(text: str, is_audit_policy: bool = True) -> str:
         if last_space > max_len // 2:
             text = text[:last_space]
 
-    # 1. Regex Semantic Heuristics
-    if COMBINED_THREAT_REGEX.search(text):
+    # 1. Policy text: strip/neutralize ChatML delimiters instead of hard-422ing
+    #    legitimate AI vendor privacy policies that mention terms like "system prompt".
+    #    Chat prompts: enforce full threat regex rejection.
+    if is_audit_policy:
+        text = DELIMITER_HIJACK_REGEX.sub(" ", text)
+    elif COMBINED_THREAT_REGEX.search(text):
         raise HTTPException(
             status_code=422,
             detail="Adversarial extraction or delimiter hijacking sequence detected. Connection dropped."
@@ -352,8 +389,19 @@ def sanitize_input_prompt(text: str, is_audit_policy: bool = True) -> str:
     # 2. Entropy Analysis (Only run on Chat prompts, as legal PDFs can legitimately have UUIDs/Hashes)
     if not is_audit_policy:
         entropy = _calculate_shannon_entropy(text)
-        # Standard English is ~4.0 to 4.8. Base64/Hex obfuscated payloads are > 5.0
-        if entropy > 5.0 and len(text) > 40:
+        # Normal detailed legal English with citations/URLs can exceed 5.0 entropy;
+        # obfuscated Base64/Hex blobs combine high entropy with very low whitespace
+        # or a long unbroken non-whitespace token (or extreme entropy > 5.6).
+        longest_token = max((len(tok) for tok in text.split()), default=0)
+        space_ratio = text.count(" ") / max(1, len(text))
+        is_obfuscated = (
+            len(text) > 40
+            and (
+                entropy > 5.6
+                or (entropy > 5.0 and (longest_token >= 32 or space_ratio < 0.08))
+            )
+        )
+        if is_obfuscated:
             raise HTTPException(
                 status_code=422,
                 detail="Obfuscated payload detected (High Shannon Entropy). Possible Base64 injection blocked."
@@ -373,15 +421,24 @@ async def check_model_extraction_attempt(request: Request, text: str) -> None:
 # ═══════════════════════════════════════════════════════════════
 # 3. SCHEMA ENFORCEMENT & HALLUCINATION MITIGATION
 # ═══════════════════════════════════════════════════════════════
-SCHEMA_PATH = Path(__file__).resolve().parent.parent.parent / "libs" / "contracts" / "schemas" / "dpdp_schema.json"
-if not SCHEMA_PATH.exists():
-    _docker_path = Path("/app/schemas/dpdp_schema.json")
-    if _docker_path.exists():
-        SCHEMA_PATH = _docker_path
-    else:
-        _local_fallback = Path(__file__).resolve().parent / "schemas" / "dpdp_schema.json"
-        if _local_fallback.exists():
-            SCHEMA_PATH = _local_fallback
+_SCHEMA_DIR_REPO = Path(__file__).resolve().parent.parent.parent / "libs" / "contracts" / "schemas"
+_SCHEMA_CANDIDATES = (
+    _SCHEMA_DIR_REPO / "dpdp_slm_output_schema.json",
+    _SCHEMA_DIR_REPO / "dpdp_schema.json",
+    Path("/app/schemas/dpdp_slm_output_schema.json"),
+    Path("/app/schemas/dpdp_schema.json"),
+)
+SCHEMA_PATH = next((p for p in _SCHEMA_CANDIDATES if p.exists()), _SCHEMA_CANDIDATES[0])
+ENVELOPE_SCHEMA_PATH = next(
+    (
+        p for p in (
+            _SCHEMA_DIR_REPO / "dpdp_audit_envelope_schema.json",
+            Path("/app/schemas/dpdp_audit_envelope_schema.json"),
+        )
+        if p.exists()
+    ),
+    _SCHEMA_DIR_REPO / "dpdp_audit_envelope_schema.json",
+)
 
 _SCHEMA_CACHE: Optional[Dict[str, Any]] = None
 
@@ -395,11 +452,169 @@ def get_dpdp_schema() -> Dict[str, Any]:
     return _SCHEMA_CACHE
 
 def repair_json_string(s: str) -> str:
-    """Attempts to auto-close unclosed quotes, brackets, and braces in truncated LLM JSON."""
+    """Attempts to repair common LLM JSON defects (Python literals outside strings,
+    unescaped inner quotes as a last resort, unclosed quotes/brackets/braces)."""
+    def _replace_python_literals_outside_strings(raw: str) -> str:
+        """Replace Python booleans/None (`: False`, `: True`, `: None`, and
+        array/comma elements) strictly outside JSON string literals."""
+        out = []
+        n = len(raw)
+        i = 0
+        in_str = False
+        esc = False
+        while i < n:
+            ch = raw[i]
+            if in_str:
+                out.append(ch)
+                if esc:
+                    esc = False
+                elif ch == '\\':
+                    esc = True
+                elif ch == '"':
+                    in_str = False
+                i += 1
+                continue
+            if ch == '"':
+                in_str = True
+                out.append(ch)
+                i += 1
+                continue
+            # Only repair exact Python literal tokens in value positions
+            # (after ':', '[', or ',') to avoid touching arbitrary identifiers.
+            if ch in (':', '[', ','):
+                out.append(ch)
+                i += 1
+                ws_start = i
+                while i < n and raw[i] in (' ', '\t', '\r', '\n'):
+                    i += 1
+                out.append(raw[ws_start:i])
+                matched = None
+                for py_lit, js_lit in (("True", "true"), ("False", "false"), ("None", "null")):
+                    end = i + len(py_lit)
+                    if raw.startswith(py_lit, i) and (end == n or not (raw[end].isalnum() or raw[end] == '_')):
+                        matched = (py_lit, js_lit)
+                        break
+                if matched:
+                    out.append(matched[1])
+                    i += len(matched[0])
+                continue
+            out.append(ch)
+            i += 1
+        return "".join(out)
+
+    def _escape_unescaped_inner_quotes(raw: str) -> str:
+        """Escape literal unescaped double quotes inside JSON string values
+        (e.g. `"such as "cookies" on certain pages"`), without inventing text."""
+        next_key_re = re.compile(r'"(?:[^"\\]|\\.)*"\s*:')
+        out = []
+        n = len(raw)
+        i = 0
+        in_str = False
+        esc = False
+        while i < n:
+            ch = raw[i]
+            if in_str:
+                if esc:
+                    out.append(ch)
+                    esc = False
+                    i += 1
+                    continue
+                if ch == '\\':
+                    out.append(ch)
+                    esc = True
+                    i += 1
+                    continue
+                if ch == '"':
+                    # Look ahead past whitespace to decide if this closes the string.
+                    j = i + 1
+                    while j < n and raw[j] in (' ', '\t', '\r', '\n'):
+                        j += 1
+                    if j >= n or raw[j] in (':', ',', '}', ']'):
+                        in_str = False
+                        out.append(ch)
+                    elif raw[j] == '"' and next_key_re.match(raw, j):
+                        # Missing comma before next JSON key — close the string here.
+                        in_str = False
+                        out.append(ch)
+                    else:
+                        out.append('\\"')
+                    i += 1
+                    continue
+                out.append(ch)
+                i += 1
+                continue
+            if ch == '"':
+                in_str = True
+            out.append(ch)
+            i += 1
+        return "".join(out)
+
+    def _balance_and_close(raw: str) -> str:
+        in_string = False
+        escape = False
+        stack = []
+        cleaned_chars = []
+
+        for ch in raw:
+            if ch == '\\' and not escape:
+                escape = True
+                cleaned_chars.append(ch)
+                continue
+            if ch == '"' and not escape:
+                in_string = not in_string
+                cleaned_chars.append(ch)
+            elif in_string:
+                cleaned_chars.append(ch)
+            else:
+                if ch in ('{', '['):
+                    stack.append(ch)
+                    cleaned_chars.append(ch)
+                elif ch in ('}', ']'):
+                    if stack and ((ch == '}' and stack[-1] == '{') or (ch == ']' and stack[-1] == '[')):
+                        stack.pop()
+                        cleaned_chars.append(ch)
+                else:
+                    cleaned_chars.append(ch)
+            escape = False
+
+        if in_string and escape and cleaned_chars:
+            # Avoid escaping the closing quote we are about to append.
+            cleaned_chars.pop()
+
+        repaired = "".join(cleaned_chars)
+        if in_string:
+            repaired += '"'
+
+        # Strip trailing whitespace and dangling commas
+        repaired = re.sub(r'[,\s]+$', '', repaired)
+
+        # If truncated right after an object key's colon (`"key":`), supply null
+        if re.search(r'"(?:[^"\\]|\\.)*"\s*:\s*$', repaired):
+            repaired += " null"
+        else:
+            repaired = re.sub(r'[:, \t\r\n]+$', '', repaired)
+
+        # Balance unclosed brackets and braces in LIFO order
+        while stack:
+            opener = stack.pop()
+            if opener == '{':
+                repaired += "}"
+            elif opener == '[':
+                repaired += "]"
+
+        return repaired
+
     s = s.strip()
+    # Strip surrounding markdown code fences first (handles both fenced full JSON
+    # and fenced prefill continuations omitting the leading '{').
+    s = re.sub(r"^```(?:json)?\s*", "", s, flags=re.I)
+    s = re.sub(r"\s*```$", "", s).strip()
     if not s.startswith("{"):
+        # Only skip leading whitespace before the first '{'.
+        # Do NOT slice from a '{' inside a JSON string value when the model
+        # continued directly after an assistant prefill of '{\n'.
         idx = s.find("{")
-        if idx != -1:
+        if idx != -1 and not s[:idx].strip():
             s = s[idx:]
         else:
             s = "{\n" + s
@@ -411,104 +626,150 @@ def repair_json_string(s: str) -> str:
     except Exception:
         pass
 
-    # 2. Track open strings, brackets, and braces
-    in_string = False
-    escape = False
-    stack = []
-    cleaned_chars = []
-    
-    for ch in s:
-        if ch == '\\' and not escape:
-            escape = True
-            cleaned_chars.append(ch)
-            continue
-        if ch == '"' and not escape:
-            in_string = not in_string
-            cleaned_chars.append(ch)
-        elif in_string:
-            cleaned_chars.append(ch)
-        else:
-            if ch in ('{', '['):
-                stack.append(ch)
-                cleaned_chars.append(ch)
-            elif ch in ('}', ']'):
-                if stack and ((ch == '}' and stack[-1] == '{') or (ch == ']' and stack[-1] == '[')):
-                    stack.pop()
-                    cleaned_chars.append(ch)
-            else:
-                cleaned_chars.append(ch)
-        escape = False
+    # 2. String-safe Python literal repair (True/False/None -> true/false/null)
+    normalized = _replace_python_literals_outside_strings(s)
+    if normalized != s:
+        try:
+            json.loads(normalized)
+            return normalized
+        except Exception:
+            pass
 
-    repaired = "".join(cleaned_chars)
-    if in_string:
-        repaired += '"'
-    
-    # Strip any trailing comma or dangling colon
-    repaired = re.sub(r'[,:\s]+$', '', repaired)
+    # 3. Close unclosed quotes/brackets/braces on the literal-normalized string
+    balanced = _balance_and_close(normalized)
+    try:
+        json.loads(balanced)
+        return balanced
+    except Exception:
+        pass
 
-    # Balance unclosed brackets and braces in LIFO order
-    while stack:
-        opener = stack.pop()
-        if opener == '{':
-            repaired += "}"
-        elif opener == '[':
-            repaired += "]"
+    # 4. Last-resort pass: escape unescaped inner double quotes inside string values
+    #    (e.g. `"evidence_quote": "such as "cookies" on certain pages"`).
+    quoted = _escape_unescaped_inner_quotes(normalized)
+    if quoted != normalized:
+        try:
+            json.loads(quoted)
+            return quoted
+        except Exception:
+            pass
+        quoted_balanced = _balance_and_close(quoted)
+        try:
+            json.loads(quoted_balanced)
+            return quoted_balanced
+        except Exception:
+            pass
 
-    return repaired
+    return balanced
 
 
 def validate_and_repair_report(raw_json_str: str) -> Dict[str, Any]:
-    """SOTA JSON validation with Hallucination Logic Gates, Auto-Repair, and Bounding Box Recovery."""
-    start = raw_json_str.find('{')
-    if start == -1:
-        raw_json_str = "{\n" + raw_json_str
+    """SOTA JSON validation with Hallucination Logic Gates, Auto-Repair, and Bounding Box Recovery.
+
+    Raises ValueError when the output cannot be parsed into a valid DPDP audit
+    report object (instead of fabricating a fake score-50 report).
+    """
+    text = raw_json_str.strip()
+    # Strip surrounding markdown code fences first so fenced prefill
+    # continuations like '```json\n"global_legal_reasoning": ...}' work cleanly.
+    fence_match = re.search(r"```(?:json)?\s*(.*?)\s*```", text, flags=re.I | re.S)
+    if fence_match and text.lstrip().startswith("```"):
+        text = fence_match.group(1).strip()
+    else:
+        text = re.sub(r"^```(?:json)?\s*", "", text, flags=re.I)
+        text = re.sub(r"\s*```$", "", text).strip()
+
+    start = text.find('{')
+    if start != -1:
+        if text[:start].strip():
+            # The prompt prefilled '{\n' and the first '{' appeared inside a field value.
+            text = "{\n" + text
+            start = 0
+    else:
+        text = "{\n" + text
         start = 0
 
-    end = raw_json_str.rfind('}')
-    candidate = raw_json_str[start:end+1] if (end != -1 and end > start) else raw_json_str[start:]
+    # String/escape-aware balanced root-object scanner (avoids trailing stray '}' corruption)
+    in_string = False
+    escape = False
+    depth = 0
+    end_idx = -1
+    for idx in range(start, len(text)):
+        ch = text[idx]
+        if in_string:
+            if escape:
+                escape = False
+            elif ch == '\\':
+                escape = True
+            elif ch == '"':
+                in_string = False
+        else:
+            if ch == '"':
+                in_string = True
+            elif ch == '{':
+                depth += 1
+            elif ch == '}':
+                depth -= 1
+                if depth == 0:
+                    end_idx = idx
+                    break
+
+    candidate = text[start:end_idx + 1] if end_idx != -1 else text[start:]
 
     try:
         report = json.loads(candidate)
     except Exception:
+        # Try repair on the full text first if candidate cut off prematurely due to
+        # an unescaped inner quote (e.g. `"evidence_quote": "such as "cookies" ..."`).
         repaired = repair_json_string(candidate)
         try:
             report = json.loads(repaired)
         except Exception:
-            report = {
-                "global_legal_reasoning": "Audit legal reasoning completed. Structured data extracted.",
-                "violations": [],
-                "dpdp_trust_score": 50,
-                "subtlety_score": 0,
-            }
-    
+            repaired_full = repair_json_string(text[start:])
+            try:
+                report = json.loads(repaired_full)
+            except Exception as exc:
+                raise ValueError(f"Failed to parse valid JSON audit report: {exc}") from exc
+
+    if not isinstance(report, dict):
+        raise ValueError("Audit report root must be a JSON object.")
+
+    has_flat_root_violation = (
+        "violations" not in report
+        and "violation_details" not in report
+        and "violation_type" in report
+        and "evidence_quote" in report
+    )
+    if not any(k in report for k in ("global_legal_reasoning", "violations", "violation_details", "dpdp_trust_score")) and not has_flat_root_violation:
+        raise ValueError("Audit report JSON object is missing all required DPDP audit fields.")
+
+    repaired_from_keys: List[str] = []
+    ALLOWED_ROOT_KEYS = {"global_legal_reasoning", "violations", "dpdp_trust_score", "subtlety_score"}
+    ALLOWED_VIOLATION_KEYS = {
+        "step_1_active_claim_analysis", "step_2_statute_match", "omission_check",
+        "step_3_semantic_justification", "statute_reference", "violation_type",
+        "evidence_quote", "network_action", "offending_entities"
+    }
+
+    # Explicit, logged, non-silent key normalization ONLY as a repair fallback
+    # (strict pre-repair schema validators still observe raw schema drift).
+    if "violations" not in report:
+        if isinstance(report.get("violation_details"), list):
+            report["violations"] = report.pop("violation_details")
+            repaired_from_keys.append("violation_details->violations")
+            print("⚠️  [Security/Repair] Normalized root key 'violation_details' -> 'violations' (non-silent repair).")
+        elif has_flat_root_violation:
+            flat_v = {k: report.pop(k) for k in list(report.keys()) if k in ALLOWED_VIOLATION_KEYS}
+            report["violations"] = [flat_v]
+            repaired_from_keys.append("flat_root_violation->violations")
+            print("⚠️  [Security/Repair] Wrapped flat root violation dict into 'violations' list (non-silent repair).")
+
     # 1. Global Legal Reasoning
-    if "global_legal_reasoning" not in report:
+    if not isinstance(report.get("global_legal_reasoning"), str) or not report.get("global_legal_reasoning").strip():
         report["global_legal_reasoning"] = "Legal audit analysis completed."
 
-    # 2. Score Bounds Enforcement
-    if "dpdp_trust_score" in report:
-        try:
-            report["dpdp_trust_score"] = max(0, min(100, int(report["dpdp_trust_score"])))
-        except (ValueError, TypeError):
-            report["dpdp_trust_score"] = 100 if not report.get("violations") else 50
-    else:
-        report["dpdp_trust_score"] = 100 if not report.get("violations") else 50
-
-    if "subtlety_score" in report:
-        try:
-            report["subtlety_score"] = max(0, min(100, int(report["subtlety_score"])))
-        except (ValueError, TypeError):
-            report["subtlety_score"] = 0
-    else:
-        report["subtlety_score"] = 0
-
-    # 3. Hallucination Logic Gate
-    # A model cannot logically give a 100/100 score AND list critical violations.
+    # 2. Repair Violations FIRST so downstream score/hallucination gates evaluate
+    #    only the surviving, grounded, schema-valid violations.
     violations = report.get("violations", [])
-    if isinstance(violations, list) and len(violations) > 0 and report["dpdp_trust_score"] > 90:
-        report["dpdp_trust_score"] = max(0, 100 - (len(violations) * 10))
-
-    # 4. Repair Violations
     VALID_VIOLATION_TYPES = {
         "PURPOSE_LIMITATION_VIOLATION", "CONSENT_NOT_FREE_OR_SPECIFIC", "LEGITIMATE_USES_ABUSE",
         "NOTICE_INADEQUATE", "DATA_RETENTION_LIMIT_EXCEEDED", "ERASURE_NOTICE_PERIOD_VIOLATION",
@@ -521,15 +782,22 @@ def validate_and_repair_report(raw_json_str: str) -> Dict[str, Any]:
         "ILLEGAL_EXEMPTION_CLAIM", "CONSENT_MECHANICS_VIOLATION"
     }
 
+    _VIOLATION_ALIASES = {
+        "DATA_RETENTION": "DATA_RETENTION_LIMIT_EXCEEDED",
+        "RETENTION_LIMIT_EXCEEDED": "DATA_RETENTION_LIMIT_EXCEEDED",
+        "CONSENT_VIOLATION": "CONSENT_NOT_FREE_OR_SPECIFIC",
+        "NOTICE_VIOLATION": "NOTICE_INADEQUATE",
+        "CHILD_CONSENT": "CHILD_CONSENT_VIOLATION",
+        "CHILD_DATA_VIOLATION": "CHILD_CONSENT_VIOLATION",
+        "CROSS_BORDER_TRANSFER": "CROSS_BORDER_TRANSFER_VIOLATION",
+        "GRIEVANCE_INADEQUATE": "GRIEVANCE_REDRESSAL_INADEQUATE",
+        "SECURITY_MISSING": "SECURITY_SAFEGUARDS_MISSING",
+        "PURPOSE_LIMITATION": "PURPOSE_LIMITATION_VIOLATION",
+    }
+
     VALID_NETWORK_ACTIONS = {
         "BLOCK_THIRD_PARTY", "STRIP_TELEMETRY_HEADER", "SPOOF_HARDWARE_API",
         "INJECT_GPC_SIGNAL", "WARN_USER_ONLY"
-    }
-
-    ALLOWED_VIOLATION_KEYS = {
-        "step_1_active_claim_analysis", "step_2_statute_match", "omission_check",
-        "step_3_semantic_justification", "statute_reference", "violation_type",
-        "evidence_quote", "network_action", "offending_entities"
     }
 
     if isinstance(violations, list):
@@ -541,58 +809,103 @@ def validate_and_repair_report(raw_json_str: str) -> Dict[str, Any]:
             if raw_v.get("omission_check") is True:
                 continue
             v = {k: val for k, val in raw_v.items() if k in ALLOWED_VIOLATION_KEYS}
+
+            # Drop violations with missing, null, non-string, or blank evidence_quote
+            raw_q = v.get("evidence_quote")
+            if not isinstance(raw_q, str) or not raw_q.strip():
+                continue
+            v["evidence_quote"] = raw_q.strip()
+
+            # Normalize exact enum or known shorthand; drop unknown/non-string hallucinated types
+            raw_vt = v.get("violation_type")
+            if not isinstance(raw_vt, str):
+                continue
+            vt = raw_vt.strip().upper()
+            if vt not in VALID_VIOLATION_TYPES:
+                vt = _VIOLATION_ALIASES.get(vt, "")
+            if vt not in VALID_VIOLATION_TYPES:
+                continue
+            v["violation_type"] = vt
+
             v.setdefault("step_1_active_claim_analysis", "Analyzed affirmative text from privacy policy statement.")
             v.setdefault("step_2_statute_match", f"Matched against statutory requirements for {v.get('statute_reference', 'Section 8')}.")
             v.setdefault("omission_check", False)
             v.setdefault("step_3_semantic_justification", "Violation determined based on active statement.")
             v.setdefault("statute_reference", "Section 8(7)")
-            
-            # Map shorthand or drift in violation_type
-            vt = v.get("violation_type", "")
-            if vt not in VALID_VIOLATION_TYPES:
-                if "RETENTION" in vt:
-                    v["violation_type"] = "DATA_RETENTION_LIMIT_EXCEEDED"
-                elif "CONSENT" in vt:
-                    v["violation_type"] = "CONSENT_NOT_FREE_OR_SPECIFIC"
-                elif "NOTICE" in vt:
-                    v["violation_type"] = "NOTICE_INADEQUATE"
-                elif "CHILD" in vt:
-                    v["violation_type"] = "CHILD_CONSENT_VIOLATION"
-                else:
-                    v["violation_type"] = "PURPOSE_LIMITATION_VIOLATION"
-
-            # Clean and sanitize evidence quote (preserve genuine text without synthetic injection)
-            quote = str(v.get("evidence_quote", "")).strip()
-            if not quote:
-                quote = "Violation observed in published policy terms."
-            v["evidence_quote"] = quote
 
             # Map network_action
-            na = v.get("network_action", "")
+            raw_na = v.get("network_action")
+            na = raw_na.strip().upper() if isinstance(raw_na, str) else ""
             if na not in VALID_NETWORK_ACTIONS:
                 if "WARN" in na:
                     v["network_action"] = "WARN_USER_ONLY"
                 elif "BLOCK" in na:
                     v["network_action"] = "BLOCK_THIRD_PARTY"
+                elif "STRIP" in na:
+                    v["network_action"] = "STRIP_TELEMETRY_HEADER"
+                elif "SPOOF" in na:
+                    v["network_action"] = "SPOOF_HARDWARE_API"
+                elif "GPC" in na:
+                    v["network_action"] = "INJECT_GPC_SIGNAL"
                 else:
                     v["network_action"] = "WARN_USER_ONLY"
+            else:
+                v["network_action"] = na
 
             if "offending_entities" not in v or not isinstance(v["offending_entities"], list):
                 v["offending_entities"] = []
+            else:
+                v["offending_entities"] = [str(e) for e in v["offending_entities"]]
 
             cleaned_violations.append(v)
         report["violations"] = cleaned_violations
     else:
         report["violations"] = []
 
-    # Filter root keys strictly to the schema contract (strips metadata like schema_version, rules_applied)
-    ALLOWED_ROOT_KEYS = {"global_legal_reasoning", "violations", "dpdp_trust_score", "subtlety_score", "explainability"}
+    # 3. Score Bounds Enforcement
+    repaired_fields: List[str] = []
+    if "dpdp_trust_score" in report:
+        try:
+            report["dpdp_trust_score"] = max(0, min(100, int(report["dpdp_trust_score"])))
+        except (ValueError, TypeError):
+            report["dpdp_trust_score"] = 100 if not report["violations"] else max(5, 100 - len(report["violations"]) * 10)
+            repaired_fields.append("dpdp_trust_score")
+    else:
+        report["dpdp_trust_score"] = 100 if not report["violations"] else max(5, 100 - len(report["violations"]) * 10)
+        repaired_fields.append("dpdp_trust_score")
+
+    if "subtlety_score" in report:
+        try:
+            report["subtlety_score"] = max(0, min(100, int(report["subtlety_score"])))
+        except (ValueError, TypeError):
+            report["subtlety_score"] = 0
+    else:
+        report["subtlety_score"] = 0
+
+    # 4. Hallucination Logic Gate (runs strictly on surviving violations)
+    # A model cannot logically give a >90 score while listing active violations.
+    if len(report["violations"]) > 0 and report["dpdp_trust_score"] > 90:
+        report["dpdp_trust_score"] = max(0, 100 - (len(report["violations"]) * 10))
+
+    # Filter root keys strictly to the schema contract and record stripped root keys
+    # (e.g. empty root `"statute_reference": ""` observed on adapter p002.txt).
+    stripped_root_keys = sorted(k for k in report.keys() if k not in ALLOWED_ROOT_KEYS)
+    if stripped_root_keys:
+        print(f"⚠️  [Security/Repair] Stripped disallowed root key(s): {stripped_root_keys}")
     report = {k: v for k, v in report.items() if k in ALLOWED_ROOT_KEYS}
 
-    # 5. Strict Structural Validation
+    # 5. Strict Structural Validation (enforced BEFORE attaching repair metadata)
     try:
         jsonschema.validate(instance=report, schema=get_dpdp_schema())
     except jsonschema.ValidationError as e:
         raise ValueError(f"Schema drift detected: {e.message}")
-        
+
+    # Attach non-silent repair audit flags ONLY when repair normalization occurred
+    if repaired_from_keys:
+        report["_repaired_from_keys"] = repaired_from_keys
+    if stripped_root_keys:
+        report["_stripped_root_keys"] = stripped_root_keys
+    if repaired_fields:
+        report["_repaired_fields"] = repaired_fields
+
     return report

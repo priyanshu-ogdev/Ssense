@@ -1,0 +1,31 @@
+file_id,sector,company,company_size,source_url,final_url,captured_date,char_count,status
+p001.txt,E-commerce,Flipkart,Large,https://www.flipkart.com/pages/privacypolicy,https://www.flipkart.com/pages/privacypolicy,2026-12-26,22660,OK
+p002.txt,E-commerce,Nykaa,Large,https://www.nykaa.com/privacy-policy,https://www.nykaa.com/privacy-policy/lp,2026-12-26,21634,OK (browser; redirected from /privacy-policy)
+p003.txt,E-commerce (D2C),Chumbak,Small/Mid,https://www.chumbak.com/policies/privacy-policy,https://www.chumbak.com/policies/privacy-policy,2026-12-26,13521,OK
+p004.txt,E-commerce (D2C),Heads Up For Tails,Small/Mid,https://headsupfortails.com/pages/privacy-policy,https://headsupfortails.com/pages/privacy-policy,2026-12-26,24655,OK
+p005.txt,E-commerce (D2C),boAt Lifestyle,Mid,https://www.boat-lifestyle.com/pages/privacy-policy,https://www.boat-lifestyle.com/pages/privacy-policy,2026-12-26,58722,OK
+p006.txt,Fintech,Zerodha,Large,https://zerodha.com/privacy-policy/,https://zerodha.com/privacy-policy/,2026-12-26,17083,OK
+p007.txt,Fintech,Razorpay,Large,https://razorpay.com/privacy/,https://razorpay.com/privacy-policy/,2026-12-26,18064,OK
+p008.txt,Fintech,Groww,Large,https://groww.in/privacy-policy,https://groww.in/p/general-privacy-policy,2026-12-26,37232,OK (v2 re-scraped full General Privacy Policy)
+p009.txt,Fintech,Kuvera,Small/Mid,https://kuvera.in/privacy,https://kuvera.in/privacy,2026-12-26,15304,OK
+p010.txt,Fintech,Smallcase,Small/Mid,https://www.smallcase.com/meta/privacy-policy,https://www.smallcase.com/meta/privacy,2026-12-26,14701,OK (v2 re-scraped full Privacy Policy; /meta/privacy-policy was 404)
+p011.txt,Health,Tata 1mg,Large,https://www.1mg.com/privacyPolicy,https://www.1mg.com/privacyPolicy,2026-12-26,21546,OK
+p012.txt,Health,Practo,Mid,https://www.practo.com/company/privacy,https://www.practo.com/company/privacy,2026-12-26,53083,OK
+p013.txt,Health,Portea Medical,Small/Mid,https://www.portea.com/privacy-policy/,https://www.portea.com/privacy-policy/,2026-12-26,12716,OK
+p014.txt,Health,BeatO,Small,https://www.beatoapp.com/privacy-policy,https://www.beatoapp.com/privacy-policy,2026-12-26,28654,OK
+p015.txt,Health/Fitness,cult.fit,Mid,https://static.cure.fit/privacy.html,https://static.cure.fit/privacy.html,2026-12-26,21160,OK
+p016.txt,Education,Unacademy,Large,https://unacademy.com/privacy,https://unacademy.com/privacy,2026-12-26,54079,OK
+p017.txt,Education (Public),NPTEL,Mid,https://gate.nptel.ac.in/privacy_policy.html,https://gate.nptel.ac.in/privacy_policy.html,2026-12-26,18232,OK
+p018.txt,Education,GeeksforGeeks,Mid,https://www.geeksforgeeks.org/legal/privacy-policy/,https://www.geeksforgeeks.org/legal/privacy-policy/,2026-12-26,45608,OK
+p019.txt,Education,NextLeap,Small,https://nextleap.app/privacy-policy,https://nextleap.app/policy/privacy-policy,2026-12-26,27287,"OK (browser; footer link, /privacy-policy was 404)"
+p020.txt,Social,ShareChat,Large,https://help.sharechat.com/policies/privacy-policy/,https://help.sharechat.com/policies/privacy-policy/,2026-12-26,27002,OK
+p021.txt,Social (global/India),Quora,Large,https://www.quora.com/about/privacy,https://www.quora.com/about/privacy,2026-12-26,24233,OK (browser)
+p022.txt,Social,Kutumb,Small/Mid,https://kutumb.app/privacy-policy,https://kutumb.app/privacy-policy,2026-12-26,11360,OK
+p023.txt,Social (global/India),Reddit,Large,https://www.reddit.com/policies/privacy-policy,https://www.redditinc.com/policies/privacy-policy,2026-12-26,51933,"OK (browser; alternate official URL; reddit.com showed reCAPTCHA, not bypassed)"
+p024.txt,Travel,ixigo,Mid,https://www.ixigo.com/about/privacy-policy,https://www.ixigo.com/about/privacy,2026-12-26,16629,OK (browser; footer link)
+p025.txt,Travel,Yatra,Mid,https://www.yatra.com/online/privacy-policy.html,https://www.yatra.com/online/privacy-policy.html,2026-12-26,32115,OK (browser)
+p026.txt,Travel,Cleartrip,Mid,https://www.cleartrip.com/privacy,https://www.cleartrip.com/privacy,2026-12-26,21745,OK
+p027.txt,Travel,Thrillophilia,Small/Mid,https://www.thrillophilia.com/privacy-policy,https://www.thrillophilia.com/privacy-policy,2026-12-26,29809,OK
+p028.txt,Gaming,WinZO,Mid,https://www.winzogames.com/privacy-policy,https://www.winzogames.com/privacy-policy,2026-12-26,17640,OK
+p029.txt,Gaming,Nazara Technologies,Small/Mid,https://www.nazara.com/privacy-policy,https://www.nazara.com/privacypolicy,2026-12-26,28469,"OK (browser; footer link, hyphenated URL said Page not built)"
+p030.txt,Gaming,SuperGaming,Small,https://www.supergaming.com/privacy,https://www.supergaming.com/privacy,2026-12-26,19906,OK

@@ -1,102 +1,96 @@
-# Ssense Documentation Suite
+# Ssense Documentation Hub
 
-Welcome to the comprehensive technical documentation and research archive for **Ssense** — an in situ statutory compliance auditing framework and sovereign Legal Small Language Model (Law-LM) for India's **Digital Personal Data Protection (DPDP) Act, 2023** and **DPDP Rules, 2025**.
-
----
-
-## Documentation Directory Map
-
-```
-docs/
-├── README.md                              <-- Master documentation index (this file)
-├── paper/                                 <-- Peer-reviewed research paper & methodology suite
-│   ├── ssense_paper.md                    <-- Flagship IEEE paper (62 citations, 26 enums, 20 tables)
-│   ├── METHODOLOGY.md                     <-- Scientific methodology & 100-policy evaluation design
-│   ├── ssense_equations.md                <-- Mathematical formulations, deontic logic & proofs
-│   └── eval_final.md                      <-- Empirical evaluation metrics & production benchmarks
-│
-├── citations.md                           <-- Canonical 62-reference bibliography & literature survey
-├── DATA_FORGE_RESEARCH_GROUNDING.md       <-- Synthetic data distillation & deontic groundings
-├── ML_ARCHITECTURE_RESEARCH_GROUNDING.md  <-- Law-LM architecture & hybrid RAG research groundings
-├── TRAINING_RESEARCH_GROUNDING.md         <-- rsLoRA & SimPO preference alignment groundings
-├── Evaluation.md                          <-- 13-pillar industrial evaluation & certification architecture
-│
-├── ARCHITECTURE.md                        <-- End-to-end system architecture & component flow
-├── SLM_Server_Architecture.md             <-- Inference serving engine & backend architecture
-├── SECURITY.md                            <-- Threat modeling, injection defense & crypto verification
-├── DESIGN.md                              <-- UI/UX design tokens & interface aesthetics
-│
-├── DEPLOYMENT.md                          <-- Production deployment (AWS EC2, Cloudflare, Docker)
-├── BUILD.md                               <-- Monorepo build & environment setup
-├── MANUAL_START_GUIDE.md                  <-- Native local execution without Docker
-├── TESTING_WINDOWS.md                     <-- Windows testbed & driver validation
-│
-├── CHROME_WEB_STORE_MANUAL.md             <-- Chrome Web Store maintainer & release guide
-├── CHROME_WEB_STORE_LISTING.md            <-- Extension store listing copy & assets
-├── USER_MANUAL.md                         <-- End-user operations & features guide
-│
-├── project_report.md                      <-- Project milestones & architectural summary
-├── verification.md                        <-- System validation & compliance test matrix
-├── UPGRADES_2026_09.md                    <-- September 2026 platform upgrades
-├── V1_RELEASE_UPGRADE.md                  <-- v1 to v2.3 migration & release changelog
-│
-└── reviews/
-    ├── SLM_Server_Review_Round3.md        <-- Architectural review: RAG device & multi-chunk audit
-    └── SLM_Server_Review_Round4.md        <-- Architectural review: single-pass deterministic audit
-```
-
-*(Note: Live benchmark client simulation scripts are maintained in [`scripts/eval/`](../scripts/eval/) alongside the test harness).*
+> **Last verified against disk:** `2026-12-29`  
+> **Important:** Ssense distinguishes strictly between **current, code-verified documentation** (Sections 1–4) and **historical pre-audit archives** (Section 5). **Never cite metrics** from Section 5 or from `docs/paper/results_data/`.
 
 ---
 
-## 1. Academic Research & Publications
+## 1. Start Here
 
-- **[Flagship IEEE Research Paper](paper/ssense_paper.md)**: The authoritative manuscript formatted to IEEE Transactions standards. Details the joint statutory reduction from 44 sections of the DPDP Act, 2023 and 22 rules of the DPDP Rules, 2025 to the complete 26-node actionable taxonomy ($\mathcal{V}_{26}$), fine-tuned dual rsLoRA ($r=128, \alpha=32$ for auditor; $r=64, \alpha=16$ for dialogue), SimPO alignment ($\beta=2.0$), XGrammar pushdown automaton (PDA) schema constrained decoding, attention-aware hybrid RAG (BGE + BM25Okapi + Cross-Encoder reranker), and continuous batching with PagedAttention.
-- **[Methodology Specification](paper/METHODOLOGY.md)**: Complete experimental design, pilot testbed of 100 enterprise privacy policies, 3-senior-privacy-counsel gold standard, and ablation protocols.
-- **[Mathematical Formulations & Equations](paper/ssense_equations.md)**: Formal proofs for deontic statutory logic, omission firewall gating, loss functions, and Wilson score confidence bounds.
-- **[Final Evaluation Benchmarks](paper/eval_final.md)**: Empirical outcomes, multi-violation F1 scores, latency distributions, and throughput scaling.
-- **[Canonical Citations & Prior Art](citations.md)**: Complete 62-reference bibliography spanning modern top-tier venues (ACL, EMNLP, NeurIPS, ICLR, OSDI, SOSP, USENIX Security, IEEE S&P).
-
----
-
-## 2. Research Grounding & Scientific Foundations
-
-- **[Data Forge Grounding](DATA_FORGE_RESEARCH_GROUNDING.md)**: Theory and implementation of synthetic DPDP statutory policy clause synthesis.
-- **[ML Architecture Grounding](ML_ARCHITECTURE_RESEARCH_GROUNDING.md)**: Comparative analysis of foundation models, Law-LMs, and edge-deployable SLM alternatives.
-- **[Training & Alignment Grounding](TRAINING_RESEARCH_GROUNDING.md)**: Deep-dive into rank-stabilized LoRA scaling and reference-free Simple Preference Optimization (SimPO).
-- **[Industrial Evaluation Architecture](Evaluation.md)**: 13-pillar legal certification suite, context faithfulness judges, and Wilson score gating.
+| Document | Purpose | Status |
+| --- | --- | --- |
+| [README.md](../README.md) | Project overview, quickstart, and repository layout | Verified on disk |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | Complete industrial system architecture, 3 Mermaid diagrams, exact verified component counts, dual serving paths (`vLLM` vs. HF 4-bit NF4), security model, and known gaps | Verified (`2026-12-29`) |
+| [BENCHMARKS.md](BENCHMARKS.md) | Consolidated verified benchmark showcase (`run1 → run3`, 20-class F1, statistics, grounding, diagnostics, APLiance re-audit) | Current (verified) |
+| [PAPER_ATTACHMENT_DESIGN.md](paper/PAPER_ATTACHMENT_DESIGN.md) | Complete Elsevier 6–8 page paper attachment blueprint (5 zero-blank-cell Markdown + LaTeX tables, `RQ1–RQ4`, figures, checklist) | Current (verified) |
+| [DPDP_SSENSE_HF_CARD.md](huggingface/DPDP_SSENSE_HF_CARD.md) | Styled Hugging Face Hub model card for `PRiyanshu0-1/DPDP-SSense` (+ [UPLOAD_CHECKLIST.md](huggingface/UPLOAD_CHECKLIST.md)) | Current (verified) |
 
 ---
 
-## 3. System Architecture & Core Engineering
+## 2. Verified Evaluation & Audits
 
-- **[System Architecture](ARCHITECTURE.md)**: High-level overview of the Ssense monorepo, covering the Chrome extension client, Next.js enterprise dashboard, FastAPI SLM server, and hybrid local/cloud topologies.
-- **[SLM Server Architecture](SLM_Server_Architecture.md)**: Detailed specification of the inference engine, vLLM / Transformers backends, dynamic VRAM allocation, and multi-tier SHA-256 caching.
-- **[Security & Threat Defense](SECURITY.md)**: 18-axis security certification, indirect prompt injection defense (NFKC normalization, character entropy filtering), HMAC token authentication, and sandboxed client execution.
-- **[Design System](DESIGN.md)**: Design tokens, color palettes, dark-mode styling, and accessible layout guidelines.
+All supervised metrics below measure agreement against AI-generated silver-standard labels (`N = 28` valid policies / `728` binary cells; **no human adjudication or Cohen's κ exists yet**). Do not conflate single-chunk `run1`/`run2` with 5-bucket `run3`, or vLLM grammar-constrained serving with the mask-free HF 4-bit NF4 path.
+
+| Document | Scope & Highlights |
+| --- | --- |
+| [evaluation/section8_stats_verified.md](evaluation/section8_stats_verified.md) | Deterministic Section VIII reproduction (`scripts/reproduce_section8_stats.py`): strict `json.loads()` (`26c`/`20c`), Wilson 95% CIs, Holm-Bonferroni (`k = 10`), cluster-level paired F1 (`N = 28`, 10k bootstrap), 80% power MDE, and patched `statutory_engine_no_m06` |
+| [evaluation/industry_report/BENCHMARK_REPORT.md](evaluation/industry_report/BENCHMARK_REPORT.md) | 6-pillar legal-AI benchmark bundle (`run1` → `run2` → `run3`, `Qwen3.5-4B` baseline, manifest SHA-256 verification, VEGA/EQHR, PCVR/SHR/SCR, latency/VRAM) |
+| [evaluation/FULL_SYSTEM_AUDIT_REPORT.md](evaluation/FULL_SYSTEM_AUDIT_REPORT.md) | Full-system 5-domain audit & remediation log (`2026-12-28`): quantization, multi-layer wiring, security hardening, Docker config, Fernet/SHA-256 credential migration, schema split, `dpdp_act_tree.json` alignment |
+| [evaluation/CODE_VS_PAPER_AUDIT.md](evaluation/CODE_VS_PAPER_AUDIT.md) | Forensic ledger separating deprecated/hardcoded legacy artifacts from frozen `eval/run1/` behaviour and Option A patches |
+| [evaluation/LITERATURE_BENCHMARK_MATRIX.md](evaluation/LITERATURE_BENCHMARK_MATRIX.md) | Verified cross-benchmark comparison matrix (APLiance re-audit, Cory et al., C3PA, PrivaCI-Bench, OPP-115, PrivacyGLUE, LegalBench, IL-TUR, SaulLM-7B, Dahl et al.) |
+| [evaluation/FINAL_BENCHMARK_SUITE.md](evaluation/FINAL_BENCHMARK_SUITE.md) | Final consolidated benchmark suite tables and methodology checklist |
+| [JOURNAL_START_HANDOFF.md](../JOURNAL_START_HANDOFF.md) | Journal submission handoff & open checklist |
+
+### Additional Technical & Research References (Verified on Disk)
+
+- [evaluation/README.md](evaluation/README.md) — Evaluation directory index and harness notes
+- [evaluation/REPRODUCIBILITY.md](evaluation/REPRODUCIBILITY.md) — Reproducibility instructions & manifest checks
+- [evaluation/REAL_EVAL_RESULTS.md](evaluation/REAL_EVAL_RESULTS.md) — Real policy evaluation notes
+- [evaluation/ROOT_CAUSE_DIAGNOSIS.md](evaluation/ROOT_CAUSE_DIAGNOSIS.md) — Root-cause diagnosis of `run1`/`run2` gaps
+- [evaluation/RUN1_VS_RUN2_OPTION_A.md](evaluation/RUN1_VS_RUN2_OPTION_A.md) — Option B vs. Option A diff analysis
+- [evaluation/ARCHITECTURE_AND_RETRAIN_PLAN.md](evaluation/ARCHITECTURE_AND_RETRAIN_PLAN.md) — Retraining roadmap addressing abstention & routing gaps
+- [ssense_dpdp.md](../ssense_dpdp.md) — Current working manuscript draft (cross-check quantitative claims against [section8_stats_verified.md](evaluation/section8_stats_verified.md))
 
 ---
 
-## 4. Operations, Deployment & Setup
+## 3. Deployment, Build & Security
 
-- **[Production Deployment Guide](DEPLOYMENT.md)**: Step-by-step instructions for deploying Ssense on AWS EC2 GPU instances with Docker, Docker Compose, and Cloudflare zero-trust tunnels.
-- **[Manual Quickstart Guide](MANUAL_START_GUIDE.md)**: Run Ssense directly on bare metal without Docker using Python virtual environments, PyTorch CUDA, and Node.js.
-- **[Monorepo Build Guide](BUILD.md)**: Instructions for compiling TypeScript, Rust crates, Python dependencies, and Turborepo packages.
-- **[Windows Testbed Guide](TESTING_WINDOWS.md)**: Hardware configuration, NVIDIA CUDA drivers, and troubleshooting for Windows workstation environments.
-
----
-
-## 5. Chrome Extension & User Guides
-
-- **[Chrome Web Store Release Manual](CHROME_WEB_STORE_MANUAL.md)**: Maintainer instructions for building, packaging, and submitting the zero-config Manifest V3 extension to the Chrome Web Store.
-- **[Store Listing & Assets](CHROME_WEB_STORE_LISTING.md)**: Official marketing descriptions, permission disclosures, and feature highlights.
-- **[User Manual](USER_MANUAL.md)**: Guide for end-users on how to read the DPDP Trust Score, inspect statutory violations, and consult the AI legal dialogue co-pilot.
+| Document | Purpose |
+| --- | --- |
+| [DEPLOYMENT.md](DEPLOYMENT.md) | Server & Docker deployment profiles (`gpu`, `jetson`, `cpu`), Nginx TLS proxy, and environment variables |
+| [BUILD.md](BUILD.md) | Build instructions for extension and server artifacts |
+| [MANUAL_START_GUIDE.md](MANUAL_START_GUIDE.md) | Step-by-step manual startup guide |
+| [TESTING_WINDOWS.md](TESTING_WINDOWS.md) | Windows-specific testing & verification guide |
+| [SECURITY.md](SECURITY.md) | Security policy, threat model, HMAC-SHA256, SSRF controls, and vulnerability reporting |
+| [DESIGN.md](DESIGN.md) | Visual & UX design specification |
 
 ---
 
-## 6. Reports & Audit History
+## 4. Browser Extension & User Guides
 
-- **[Project Report](project_report.md)** & **[Verification Matrix](verification.md)**: Comprehensive verification of accuracy, latency, and compliance across 100 enterprise domains.
-- **[Platform Upgrades (Sep 2026)](UPGRADES_2026_09.md)**: Hardware detection, Docker hardening, and production calibrations.
-- **[v1 to v2.3 Release Upgrade Notes](V1_RELEASE_UPGRADE.md)**: Evolution from offline daemon to zero-config server-first architecture.
-- **[Review Round 3](reviews/SLM_Server_Review_Round3.md)** & **[Review Round 4](reviews/SLM_Server_Review_Round4.md)**: Development decision logs explaining why multi-chunk auditing was unified into a single deterministic aggregation layer.
+| Document | Purpose |
+| --- | --- |
+| [USER_MANUAL.md](USER_MANUAL.md) | End-user guide for auditing policies and using citizen chat |
+| [CHROME_WEB_STORE_MANUAL.md](CHROME_WEB_STORE_MANUAL.md) | Chrome Web Store packaging and submission manual |
+| [CHROME_WEB_STORE_LISTING.md](CHROME_WEB_STORE_LISTING.md) | Store listing copy, permissions justification, and privacy disclosures |
+
+---
+
+## 5. Historical / Pre-Audit Archive (**Do Not Cite Metrics**)
+
+> [!CAUTION]
+> **DO NOT CITE METRICS FROM THIS SECTION.** These files predate the forensic code-vs-paper audit (`2026-12-28`). Some reflect superseded architectures or draw from quarantined hardcoded scripts documented in [CODE_VS_PAPER_AUDIT.md](evaluation/CODE_VS_PAPER_AUDIT.md) and [DEPRECATED_DO_NOT_CITE.md](paper/results_data/DEPRECATED_DO_NOT_CITE.md). They are retained strictly for historical provenance.
+
+| Archived Path | Reason Quarantined / Superseded |
+| --- | --- |
+| [paper/ssense_paper.md](paper/ssense_paper.md) | Pre-audit paper draft (superseded; contains unverified legacy claims) |
+| [paper/eval_final.md](paper/eval_final.md) | Pre-audit evaluation summary |
+| [paper/METHODOLOGY.md](paper/METHODOLOGY.md) | Pre-audit methodology draft |
+| [paper/ssense_equations.md](paper/ssense_equations.md) | Legacy equation reference |
+| [Evaluation.md](Evaluation.md) | Pre-audit evaluation doc |
+| [project_report.md](project_report.md) | Historical project report |
+| [verification.md](verification.md) | Pre-audit verification log |
+| [reviews/SLM_Server_Review_Round3.md](reviews/SLM_Server_Review_Round3.md) | Historical server code review (Round 3) |
+| [reviews/SLM_Server_Review_Round4.md](reviews/SLM_Server_Review_Round4.md) | Historical server code review (Round 4) |
+| [paper/results_data/DEPRECATED_DO_NOT_CITE.md](paper/results_data/DEPRECATED_DO_NOT_CITE.md) | Deprecation notice for legacy `results_data/` bundle |
+| [paper/results_data/EVALUATION_REPORT.md](paper/results_data/EVALUATION_REPORT.md) | Quarantined legacy report derived from hardcoded scripts |
+| [SLM_Server_Architecture.md](SLM_Server_Architecture.md) | Superseded server architecture note (replaced by [ARCHITECTURE.md](ARCHITECTURE.md)) |
+| [ssense_paper.md](ssense_paper.md) | Legacy root-copy paper draft |
+| [ssense_equations.md](ssense_equations.md) | Legacy root-copy equations |
+| [citations.md](citations.md) | Historical citation list |
+| [DATA_FORGE_RESEARCH_GROUNDING.md](DATA_FORGE_RESEARCH_GROUNDING.md) | Historical design notes (original `.jsonl` outputs absent from disk) |
+| [ML_ARCHITECTURE_RESEARCH_GROUNDING.md](ML_ARCHITECTURE_RESEARCH_GROUNDING.md) | Historical ML design notes |
+| [TRAINING_RESEARCH_GROUNDING.md](TRAINING_RESEARCH_GROUNDING.md) | Historical training design notes |
+| [PANEL_PRESENTATION_FIGURES.md](PANEL_PRESENTATION_FIGURES.md) | Historical presentation figure notes |
+| [UPGRADES_2026_09.md](UPGRADES_2026_09.md) | Historical upgrade log (Sept 2026) |
+| [V1_RELEASE_UPGRADE.md](V1_RELEASE_UPGRADE.md) | Historical v1 release upgrade notes |

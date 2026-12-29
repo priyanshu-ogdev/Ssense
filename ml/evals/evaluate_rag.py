@@ -86,32 +86,30 @@ def tokenize_query(query: str) -> List[str]:
     return [w for w in words if w not in generic_stopwords]
 
 def is_chunk_relevant(chunk_text: str, meta: Dict[str, Any], target_section: str, target_keywords: List[str]) -> bool:
-    """Robust statutory text normalization using actual DB Metadata to eliminate false-negatives."""
-    chunk_lower = chunk_text.lower()
-    target_sec_lower = str(target_section).lower().strip()
+    """Robust statutory text normalization using boundary-safe tuple matching."""
+    from metrics import sections_match
+    chunk_lower = (chunk_text or "").lower()
+    target_sec_lower = str(target_section or "").lower().strip()
 
-    # 1. METADATA-POWERED EXACT MATCH (SOTA Upgrade)
+    # 1. METADATA-POWERED EXACT/TUPLE MATCH (rejects 'Section 1' matching 'Section 10')
     if target_sec_lower and target_sec_lower != "none":
-        # Extract the structural tag we generated in build_vector_db.py (e.g., "Section 8")
-        meta_tag = str(meta.get("number", "")).lower().strip()
-        
-        # If the target is "Section 8" and the meta tag is "Section 8", instant pass.
-        if meta_tag and (meta_tag in target_sec_lower or target_sec_lower in meta_tag):
+        meta_tag = str((meta or {}).get("number", "")).strip()
+        if meta_tag and sections_match(meta_tag, target_section):
             return True
-            
-        # Fallback to broad text matching if metadata was missing for some reason
-        base_sec_match = re.search(r'section\s*(\d+)', target_sec_lower)
+
+        # Fallback to word-boundary text matching if metadata was missing
+        base_sec_match = re.search(r'\b(section|rule)\s*(\d+)\b', target_sec_lower)
         if base_sec_match:
-            base_sec = base_sec_match.group(0)
-            if base_sec in chunk_lower:
+            pattern = rf'\b{base_sec_match.group(1)}\s*{base_sec_match.group(2)}\b'
+            if re.search(pattern, chunk_lower):
                 return True
-        elif target_sec_lower in chunk_lower:
+        elif re.search(rf'(?<!\w){re.escape(target_sec_lower)}(?!\w)', chunk_lower):
             return True
-            
+
     # 2. Relaxed Keyword Density Match (>= 35%)
     if not target_keywords:
         return False
-        
+
     hits = sum(1 for kw in target_keywords if kw.lower() in chunk_lower)
     return (hits / max(1, len(target_keywords))) >= 0.35
 
@@ -153,8 +151,9 @@ def main():
     bm25 = index_data["bm25_index"]
     dense_embeddings = index_data["dense_embeddings"]
     
-    # SOTA FIX: Force L2 Normalization on the corpus embeddings for accurate Cosine Similarity
-    dense_embeddings = dense_embeddings / np.linalg.norm(dense_embeddings, axis=1, keepdims=True)
+    # SOTA FIX: Force L2 Normalization with zero-norm guard to prevent NaN
+    norms = np.linalg.norm(dense_embeddings, axis=1, keepdims=True)
+    dense_embeddings = dense_embeddings / np.where(norms == 0, 1.0, norms)
 
     bge_path = Paths.resolve_model_path("BAAI/bge-small-en-v1.5", "bge-small-en-v1.5")
     reranker_path = Paths.resolve_model_path("BAAI/bge-reranker-v2-m3", "bge-reranker-v2-m3")
@@ -229,12 +228,14 @@ def main():
             
             top_rrf = sorted(rrf_scores.keys(), key=lambda x: rrf_scores[x], reverse=True)[:RERANK_DEPTH]
             
-            # D. Cross-Encoder GPU Batch Reranking
-            cross_pairs = [[query, chunks[idx]] for idx in top_rrf]
-            cross_scores = reranker_model.predict(cross_pairs, batch_size=len(cross_pairs), show_progress_bar=False)
-            
-            ranked_pairs = sorted(zip(top_rrf, cross_scores), key=lambda x: x[1], reverse=True)
-            final_top3_idx = [p[0] for p in ranked_pairs[:3]]
+            # D. Cross-Encoder GPU Batch Reranking (guard empty candidate list)
+            if top_rrf:
+                cross_pairs = [[query, chunks[idx]] for idx in top_rrf]
+                cross_scores = reranker_model.predict(cross_pairs, batch_size=len(cross_pairs), show_progress_bar=False)
+                ranked_pairs = sorted(zip(top_rrf, cross_scores), key=lambda x: x[1], reverse=True)
+                final_top3_idx = [p[0] for p in ranked_pairs[:3]]
+            else:
+                final_top3_idx = []
             
             t_end = time.perf_counter()
             hybrid_latencies_ms.append((t_end - t_start) * 1000.0)

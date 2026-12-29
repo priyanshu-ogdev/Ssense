@@ -58,7 +58,9 @@ import asyncio
 import hashlib
 import json
 import os
+import secrets
 import shutil
+import socket
 import time
 from pathlib import Path
 from typing import Dict, List, Optional, Union
@@ -102,12 +104,28 @@ def _safe_fsync(path: Path) -> None:
         pass
 
 
+def _temp_suffix() -> str:
+    """Unique temp suffix combining hostname, PID, and random hex to avoid
+    PID-1 collisions across Docker containers sharing an export mount."""
+    host = socket.gethostname() or os.getenv("HOSTNAME", "host")
+    safe_host = "".join(c if c.isalnum() or c in "-_" else "_" for c in host)[:32]
+    return f"{safe_host}-{os.getpid()}-{secrets.token_hex(6)}"
+
+
 def _atomic_copy(src: Path, dst: Path) -> None:
     """Copy src -> dst without a reader ever observing a partial dst."""
-    tmp = dst.with_suffix(dst.suffix + f".tmp-{os.getpid()}")
+    tmp = dst.with_suffix(dst.suffix + f".tmp-{_temp_suffix()}")
     shutil.copyfile(src, tmp)
     _safe_fsync(tmp)
     os.replace(tmp, dst)  # atomic on the same filesystem (POSIX rename semantics)
+
+
+def _atomic_write_text(dst: Path, content: str) -> None:
+    """Atomically write UTF-8 text to dst via temp file + fsync + os.replace."""
+    tmp = dst.with_suffix(dst.suffix + f".tmp-{_temp_suffix()}")
+    tmp.write_text(content, encoding="utf-8")
+    _safe_fsync(tmp)
+    os.replace(tmp, dst)
 
 
 def _snapshot_via_vacuum_into(live_db_path: Path, out_path: Path) -> None:
@@ -115,12 +133,13 @@ def _snapshot_via_vacuum_into(live_db_path: Path, out_path: Path) -> None:
     file first (VACUUM INTO refuses to overwrite an existing file) then
     atomically replaces out_path."""
     import sqlite3
-    tmp = out_path.with_suffix(out_path.suffix + f".vacuum-{os.getpid()}")
+    tmp = out_path.with_suffix(out_path.suffix + f".vacuum-{_temp_suffix()}")
     if tmp.exists():
         tmp.unlink()
     conn = sqlite3.connect(str(live_db_path))
     try:
-        conn.execute(f"VACUUM INTO '{tmp.as_posix()}'")
+        escaped_tmp = tmp.as_posix().replace("'", "''")
+        conn.execute(f"VACUUM INTO '{escaped_tmp}'")
     finally:
         conn.close()
     _safe_fsync(tmp)
@@ -163,25 +182,23 @@ def import_if_new(local_db_path: Path, filename: Optional[str] = None) -> None:
         return
 
     # ── Genuinely a new/empty instance: safe to auto-import ─────────────────
-    if export_sha.exists():
-        expected = export_sha.read_text().strip().split()[0]
-        actual = _sha256_file(export_db)
-        if expected != actual:
-            print(f"⚠️  [DBSync] Export at {export_db} FAILED checksum verification "
-                  f"(expected {expected[:12]}…, got {actual[:12]}…) — refusing to import "
-                  f"a possibly-corrupt/truncated file. Starting with a fresh empty database instead.")
-            return
-    else:
-        print(f"⚠️  [DBSync] Export at {export_db} has no .sha256 sidecar to verify against "
-              f"— importing anyway, but proceed with awareness.")
+    if not export_sha.exists():
+        print(f"⚠️  [DBSync] Export at {export_db} is missing its .sha256 sidecar "
+              f"— refusing to import an unverified export. Starting with a fresh empty database instead.")
+        return
+
+    expected = export_sha.read_text(encoding="utf-8").strip().split()[0]
+    actual = _sha256_file(export_db)
+    if expected != actual:
+        print(f"⚠️  [DBSync] Export at {export_db} FAILED checksum verification "
+              f"(expected {expected[:12]}…, got {actual[:12]}…) — refusing to import "
+              f"a possibly-corrupt/truncated file. Starting with a fresh empty database instead.")
+        return
 
     local_db_path.parent.mkdir(parents=True, exist_ok=True)
     print(f"📥 [DBSync] New/empty instance detected — auto-importing {fn} from {export_db}...")
+    # Exports are self-contained VACUUM INTO snapshots; never copy stale -wal/-shm sidecars.
     _atomic_copy(export_db, local_db_path)
-    for suffix in ("-wal", "-shm"):
-        sidecar = export_db.with_name(export_db.name + suffix)
-        if sidecar.exists():
-            _atomic_copy(sidecar, local_db_path.with_name(local_db_path.name + suffix))
     print(f"✅ [DBSync] Import complete for {fn} → {local_db_path} "
           f"({local_db_path.stat().st_size / 1024:.0f} KB).")
 
@@ -207,7 +224,7 @@ def _do_export(local_db_path: Path, filename: Optional[str] = None) -> bool:
 
     # Snapshot to a private scratch location first so we can hash it before
     # deciding whether it's worth touching the shared export target at all.
-    scratch = export_dir / f".scratch-{fn}-{os.getpid()}"
+    scratch = export_dir / f".scratch-{fn}-{_temp_suffix()}"
     try:
         _snapshot_via_vacuum_into(local_db_path, scratch)
         new_hash = _sha256_file(scratch)
@@ -217,10 +234,10 @@ def _do_export(local_db_path: Path, filename: Optional[str] = None) -> bool:
             return False  # nothing changed since the last export — skip the write
 
         os.replace(scratch, export_db)
-        export_sha.write_text(f"{new_hash}  {fn}\n")
-        export_meta.write_text(json.dumps({
+        _atomic_write_text(export_sha, f"{new_hash}  {fn}\n")
+        _atomic_write_text(export_meta, json.dumps({
             "exported_at": int(time.time()),
-            "source_host": os.getenv("HOSTNAME", "unknown"),
+            "source_host": socket.gethostname() or os.getenv("HOSTNAME", "unknown"),
             "sha256": new_hash,
             "size_bytes": export_db.stat().st_size,
         }, indent=2))

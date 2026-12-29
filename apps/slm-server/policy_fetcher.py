@@ -67,6 +67,9 @@ _NOISE_TAGS = {
     "form", "noscript", "iframe", "svg", "canvas",
 }
 
+# Noise ARIA landmark roles stripped before content selection
+_NOISE_ROLES = {"navigation", "banner", "contentinfo", "complementary", "search", "menubar", "menu"}
+
 # CSS class/id fragments that reliably indicate non-policy chrome widgets.
 # Using delimiter boundaries so we don't accidentally match Tailwind
 # classes (e.g. pt-[calc(var(--banner-min-height))]) or legal clause titles
@@ -79,10 +82,36 @@ _NOISE_PATTERNS = re.compile(
     r"banner[-_]?(?:wrapper|top|header|promo|overlay)|"
     r"modal[-_]?(?:overlay|backdrop|wrapper)|"
     r"popup[-_]?(?:overlay|wrapper|container)|"
+    r"site[-_]?(?:header|footer|nav|menu)|"
+    r"page[-_]?(?:header|footer)|"
+    r"footer[-_]?(?:links|nav|menu|wrapper|container|bottom|sitemap)|"
+    r"header[-_]?(?:nav|menu|wrapper|container|links)|"
+    r"mega[-_]?menu|navbar|nav[-_]?(?:bar|menu|links|wrapper)|breadcrumbs?|skip[-_]?to[-_]?content|"
     r"newsletter|social[-_]?(?:share|links|icons)|"
     r"ad[-_]?(?:slot|banner|container|wrapper|unit)|"
     r"sidebar[-_]?(?:nav|menu|wrapper)|toolbar"
     r")(?:$|[-_ \t])",
+    re.I,
+)
+
+# Explicit 404 / error page title & body patterns (caught on pages like smallcase p010.txt)
+_NOT_FOUND_TITLE_RE = re.compile(
+    r"\b(?:404|page\s+not\s+found|not\s+found|error\s+404|oops[!,.]?\s+page)\b",
+    re.I,
+)
+_NOT_FOUND_BODY_RE = re.compile(
+    r"\b(?:the\s+page\s+you\s+(?:are|'re)\s+looking\s+for\s+(?:does\s+not|doesn'?t|cannot\s+be)\s+(?:exist|found)|"
+    r"we\s+couldn'?t\s+find\s+(?:the|that)\s+page|"
+    r"this\s+page\s+(?:is\s+no\s+longer\s+available|does\s+not\s+exist|could\s+not\s+be\s+found)|"
+    r"error\s+code\s*[:\-]?\s*404)\b",
+    re.I,
+)
+# Substantive policy clause keywords — if a page lacks almost all of these AND
+# is short / looks like a link list or index page (like Groww p008.txt), flag as stub.
+_POLICY_PROSE_KEYWORDS_RE = re.compile(
+    r"\b(?:collect(?:s|ed|ing|ion)?|personal\s+(?:data|information)|disclos(?:e|es|ed|ure)|"
+    r"retain|retention|erasure|delete|deletion|consent|cookies?|third[-\s]part(?:y|ies)|"
+    r"grievance|security|safeguards?|purpose|process(?:es|ed|ing)?|transfer|rights?)\b",
     re.I,
 )
 
@@ -222,15 +251,50 @@ class FetchResult:
     stripped_line_count: int
     truncated: bool
     error: Optional[str] = None
+    is_policy_stub: bool = False
+    stub_reason: Optional[str] = None
 
     @property
     def ok(self) -> bool:
-        return self.error is None and len(self.text) >= MIN_POLICY_CHARS
+        return self.error is None and not self.is_policy_stub and len(self.text) >= MIN_POLICY_CHARS
 
 
 # ─── Core helpers ─────────────────────────────────────────────────────────────
 def _sha256(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def _detect_policy_stub(clean_text: str, page_title: str = "") -> Optional[str]:
+    """Detect obvious 404/error pages and TOC/link-farm stubs so callers never
+    run a DPDP legal audit against a 404 page or navigation index."""
+    title_l = (page_title or "").strip()
+    head = clean_text[:1200]
+    if title_l and _NOT_FOUND_TITLE_RE.search(title_l):
+        return f"404/error page detected (title={title_l!r})"
+    if _NOT_FOUND_BODY_RE.search(head):
+        return "404/not-found page content detected"
+
+    # TOC / index stub check: very few distinct substantive privacy terms, or
+    # mostly short numbered/link lines without operative clauses.
+    distinct_terms = {m.group(0).lower() for m in _POLICY_PROSE_KEYWORDS_RE.finditer(clean_text)}
+    if len(clean_text) < 2500 and len(distinct_terms) < 4:
+        return f"TOC/stub page detected ({len(clean_text)} chars, only {len(distinct_terms)} privacy terms)"
+
+    # Long nav-heavy / TOC stub (e.g. Groww p008 initial scrape: 1-paragraph intro +
+    # "1. Privacy Policy - General / 2. Privacy Policy for Loans" + huge footer).
+    lines = [ln.strip() for ln in clean_text.splitlines() if ln.strip()]
+    if lines:
+        sentences = re.findall(r"[^.!?\n]{40,}[.!?]", clean_text)
+        short_lines = sum(1 for ln in lines if len(ln) < 60)
+        short_ratio = short_lines / len(lines)
+        if (len(sentences) <= 6 and short_ratio >= 0.70 and len(lines) >= 15) or (
+            len(sentences) <= 3 and len(distinct_terms) <= 6 and short_ratio >= 0.65
+        ):
+            return (
+                f"TOC/navigation stub detected ({len(sentences)} prose sentences, "
+                f"{short_lines}/{len(lines)} short lines)"
+            )
+    return None
 
 
 def _is_noise_element(tag: Tag) -> bool:
@@ -239,23 +303,37 @@ def _is_noise_element(tag: Tag) -> bool:
     # Never treat the main content root or structural article as noise
     if tag.name in ("main", "article", "body", "html"):
         return False
-    if tag.get("role") == "main":
+    role = str(tag.get("role", "") or "").strip().lower()
+    if role == "main":
         return False
     # Never treat explicitly targeted content IDs as noise
     tag_id = str(tag.get("id", ""))
     if tag_id and any(sel.strip("#") == tag_id for sel in _CONTENT_SELECTORS if sel.startswith("#")):
         return False
-    if tag.name in _NOISE_TAGS:
+    if tag.name in _NOISE_TAGS or role in _NOISE_ROLES:
+        # Protect footer/aside/form/complementary blocks holding substantive
+        # prose (>800 chars, low link density) or DPDP contact keywords.
+        if tag.name in ("footer", "aside", "form") or role == "complementary":
+            text = tag.get_text()
+            if len(text) > 800 and _link_density(tag) < 0.55:
+                return False
+            if re.search(r"\b(?:grievance|dpo|nodal|retention|consent)\b", text, re.I):
+                return False
         return True
-    # Substantive content guard: never decompose a container holding > 800 chars of text
-    if len(tag.get_text()) > 800:
-        return False
     attrs = getattr(tag, "attrs", None)
     if not isinstance(attrs, dict):
         return False
     classes_val = attrs.get("class", [])
     classes = " ".join(classes_val) if isinstance(classes_val, list) else str(classes_val)
-    return bool(_NOISE_PATTERNS.search(classes) or _NOISE_PATTERNS.search(tag_id))
+    is_chrome_named = bool(_NOISE_PATTERNS.search(classes) or _NOISE_PATTERNS.search(tag_id))
+    if not is_chrome_named:
+        return False
+    # Substantive content guard: never decompose a large prose container (>800 chars)
+    # unless it is clearly a link-farm chrome block (high link density >= 0.55).
+    text_len = len(tag.get_text())
+    if text_len > 800 and _link_density(tag) < 0.55:
+        return False
+    return True
 
 
 def _link_density(tag: Tag) -> float:
@@ -307,20 +385,26 @@ def _select_content(soup: BeautifulSoup) -> str:
 # returns < MIN_POLICY_CHARS, this fallback extracts prose from the raw HTML
 # before giving up.
 
-def _walk_json_strings(obj: Any, min_len: int = 50) -> List[str]:
-    """Recursively collect string values that look like prose paragraphs."""
-    results: list[str] = []
-    if isinstance(obj, str):
-        # Only keep strings that are long enough and contain spaces (prose)
-        stripped = obj.strip()
-        if len(stripped) >= min_len and " " in stripped:
-            results.append(stripped)
-    elif isinstance(obj, dict):
-        for v in obj.values():
-            results.extend(_walk_json_strings(v, min_len))
-    elif isinstance(obj, (list, tuple)):
-        for item in obj:
-            results.extend(_walk_json_strings(item, min_len))
+def _walk_json_strings(obj: Any, min_len: int = 50, max_depth: int = 32) -> List[str]:
+    """Iteratively collect string values that look like prose paragraphs (depth-bounded)."""
+    results: List[str] = []
+    stack: List[Tuple[Any, int]] = [(obj, 0)]
+    while stack:
+        node, depth = stack.pop()
+        if depth > max_depth:
+            continue
+        if isinstance(node, str):
+            stripped = node.strip()
+            if len(stripped) >= min_len and " " in stripped:
+                results.append(stripped)
+        elif isinstance(node, dict):
+            if depth < max_depth:
+                for v in reversed(list(node.values())):
+                    stack.append((v, depth + 1))
+        elif isinstance(node, (list, tuple)):
+            if depth < max_depth:
+                for item in reversed(node):
+                    stack.append((item, depth + 1))
     return results
 
 
@@ -470,6 +554,15 @@ def _clean_text(raw: str) -> str:
 # server probe or fetch from arbitrary internal addresses and get the
 # extracted "policy text" of the response back in the audit report.
 def _is_blocked_ip(ip) -> bool:
+    if isinstance(ip, ipaddress.IPv6Address):
+        if ip.ipv4_mapped is not None:
+            ip = ip.ipv4_mapped
+        elif (int(ip) >> 32) == 0x0064FF9B0000000000000000:
+            # RFC 6052 NAT64 well-known prefix 64:ff9b::/96
+            return True
+    if isinstance(ip, ipaddress.IPv4Address) and (int(ip) & 0xFFC00000) == 0x64400000:
+        # RFC 6598 CGNAT / shared address space 100.64.0.0/10
+        return True
     return (
         ip.is_private or ip.is_loopback or ip.is_link_local
         or ip.is_multicast or ip.is_reserved or ip.is_unspecified
@@ -599,20 +692,28 @@ async def close_shared_clients() -> None:
         _shared_clients.clear()
 
 
-async def _fetch_with_redirects(url: str, verify: bool) -> Tuple[httpx.Response, bytes, str]:
-    """Issue the request, following redirects manually (up to MAX_REDIRECTS)
-    so the SSRF guard can be re-applied to every hop's target — not just the
-    initial URL. Streams the body with a hard MAX_RESPONSE_BYTES cap enforced
-    DURING download (rather than trimming an already-fully-buffered string
-    afterward, which does nothing to bound memory use for a huge or
-    slow-drip response).
+def _allow_insecure_tls() -> bool:
+    return os.getenv("SSENSE_ALLOW_INSECURE_TLS", "").strip().lower() in ("1", "true", "yes")
 
-    Returns (response, body_bytes, final_url). Raises _FetchRefused if the
-    guard rejects any hop, _TlsVerificationFailed if `verify=True` and the
-    handshake fails on a certificate problem specifically, or lets
+
+async def _fetch_with_redirects(
+    url: str,
+    verify: bool,
+    remaining_hops: int = MAX_REDIRECTS,
+) -> Tuple[httpx.Response, bytes, str, int]:
+    """Issue the request, following redirects manually (sharing a single
+    remaining-hops budget across HTTP + meta-refresh redirects) so the SSRF
+    guard can be re-applied to every hop's target — not just the initial URL.
+    Streams the body with a hard MAX_RESPONSE_BYTES cap enforced DURING
+    download.
+
+    Returns (response, body_bytes, final_url, hops_left). Raises _FetchRefused
+    if the guard rejects any hop, _TlsVerificationFailed if `verify=True` and
+    the handshake fails on a certificate problem specifically, or lets
     httpx.TimeoutException / other exceptions propagate as-is.
     """
     current_url = url
+    hops_left = remaining_hops
     # Inject a Referer header matching the target site — many WAFs reject
     # requests with no Referer since real browsers always send one.
     parts = urlsplit(url)
@@ -621,7 +722,7 @@ async def _fetch_with_redirects(url: str, verify: bool) -> Tuple[httpx.Response,
         "Referer": f"{parts.scheme}://{parts.netloc}/",
     }
     client = await _get_shared_client(verify)
-    for _hop in range(MAX_REDIRECTS + 1):
+    while True:
         try:
             request = client.build_request("GET", current_url, headers=fetch_headers)
             resp = await client.send(request, follow_redirects=False, stream=True)
@@ -633,6 +734,9 @@ async def _fetch_with_redirects(url: str, verify: bool) -> Tuple[httpx.Response,
         if resp.is_redirect:
             next_url = resp.headers.get("location")
             await resp.aclose()
+            if hops_left <= 0:
+                raise RuntimeError(f"Too many redirects (> {MAX_REDIRECTS}) starting from {url}.")
+            hops_left -= 1
             if not next_url:
                 raise RuntimeError(f"Redirect from {current_url} had no Location header.")
             # Resolve relative redirects against the current URL.
@@ -652,15 +756,14 @@ async def _fetch_with_redirects(url: str, verify: bool) -> Tuple[httpx.Response,
         # cap is exceeded, instead of only checking it once everything
         # has already been buffered into memory.
         body = bytearray()
-        async for chunk in resp.aiter_bytes():
-            body.extend(chunk)
-            if len(body) > MAX_RESPONSE_BYTES:
-                await resp.aclose()
-                raise RuntimeError(f"Response exceeded {MAX_RESPONSE_BYTES}-byte cap; aborted mid-download.")
-        await resp.aclose()
-        return resp, bytes(body), str(resp.url)
-
-    raise RuntimeError(f"Too many redirects (> {MAX_REDIRECTS}) starting from {url}.")
+        try:
+            async for chunk in resp.aiter_bytes():
+                body.extend(chunk)
+                if len(body) > MAX_RESPONSE_BYTES:
+                    raise RuntimeError(f"Response exceeded {MAX_RESPONSE_BYTES}-byte cap; aborted mid-download.")
+        finally:
+            await resp.aclose()
+        return resp, bytes(body), str(resp.url), hops_left
 
 
 # ─── Main async fetch entry point ─────────────────────────────────────────────
@@ -677,13 +780,13 @@ async def fetch_policy(url: str, force: bool = False) -> FetchResult:
 
     result = await _do_fetch(url)
 
-    # Only cache successful fetches; let errors be re-tried immediately
-    if result.ok:
+    # Only cache successful, non-stub fetches; let errors/stubs be re-tried immediately
+    if result.ok and not result.is_policy_stub:
         _fetch_cache_put(url, result)
     return result
 
 
-async def _do_fetch(url: str, _hops: int = 0) -> FetchResult:
+async def _do_fetch(url: str, _remaining_hops: int = MAX_REDIRECTS) -> FetchResult:
     t0 = time.monotonic()
 
     guard_err = _validate_fetch_url(url)
@@ -696,16 +799,27 @@ async def _do_fetch(url: str, _hops: int = 0) -> FetchResult:
         )
 
     final_url = url
+    hops_left = _remaining_hops
     try:
-        resp, body, final_url = await _fetch_with_redirects(url, verify=True)
+        resp, body, final_url, hops_left = await _fetch_with_redirects(
+            url, verify=True, remaining_hops=_remaining_hops
+        )
     except _TlsVerificationFailed:
-        # BUG FIX: verify=False used to be applied unconditionally to every
-        # fetch (blanket MITM exposure) just to accommodate the occasional
-        # policy page with an expired/self-signed cert. Now: verify normally,
-        # and only fall back to an unverified retry on an actual TLS failure.
-        print(f"⚠️  [PolicyFetcher] TLS verification failed for {url[:80]}… retrying unverified.")
+        if not _allow_insecure_tls():
+            return FetchResult(
+                text="", policy_hash="", policy_url=final_url,
+                fetch_ms=int((time.monotonic() - t0) * 1000),
+                char_count=0, stripped_line_count=0, truncated=False,
+                error=(
+                    "TLS certificate verification failed. Set "
+                    "SSENSE_ALLOW_INSECURE_TLS=true only if you explicitly accept insecure fallback."
+                ),
+            )
+        print(f"⚠️  [PolicyFetcher] TLS verification failed for {url[:80]}… retrying unverified (SSENSE_ALLOW_INSECURE_TLS=true).")
         try:
-            resp, body, final_url = await _fetch_with_redirects(url, verify=False)
+            resp, body, final_url, hops_left = await _fetch_with_redirects(
+                url, verify=False, remaining_hops=_remaining_hops
+            )
         except _FetchRefused as exc:
             return FetchResult(
                 text="", policy_hash="", policy_url=exc.url, fetch_ms=int((time.monotonic() - t0) * 1000),
@@ -747,7 +861,7 @@ async def _do_fetch(url: str, _hops: int = 0) -> FetchResult:
     fetch_ms = int((time.monotonic() - t0) * 1000)
 
     content_type = resp.headers.get("content-type", "")
-    if "pdf" in content_type or bytes(body[:5]) == b"%PDF-":
+    if "pdf" in content_type.lower() or bytes(body[:5]) == b"%PDF-":
         return FetchResult(
             text="", policy_hash="", policy_url=final_url,
             fetch_ms=fetch_ms, char_count=0, stripped_line_count=0,
@@ -779,16 +893,28 @@ async def _do_fetch(url: str, _hops: int = 0) -> FetchResult:
     # ── Client-side meta refresh follower ──────────────────────────────────
     # Google (google.com/policies/privacy/) and enterprise portals return 200
     # with an HTML redirect shell: <meta http-equiv="refresh" content="0; URL=...">
-    if _hops < MAX_REDIRECTS:
-        refresh_match = _META_REFRESH_RE.search(html) or _META_REFRESH_RE_ALT.search(html)
-        if refresh_match:
-            target_path = refresh_match.group(1).strip("'\"")
-            target_url = str(httpx.URL(final_url).join(target_path))
-            if target_url != final_url:
-                guard_err = _validate_fetch_url(target_url)
-                if not guard_err:
-                    print(f"🔄 [PolicyFetcher] Following client-side meta refresh: {final_url} → {target_url}")
-                    return await _do_fetch(target_url, _hops=_hops + 1)
+    refresh_match = _META_REFRESH_RE.search(html) or _META_REFRESH_RE_ALT.search(html)
+    if refresh_match:
+        target_path = refresh_match.group(1).strip("'\"")
+        target_url = str(httpx.URL(final_url).join(target_path))
+        if target_url != final_url:
+            guard_err = _validate_fetch_url(target_url)
+            if guard_err:
+                return FetchResult(
+                    text="", policy_hash="", policy_url=target_url,
+                    fetch_ms=int((time.monotonic() - t0) * 1000),
+                    char_count=0, stripped_line_count=0, truncated=False,
+                    error=f"Refused: meta-refresh redirect target — {guard_err}",
+                )
+            if hops_left <= 0:
+                return FetchResult(
+                    text="", policy_hash="", policy_url=target_url,
+                    fetch_ms=int((time.monotonic() - t0) * 1000),
+                    char_count=0, stripped_line_count=0, truncated=False,
+                    error=f"Too many redirects (> {MAX_REDIRECTS}) starting from {url}.",
+                )
+            print(f"🔄 [PolicyFetcher] Following client-side meta refresh: {final_url} → {target_url}")
+            return await _do_fetch(target_url, _remaining_hops=hops_left - 1)
 
     # ── Parse ──────────────────────────────────────────────────────────────
     try:
@@ -796,10 +922,15 @@ async def _do_fetch(url: str, _hops: int = 0) -> FetchResult:
     except Exception:
         soup = BeautifulSoup(html, "html.parser")
 
+    # Capture <title> before noise stripping so 404/error pages are detected cleanly
+    page_title = soup.title.get_text(" ", strip=True) if soup.title else ""
+
     # Remove comments and noise elements in one pass
     for node in soup.find_all(string=lambda t: isinstance(t, Comment)):
         node.extract()
     for tag in soup.find_all(True):
+        if getattr(tag, "decomposed", False):
+            continue
         if _is_noise_element(tag):
             tag.decompose()
 
@@ -830,10 +961,31 @@ async def _do_fetch(url: str, _hops: int = 0) -> FetchResult:
             ),
         )
 
+    # ── 404 / TOC stub detection ───────────────────────────────────────────
+    stub_reason = _detect_policy_stub(clean, page_title=page_title)
+    if stub_reason:
+        print(f"⚠️  [PolicyFetcher] {final_url[:60]}… flagged as policy stub: {stub_reason}")
+        return FetchResult(
+            text=clean,
+            policy_hash=_sha256(clean),
+            policy_url=final_url,
+            fetch_ms=int((time.monotonic() - t0) * 1000),
+            char_count=len(clean),
+            stripped_line_count=stripped,
+            truncated=False,
+            error=f"Policy stub detected: {stub_reason}",
+            is_policy_stub=True,
+            stub_reason=stub_reason,
+        )
+
     # ── Truncation ─────────────────────────────────────────────────────────
     truncated = len(clean) > MAX_POLICY_CHARS
     if truncated:
-        clean = clean[:MAX_POLICY_CHARS]
+        cut = clean[:MAX_POLICY_CHARS]
+        last_space = cut.rfind(" ")
+        if last_space > MAX_POLICY_CHARS // 2:
+            cut = cut[:last_space]
+        clean = cut
 
     policy_hash = _sha256(clean)
     total_ms    = int((time.monotonic() - t0) * 1000)

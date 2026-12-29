@@ -1,0 +1,1984 @@
+{
+  "policies": 30,
+  "no_slm": false,
+  "deterministic_timing": {
+    "scl_regex_seconds": 0.4532,
+    "statutory_engine_seconds": 2.4365
+  },
+  "conditions": {
+    "scl_regex_only": {
+      "tp": 10,
+      "fp": 0,
+      "fn": 246,
+      "tn": 524,
+      "precision": 1.0,
+      "recall": 0.0390625,
+      "micro_f1": 0.07518796992481203,
+      "macro_f1_types_in_gold": 0.04036276223776224,
+      "types_in_gold": 20,
+      "balanced_accuracy": 0.51953125,
+      "mcc": 0.1630423018967538,
+      "per_type": {
+        "PURPOSE_LIMITATION_VIOLATION": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 25,
+          "f1": 0.0
+        },
+        "CONSENT_NOT_FREE_OR_SPECIFIC": {
+          "tp": 5,
+          "fp": 0,
+          "fn": 22,
+          "f1": 0.3125
+        },
+        "LEGITIMATE_USES_ABUSE": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 12,
+          "f1": 0.25
+        },
+        "NOTICE_INADEQUATE": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 22,
+          "f1": 0.15384615384615385
+        },
+        "DATA_RETENTION_LIMIT_EXCEEDED": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 20,
+          "f1": 0.09090909090909091
+        },
+        "ERASURE_NOTICE_PERIOD_VIOLATION": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 2,
+          "f1": 0.0
+        },
+        "LOG_RETENTION_MANDATE_VIOLATION": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "f1": 0.0
+        },
+        "CHILD_CONSENT_VIOLATION": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 17,
+          "f1": 0.0
+        },
+        "SECURITY_SAFEGUARDS_MISSING": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 6,
+          "f1": 0.0
+        },
+        "GRIEVANCE_REDRESSAL_INADEQUATE": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 23,
+          "f1": 0.0
+        },
+        "BREACH_NOTIFICATION_FAILURE": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 4,
+          "f1": 0.0
+        },
+        "PROCESSOR_ACCOUNTABILITY_VIOLATION": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 10,
+          "f1": 0.0
+        },
+        "CROSS_BORDER_TRANSFER_VIOLATION": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 11,
+          "f1": 0.0
+        },
+        "LANGUAGE_ACCESSIBILITY": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 2,
+          "f1": 0.0
+        },
+        "RIGHTS_IMPLEMENTATION_VIOLATION": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 23,
+          "f1": 0.0
+        },
+        "DATA_ACCURACY_COMPLETENESS_VIOLATION": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 3,
+          "f1": 0.0
+        },
+        "PENALTY_AVOIDANCE": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 10,
+          "f1": 0.0
+        },
+        "SCOPE_APPLICATION_EVASION": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 6,
+          "f1": 0.0
+        },
+        "ILLEGAL_EXEMPTION_CLAIM": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 5,
+          "f1": 0.0
+        },
+        "CONSENT_MECHANICS_VIOLATION": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 22,
+          "f1": 0.0
+        }
+      },
+      "ci95_bootstrap_by_policy": {
+        "micro_f1": [
+          0.03937007874015748,
+          0.10980392156862745
+        ],
+        "macro_f1_types_in_gold": [
+          0.02078853046594982,
+          0.060068002173265335
+        ]
+      },
+      "false_alarm_on_clean_policies": {
+        "k": 0,
+        "n": 2,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.6576280471103807
+        ],
+        "ucb95": 0.5749693909936536
+      },
+      "predictions": {
+        "p001.txt": [
+          "CONSENT_NOT_FREE_OR_SPECIFIC"
+        ],
+        "p002.txt": [
+          "CONSENT_NOT_FREE_OR_SPECIFIC"
+        ],
+        "p003.txt": [
+          "CONSENT_NOT_FREE_OR_SPECIFIC"
+        ],
+        "p004.txt": [
+          "CONSENT_NOT_FREE_OR_SPECIFIC"
+        ],
+        "p005.txt": [],
+        "p006.txt": [],
+        "p007.txt": [],
+        "p008.txt": [],
+        "p009.txt": [],
+        "p010.txt": [],
+        "p011.txt": [],
+        "p012.txt": [
+          "CONSENT_NOT_FREE_OR_SPECIFIC"
+        ],
+        "p013.txt": [],
+        "p014.txt": [],
+        "p015.txt": [],
+        "p016.txt": [],
+        "p017.txt": [
+          "NOTICE_INADEQUATE"
+        ],
+        "p018.txt": [
+          "DATA_RETENTION_LIMIT_EXCEEDED"
+        ],
+        "p019.txt": [],
+        "p020.txt": [],
+        "p021.txt": [
+          "LEGITIMATE_USES_ABUSE"
+        ],
+        "p022.txt": [],
+        "p023.txt": [],
+        "p024.txt": [],
+        "p025.txt": [
+          "NOTICE_INADEQUATE"
+        ],
+        "p026.txt": [],
+        "p027.txt": [],
+        "p028.txt": [],
+        "p029.txt": [
+          "LEGITIMATE_USES_ABUSE"
+        ],
+        "p030.txt": []
+      }
+    },
+    "statutory_engine_only": {
+      "tp": 32,
+      "fp": 26,
+      "fn": 224,
+      "tn": 498,
+      "precision": 0.5517241379310345,
+      "recall": 0.125,
+      "micro_f1": 0.20382165605095542,
+      "macro_f1_types_in_gold": 0.10999518999519001,
+      "types_in_gold": 20,
+      "balanced_accuracy": 0.5376908396946565,
+      "mcc": 0.13491767211787734,
+      "per_type": {
+        "PURPOSE_LIMITATION_VIOLATION": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 25,
+          "f1": 0.0
+        },
+        "CONSENT_NOT_FREE_OR_SPECIFIC": {
+          "tp": 9,
+          "fp": 0,
+          "fn": 18,
+          "f1": 0.5
+        },
+        "LEGITIMATE_USES_ABUSE": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 13,
+          "f1": 0.13333333333333333
+        },
+        "NOTICE_INADEQUATE": {
+          "tp": 3,
+          "fp": 0,
+          "fn": 21,
+          "f1": 0.2222222222222222
+        },
+        "DATA_RETENTION_LIMIT_EXCEEDED": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 20,
+          "f1": 0.09090909090909091
+        },
+        "ERASURE_NOTICE_PERIOD_VIOLATION": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 2,
+          "f1": 0.0
+        },
+        "LOG_RETENTION_MANDATE_VIOLATION": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "f1": 0.0
+        },
+        "CHILD_CONSENT_VIOLATION": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 17,
+          "f1": 0.0
+        },
+        "SECURITY_SAFEGUARDS_MISSING": {
+          "tp": 0,
+          "fp": 1,
+          "fn": 6,
+          "f1": 0.0
+        },
+        "GRIEVANCE_REDRESSAL_INADEQUATE": {
+          "tp": 7,
+          "fp": 0,
+          "fn": 16,
+          "f1": 0.4666666666666667
+        },
+        "BREACH_NOTIFICATION_FAILURE": {
+          "tp": 2,
+          "fp": 24,
+          "fn": 2,
+          "f1": 0.13333333333333333
+        },
+        "PROCESSOR_ACCOUNTABILITY_VIOLATION": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 10,
+          "f1": 0.0
+        },
+        "CROSS_BORDER_TRANSFER_VIOLATION": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 11,
+          "f1": 0.0
+        },
+        "LANGUAGE_ACCESSIBILITY": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 2,
+          "f1": 0.0
+        },
+        "RIGHTS_IMPLEMENTATION_VIOLATION": {
+          "tp": 4,
+          "fp": 0,
+          "fn": 19,
+          "f1": 0.2962962962962963
+        },
+        "DATA_ACCURACY_COMPLETENESS_VIOLATION": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 3,
+          "f1": 0.0
+        },
+        "PENALTY_AVOIDANCE": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 10,
+          "f1": 0.0
+        },
+        "SCOPE_APPLICATION_EVASION": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 6,
+          "f1": 0.0
+        },
+        "ILLEGAL_EXEMPTION_CLAIM": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 5,
+          "f1": 0.0
+        },
+        "CONSENT_MECHANICS_VIOLATION": {
+          "tp": 5,
+          "fp": 1,
+          "fn": 17,
+          "f1": 0.35714285714285715
+        }
+      },
+      "ci95_bootstrap_by_policy": {
+        "micro_f1": [
+          0.1444043321299639,
+          0.26625386996904027
+        ],
+        "macro_f1_types_in_gold": [
+          0.0811689775178619,
+          0.14662381247685086
+        ]
+      },
+      "false_alarm_on_clean_policies": {
+        "k": 1,
+        "n": 2,
+        "rate": 0.5,
+        "ci95": [
+          0.09452865480086614,
+          0.9054713451991339
+        ],
+        "ucb95": 0.8791336805777263
+      },
+      "predictions": {
+        "p001.txt": [
+          "BREACH_NOTIFICATION_FAILURE",
+          "CONSENT_NOT_FREE_OR_SPECIFIC",
+          "NOTICE_INADEQUATE"
+        ],
+        "p002.txt": [
+          "BREACH_NOTIFICATION_FAILURE",
+          "CONSENT_MECHANICS_VIOLATION"
+        ],
+        "p003.txt": [
+          "BREACH_NOTIFICATION_FAILURE",
+          "CONSENT_MECHANICS_VIOLATION",
+          "CONSENT_NOT_FREE_OR_SPECIFIC",
+          "RIGHTS_IMPLEMENTATION_VIOLATION"
+        ],
+        "p004.txt": [
+          "BREACH_NOTIFICATION_FAILURE",
+          "CONSENT_MECHANICS_VIOLATION",
+          "CONSENT_NOT_FREE_OR_SPECIFIC"
+        ],
+        "p005.txt": [],
+        "p006.txt": [
+          "BREACH_NOTIFICATION_FAILURE",
+          "GRIEVANCE_REDRESSAL_INADEQUATE"
+        ],
+        "p007.txt": [
+          "BREACH_NOTIFICATION_FAILURE"
+        ],
+        "p008.txt": [
+          "BREACH_NOTIFICATION_FAILURE"
+        ],
+        "p009.txt": [
+          "BREACH_NOTIFICATION_FAILURE",
+          "RIGHTS_IMPLEMENTATION_VIOLATION"
+        ],
+        "p010.txt": [],
+        "p011.txt": [
+          "BREACH_NOTIFICATION_FAILURE"
+        ],
+        "p012.txt": [
+          "BREACH_NOTIFICATION_FAILURE",
+          "CONSENT_NOT_FREE_OR_SPECIFIC"
+        ],
+        "p013.txt": [
+          "BREACH_NOTIFICATION_FAILURE",
+          "CONSENT_NOT_FREE_OR_SPECIFIC",
+          "GRIEVANCE_REDRESSAL_INADEQUATE",
+          "NOTICE_INADEQUATE",
+          "RIGHTS_IMPLEMENTATION_VIOLATION"
+        ],
+        "p014.txt": [
+          "BREACH_NOTIFICATION_FAILURE",
+          "CONSENT_MECHANICS_VIOLATION",
+          "CONSENT_NOT_FREE_OR_SPECIFIC"
+        ],
+        "p015.txt": [
+          "BREACH_NOTIFICATION_FAILURE",
+          "CONSENT_MECHANICS_VIOLATION"
+        ],
+        "p016.txt": [
+          "BREACH_NOTIFICATION_FAILURE"
+        ],
+        "p017.txt": [
+          "BREACH_NOTIFICATION_FAILURE",
+          "GRIEVANCE_REDRESSAL_INADEQUATE"
+        ],
+        "p018.txt": [
+          "BREACH_NOTIFICATION_FAILURE",
+          "CONSENT_NOT_FREE_OR_SPECIFIC",
+          "DATA_RETENTION_LIMIT_EXCEEDED"
+        ],
+        "p019.txt": [
+          "BREACH_NOTIFICATION_FAILURE",
+          "CONSENT_NOT_FREE_OR_SPECIFIC",
+          "GRIEVANCE_REDRESSAL_INADEQUATE"
+        ],
+        "p020.txt": [
+          "BREACH_NOTIFICATION_FAILURE",
+          "CONSENT_NOT_FREE_OR_SPECIFIC"
+        ],
+        "p021.txt": [
+          "BREACH_NOTIFICATION_FAILURE",
+          "LEGITIMATE_USES_ABUSE",
+          "SECURITY_SAFEGUARDS_MISSING"
+        ],
+        "p022.txt": [
+          "BREACH_NOTIFICATION_FAILURE",
+          "RIGHTS_IMPLEMENTATION_VIOLATION"
+        ],
+        "p023.txt": [
+          "BREACH_NOTIFICATION_FAILURE"
+        ],
+        "p024.txt": [
+          "CONSENT_MECHANICS_VIOLATION"
+        ],
+        "p025.txt": [
+          "BREACH_NOTIFICATION_FAILURE",
+          "GRIEVANCE_REDRESSAL_INADEQUATE"
+        ],
+        "p026.txt": [
+          "BREACH_NOTIFICATION_FAILURE",
+          "NOTICE_INADEQUATE"
+        ],
+        "p027.txt": [
+          "BREACH_NOTIFICATION_FAILURE"
+        ],
+        "p028.txt": [
+          "BREACH_NOTIFICATION_FAILURE",
+          "GRIEVANCE_REDRESSAL_INADEQUATE"
+        ],
+        "p029.txt": [
+          "GRIEVANCE_REDRESSAL_INADEQUATE"
+        ],
+        "p030.txt": [
+          "BREACH_NOTIFICATION_FAILURE"
+        ]
+      }
+    },
+    "deterministic_combined": {
+      "tp": 36,
+      "fp": 26,
+      "fn": 220,
+      "tn": 498,
+      "precision": 0.5806451612903226,
+      "recall": 0.140625,
+      "micro_f1": 0.22641509433962265,
+      "macro_f1_types_in_gold": 0.12398581855478408,
+      "types_in_gold": 20,
+      "balanced_accuracy": 0.5455033396946565,
+      "mcc": 0.15797953369477816,
+      "per_type": {
+        "PURPOSE_LIMITATION_VIOLATION": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 25,
+          "f1": 0.0
+        },
+        "CONSENT_NOT_FREE_OR_SPECIFIC": {
+          "tp": 10,
+          "fp": 0,
+          "fn": 17,
+          "f1": 0.5405405405405406
+        },
+        "LEGITIMATE_USES_ABUSE": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 12,
+          "f1": 0.25
+        },
+        "NOTICE_INADEQUATE": {
+          "tp": 5,
+          "fp": 0,
+          "fn": 19,
+          "f1": 0.3448275862068966
+        },
+        "DATA_RETENTION_LIMIT_EXCEEDED": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 20,
+          "f1": 0.09090909090909091
+        },
+        "ERASURE_NOTICE_PERIOD_VIOLATION": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 2,
+          "f1": 0.0
+        },
+        "LOG_RETENTION_MANDATE_VIOLATION": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "f1": 0.0
+        },
+        "CHILD_CONSENT_VIOLATION": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 17,
+          "f1": 0.0
+        },
+        "SECURITY_SAFEGUARDS_MISSING": {
+          "tp": 0,
+          "fp": 1,
+          "fn": 6,
+          "f1": 0.0
+        },
+        "GRIEVANCE_REDRESSAL_INADEQUATE": {
+          "tp": 7,
+          "fp": 0,
+          "fn": 16,
+          "f1": 0.4666666666666667
+        },
+        "BREACH_NOTIFICATION_FAILURE": {
+          "tp": 2,
+          "fp": 24,
+          "fn": 2,
+          "f1": 0.13333333333333333
+        },
+        "PROCESSOR_ACCOUNTABILITY_VIOLATION": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 10,
+          "f1": 0.0
+        },
+        "CROSS_BORDER_TRANSFER_VIOLATION": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 11,
+          "f1": 0.0
+        },
+        "LANGUAGE_ACCESSIBILITY": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 2,
+          "f1": 0.0
+        },
+        "RIGHTS_IMPLEMENTATION_VIOLATION": {
+          "tp": 4,
+          "fp": 0,
+          "fn": 19,
+          "f1": 0.2962962962962963
+        },
+        "DATA_ACCURACY_COMPLETENESS_VIOLATION": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 3,
+          "f1": 0.0
+        },
+        "PENALTY_AVOIDANCE": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 10,
+          "f1": 0.0
+        },
+        "SCOPE_APPLICATION_EVASION": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 6,
+          "f1": 0.0
+        },
+        "ILLEGAL_EXEMPTION_CLAIM": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 5,
+          "f1": 0.0
+        },
+        "CONSENT_MECHANICS_VIOLATION": {
+          "tp": 5,
+          "fp": 1,
+          "fn": 17,
+          "f1": 0.35714285714285715
+        }
+      },
+      "ci95_bootstrap_by_policy": {
+        "micro_f1": [
+          0.16519174041297935,
+          0.28846153846153844
+        ],
+        "macro_f1_types_in_gold": [
+          0.09327448668827978,
+          0.1601633969973034
+        ]
+      },
+      "false_alarm_on_clean_policies": {
+        "k": 1,
+        "n": 2,
+        "rate": 0.5,
+        "ci95": [
+          0.09452865480086614,
+          0.9054713451991339
+        ],
+        "ucb95": 0.8791336805777263
+      },
+      "predictions": {
+        "p001.txt": [
+          "BREACH_NOTIFICATION_FAILURE",
+          "CONSENT_NOT_FREE_OR_SPECIFIC",
+          "NOTICE_INADEQUATE"
+        ],
+        "p002.txt": [
+          "BREACH_NOTIFICATION_FAILURE",
+          "CONSENT_MECHANICS_VIOLATION",
+          "CONSENT_NOT_FREE_OR_SPECIFIC"
+        ],
+        "p003.txt": [
+          "BREACH_NOTIFICATION_FAILURE",
+          "CONSENT_MECHANICS_VIOLATION",
+          "CONSENT_NOT_FREE_OR_SPECIFIC",
+          "RIGHTS_IMPLEMENTATION_VIOLATION"
+        ],
+        "p004.txt": [
+          "BREACH_NOTIFICATION_FAILURE",
+          "CONSENT_MECHANICS_VIOLATION",
+          "CONSENT_NOT_FREE_OR_SPECIFIC"
+        ],
+        "p005.txt": [],
+        "p006.txt": [
+          "BREACH_NOTIFICATION_FAILURE",
+          "GRIEVANCE_REDRESSAL_INADEQUATE"
+        ],
+        "p007.txt": [
+          "BREACH_NOTIFICATION_FAILURE"
+        ],
+        "p008.txt": [
+          "BREACH_NOTIFICATION_FAILURE"
+        ],
+        "p009.txt": [
+          "BREACH_NOTIFICATION_FAILURE",
+          "RIGHTS_IMPLEMENTATION_VIOLATION"
+        ],
+        "p010.txt": [],
+        "p011.txt": [
+          "BREACH_NOTIFICATION_FAILURE"
+        ],
+        "p012.txt": [
+          "BREACH_NOTIFICATION_FAILURE",
+          "CONSENT_NOT_FREE_OR_SPECIFIC"
+        ],
+        "p013.txt": [
+          "BREACH_NOTIFICATION_FAILURE",
+          "CONSENT_NOT_FREE_OR_SPECIFIC",
+          "GRIEVANCE_REDRESSAL_INADEQUATE",
+          "NOTICE_INADEQUATE",
+          "RIGHTS_IMPLEMENTATION_VIOLATION"
+        ],
+        "p014.txt": [
+          "BREACH_NOTIFICATION_FAILURE",
+          "CONSENT_MECHANICS_VIOLATION",
+          "CONSENT_NOT_FREE_OR_SPECIFIC"
+        ],
+        "p015.txt": [
+          "BREACH_NOTIFICATION_FAILURE",
+          "CONSENT_MECHANICS_VIOLATION"
+        ],
+        "p016.txt": [
+          "BREACH_NOTIFICATION_FAILURE"
+        ],
+        "p017.txt": [
+          "BREACH_NOTIFICATION_FAILURE",
+          "GRIEVANCE_REDRESSAL_INADEQUATE",
+          "NOTICE_INADEQUATE"
+        ],
+        "p018.txt": [
+          "BREACH_NOTIFICATION_FAILURE",
+          "CONSENT_NOT_FREE_OR_SPECIFIC",
+          "DATA_RETENTION_LIMIT_EXCEEDED"
+        ],
+        "p019.txt": [
+          "BREACH_NOTIFICATION_FAILURE",
+          "CONSENT_NOT_FREE_OR_SPECIFIC",
+          "GRIEVANCE_REDRESSAL_INADEQUATE"
+        ],
+        "p020.txt": [
+          "BREACH_NOTIFICATION_FAILURE",
+          "CONSENT_NOT_FREE_OR_SPECIFIC"
+        ],
+        "p021.txt": [
+          "BREACH_NOTIFICATION_FAILURE",
+          "LEGITIMATE_USES_ABUSE",
+          "SECURITY_SAFEGUARDS_MISSING"
+        ],
+        "p022.txt": [
+          "BREACH_NOTIFICATION_FAILURE",
+          "RIGHTS_IMPLEMENTATION_VIOLATION"
+        ],
+        "p023.txt": [
+          "BREACH_NOTIFICATION_FAILURE"
+        ],
+        "p024.txt": [
+          "CONSENT_MECHANICS_VIOLATION"
+        ],
+        "p025.txt": [
+          "BREACH_NOTIFICATION_FAILURE",
+          "GRIEVANCE_REDRESSAL_INADEQUATE",
+          "NOTICE_INADEQUATE"
+        ],
+        "p026.txt": [
+          "BREACH_NOTIFICATION_FAILURE",
+          "NOTICE_INADEQUATE"
+        ],
+        "p027.txt": [
+          "BREACH_NOTIFICATION_FAILURE"
+        ],
+        "p028.txt": [
+          "BREACH_NOTIFICATION_FAILURE",
+          "GRIEVANCE_REDRESSAL_INADEQUATE"
+        ],
+        "p029.txt": [
+          "GRIEVANCE_REDRESSAL_INADEQUATE",
+          "LEGITIMATE_USES_ABUSE"
+        ],
+        "p030.txt": [
+          "BREACH_NOTIFICATION_FAILURE"
+        ]
+      }
+    },
+    "slm_raw": {
+      "tp": 64,
+      "fp": 42,
+      "fn": 192,
+      "tn": 482,
+      "precision": 0.6037735849056604,
+      "recall": 0.25,
+      "micro_f1": 0.35359116022099446,
+      "macro_f1_types_in_gold": 0.23940116499112002,
+      "types_in_gold": 20,
+      "balanced_accuracy": 0.5849236641221374,
+      "mcc": 0.23273487409792196,
+      "per_type": {
+        "PURPOSE_LIMITATION_VIOLATION": {
+          "tp": 4,
+          "fp": 0,
+          "fn": 21,
+          "f1": 0.27586206896551724
+        },
+        "CONSENT_NOT_FREE_OR_SPECIFIC": {
+          "tp": 5,
+          "fp": 1,
+          "fn": 22,
+          "f1": 0.30303030303030304
+        },
+        "LEGITIMATE_USES_ABUSE": {
+          "tp": 6,
+          "fp": 3,
+          "fn": 8,
+          "f1": 0.5217391304347826
+        },
+        "NOTICE_INADEQUATE": {
+          "tp": 1,
+          "fp": 1,
+          "fn": 23,
+          "f1": 0.07692307692307693
+        },
+        "DATA_RETENTION_LIMIT_EXCEEDED": {
+          "tp": 3,
+          "fp": 1,
+          "fn": 18,
+          "f1": 0.24
+        },
+        "ERASURE_NOTICE_PERIOD_VIOLATION": {
+          "tp": 0,
+          "fp": 3,
+          "fn": 2,
+          "f1": 0.0
+        },
+        "LOG_RETENTION_MANDATE_VIOLATION": {
+          "tp": 0,
+          "fp": 1,
+          "fn": 1,
+          "f1": 0.0
+        },
+        "CHILD_CONSENT_VIOLATION": {
+          "tp": 2,
+          "fp": 1,
+          "fn": 15,
+          "f1": 0.2
+        },
+        "SECURITY_SAFEGUARDS_MISSING": {
+          "tp": 2,
+          "fp": 5,
+          "fn": 4,
+          "f1": 0.3076923076923077
+        },
+        "GRIEVANCE_REDRESSAL_INADEQUATE": {
+          "tp": 7,
+          "fp": 3,
+          "fn": 16,
+          "f1": 0.42424242424242425
+        },
+        "BREACH_NOTIFICATION_FAILURE": {
+          "tp": 0,
+          "fp": 1,
+          "fn": 4,
+          "f1": 0.0
+        },
+        "PROCESSOR_ACCOUNTABILITY_VIOLATION": {
+          "tp": 2,
+          "fp": 4,
+          "fn": 8,
+          "f1": 0.25
+        },
+        "CROSS_BORDER_TRANSFER_VIOLATION": {
+          "tp": 10,
+          "fp": 9,
+          "fn": 1,
+          "f1": 0.6666666666666666
+        },
+        "LANGUAGE_ACCESSIBILITY": {
+          "tp": 0,
+          "fp": 1,
+          "fn": 2,
+          "f1": 0.0
+        },
+        "RIGHTS_IMPLEMENTATION_VIOLATION": {
+          "tp": 9,
+          "fp": 1,
+          "fn": 14,
+          "f1": 0.5454545454545454
+        },
+        "DATA_ACCURACY_COMPLETENESS_VIOLATION": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 3,
+          "f1": 0.0
+        },
+        "PENALTY_AVOIDANCE": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 9,
+          "f1": 0.18181818181818182
+        },
+        "SCOPE_APPLICATION_EVASION": {
+          "tp": 1,
+          "fp": 3,
+          "fn": 5,
+          "f1": 0.2
+        },
+        "ILLEGAL_EXEMPTION_CLAIM": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 5,
+          "f1": 0.0
+        },
+        "CONSENT_MECHANICS_VIOLATION": {
+          "tp": 11,
+          "fp": 4,
+          "fn": 11,
+          "f1": 0.5945945945945946
+        }
+      },
+      "ci95_bootstrap_by_policy": {
+        "micro_f1": [
+          0.2841225626740947,
+          0.42048517520215634
+        ],
+        "macro_f1_types_in_gold": [
+          0.18646159722630312,
+          0.29719041317767575
+        ]
+      },
+      "false_alarm_on_clean_policies": {
+        "k": 2,
+        "n": 2,
+        "rate": 1.0,
+        "ci95": [
+          0.34237195288961925,
+          1.0
+        ],
+        "ucb95": 1.0
+      },
+      "predictions": {
+        "p001.txt": [
+          "CONSENT_MECHANICS_VIOLATION",
+          "LEGITIMATE_USES_ABUSE",
+          "SECURITY_SAFEGUARDS_MISSING"
+        ],
+        "p002.txt": [
+          "CONSENT_NOT_FREE_OR_SPECIFIC",
+          "CROSS_BORDER_TRANSFER_VIOLATION",
+          "GRIEVANCE_REDRESSAL_INADEQUATE",
+          "LEGITIMATE_USES_ABUSE",
+          "RIGHTS_IMPLEMENTATION_VIOLATION",
+          "SECURITY_SAFEGUARDS_MISSING"
+        ],
+        "p003.txt": [
+          "CROSS_BORDER_TRANSFER_VIOLATION",
+          "SCOPE_APPLICATION_EVASION"
+        ],
+        "p004.txt": [
+          "CONSENT_MECHANICS_VIOLATION",
+          "CROSS_BORDER_TRANSFER_VIOLATION",
+          "DATA_RETENTION_LIMIT_EXCEEDED"
+        ],
+        "p005.txt": [
+          "CHILD_CONSENT_VIOLATION",
+          "RIGHTS_IMPLEMENTATION_VIOLATION"
+        ],
+        "p006.txt": [
+          "RIGHTS_IMPLEMENTATION_VIOLATION"
+        ],
+        "p007.txt": [
+          "LEGITIMATE_USES_ABUSE",
+          "PROCESSOR_ACCOUNTABILITY_VIOLATION",
+          "RIGHTS_IMPLEMENTATION_VIOLATION"
+        ],
+        "p008.txt": [
+          "CONSENT_MECHANICS_VIOLATION",
+          "CROSS_BORDER_TRANSFER_VIOLATION",
+          "SECURITY_SAFEGUARDS_MISSING"
+        ],
+        "p009.txt": [
+          "CROSS_BORDER_TRANSFER_VIOLATION",
+          "GRIEVANCE_REDRESSAL_INADEQUATE",
+          "PROCESSOR_ACCOUNTABILITY_VIOLATION",
+          "PURPOSE_LIMITATION_VIOLATION",
+          "SECURITY_SAFEGUARDS_MISSING"
+        ],
+        "p010.txt": [
+          "CONSENT_NOT_FREE_OR_SPECIFIC",
+          "DATA_RETENTION_LIMIT_EXCEEDED",
+          "ERASURE_NOTICE_PERIOD_VIOLATION",
+          "LEGITIMATE_USES_ABUSE",
+          "NOTICE_INADEQUATE",
+          "PROCESSOR_ACCOUNTABILITY_VIOLATION",
+          "RIGHTS_IMPLEMENTATION_VIOLATION"
+        ],
+        "p011.txt": [
+          "GRIEVANCE_REDRESSAL_INADEQUATE",
+          "PROCESSOR_ACCOUNTABILITY_VIOLATION"
+        ],
+        "p012.txt": [
+          "CROSS_BORDER_TRANSFER_VIOLATION",
+          "PROCESSOR_ACCOUNTABILITY_VIOLATION",
+          "SECURITY_SAFEGUARDS_MISSING"
+        ],
+        "p013.txt": [
+          "CONSENT_MECHANICS_VIOLATION",
+          "CROSS_BORDER_TRANSFER_VIOLATION",
+          "NOTICE_INADEQUATE"
+        ],
+        "p014.txt": [
+          "CONSENT_NOT_FREE_OR_SPECIFIC",
+          "CROSS_BORDER_TRANSFER_VIOLATION",
+          "PENALTY_AVOIDANCE"
+        ],
+        "p015.txt": [
+          "CONSENT_MECHANICS_VIOLATION",
+          "CROSS_BORDER_TRANSFER_VIOLATION",
+          "DATA_RETENTION_LIMIT_EXCEEDED",
+          "GRIEVANCE_REDRESSAL_INADEQUATE",
+          "PURPOSE_LIMITATION_VIOLATION",
+          "SCOPE_APPLICATION_EVASION"
+        ],
+        "p016.txt": [
+          "CHILD_CONSENT_VIOLATION",
+          "CONSENT_MECHANICS_VIOLATION",
+          "CONSENT_NOT_FREE_OR_SPECIFIC",
+          "CROSS_BORDER_TRANSFER_VIOLATION",
+          "GRIEVANCE_REDRESSAL_INADEQUATE",
+          "LEGITIMATE_USES_ABUSE",
+          "SECURITY_SAFEGUARDS_MISSING"
+        ],
+        "p017.txt": [
+          "CROSS_BORDER_TRANSFER_VIOLATION",
+          "GRIEVANCE_REDRESSAL_INADEQUATE",
+          "SCOPE_APPLICATION_EVASION"
+        ],
+        "p018.txt": [
+          "CONSENT_MECHANICS_VIOLATION",
+          "CROSS_BORDER_TRANSFER_VIOLATION",
+          "ERASURE_NOTICE_PERIOD_VIOLATION",
+          "LEGITIMATE_USES_ABUSE"
+        ],
+        "p019.txt": [
+          "BREACH_NOTIFICATION_FAILURE",
+          "CONSENT_NOT_FREE_OR_SPECIFIC",
+          "SCOPE_APPLICATION_EVASION",
+          "SECURITY_SAFEGUARDS_MISSING"
+        ],
+        "p020.txt": [
+          "CONSENT_MECHANICS_VIOLATION",
+          "CROSS_BORDER_TRANSFER_VIOLATION",
+          "GRIEVANCE_REDRESSAL_INADEQUATE",
+          "LOG_RETENTION_MANDATE_VIOLATION"
+        ],
+        "p021.txt": [
+          "CROSS_BORDER_TRANSFER_VIOLATION",
+          "LEGITIMATE_USES_ABUSE",
+          "PURPOSE_LIMITATION_VIOLATION",
+          "RIGHTS_IMPLEMENTATION_VIOLATION"
+        ],
+        "p022.txt": [
+          "GRIEVANCE_REDRESSAL_INADEQUATE"
+        ],
+        "p023.txt": [
+          "CONSENT_MECHANICS_VIOLATION",
+          "GRIEVANCE_REDRESSAL_INADEQUATE",
+          "LEGITIMATE_USES_ABUSE"
+        ],
+        "p024.txt": [
+          "CHILD_CONSENT_VIOLATION",
+          "CONSENT_MECHANICS_VIOLATION"
+        ],
+        "p025.txt": [
+          "CONSENT_MECHANICS_VIOLATION",
+          "CROSS_BORDER_TRANSFER_VIOLATION",
+          "ERASURE_NOTICE_PERIOD_VIOLATION",
+          "RIGHTS_IMPLEMENTATION_VIOLATION"
+        ],
+        "p026.txt": [
+          "CONSENT_MECHANICS_VIOLATION",
+          "PROCESSOR_ACCOUNTABILITY_VIOLATION",
+          "RIGHTS_IMPLEMENTATION_VIOLATION"
+        ],
+        "p027.txt": [
+          "CONSENT_NOT_FREE_OR_SPECIFIC",
+          "CROSS_BORDER_TRANSFER_VIOLATION",
+          "GRIEVANCE_REDRESSAL_INADEQUATE"
+        ],
+        "p028.txt": [
+          "CONSENT_MECHANICS_VIOLATION",
+          "CROSS_BORDER_TRANSFER_VIOLATION",
+          "DATA_RETENTION_LIMIT_EXCEEDED",
+          "LANGUAGE_ACCESSIBILITY",
+          "RIGHTS_IMPLEMENTATION_VIOLATION"
+        ],
+        "p029.txt": [
+          "CONSENT_MECHANICS_VIOLATION",
+          "CROSS_BORDER_TRANSFER_VIOLATION",
+          "LEGITIMATE_USES_ABUSE",
+          "PURPOSE_LIMITATION_VIOLATION"
+        ],
+        "p030.txt": [
+          "CONSENT_MECHANICS_VIOLATION",
+          "CROSS_BORDER_TRANSFER_VIOLATION",
+          "RIGHTS_IMPLEMENTATION_VIOLATION"
+        ]
+      }
+    },
+    "slm_verified": {
+      "tp": 59,
+      "fp": 41,
+      "fn": 197,
+      "tn": 483,
+      "precision": 0.59,
+      "recall": 0.23046875,
+      "micro_f1": 0.33146067415730335,
+      "macro_f1_types_in_gold": 0.22801136476136477,
+      "types_in_gold": 20,
+      "balanced_accuracy": 0.5761122375954199,
+      "mcc": 0.21380391591764591,
+      "per_type": {
+        "PURPOSE_LIMITATION_VIOLATION": {
+          "tp": 3,
+          "fp": 0,
+          "fn": 22,
+          "f1": 0.21428571428571427
+        },
+        "CONSENT_NOT_FREE_OR_SPECIFIC": {
+          "tp": 5,
+          "fp": 1,
+          "fn": 22,
+          "f1": 0.30303030303030304
+        },
+        "LEGITIMATE_USES_ABUSE": {
+          "tp": 6,
+          "fp": 2,
+          "fn": 8,
+          "f1": 0.5454545454545454
+        },
+        "NOTICE_INADEQUATE": {
+          "tp": 1,
+          "fp": 1,
+          "fn": 23,
+          "f1": 0.07692307692307693
+        },
+        "DATA_RETENTION_LIMIT_EXCEEDED": {
+          "tp": 3,
+          "fp": 1,
+          "fn": 18,
+          "f1": 0.24
+        },
+        "ERASURE_NOTICE_PERIOD_VIOLATION": {
+          "tp": 0,
+          "fp": 3,
+          "fn": 2,
+          "f1": 0.0
+        },
+        "LOG_RETENTION_MANDATE_VIOLATION": {
+          "tp": 0,
+          "fp": 1,
+          "fn": 1,
+          "f1": 0.0
+        },
+        "CHILD_CONSENT_VIOLATION": {
+          "tp": 2,
+          "fp": 1,
+          "fn": 15,
+          "f1": 0.2
+        },
+        "SECURITY_SAFEGUARDS_MISSING": {
+          "tp": 2,
+          "fp": 5,
+          "fn": 4,
+          "f1": 0.3076923076923077
+        },
+        "GRIEVANCE_REDRESSAL_INADEQUATE": {
+          "tp": 6,
+          "fp": 3,
+          "fn": 17,
+          "f1": 0.375
+        },
+        "BREACH_NOTIFICATION_FAILURE": {
+          "tp": 0,
+          "fp": 1,
+          "fn": 4,
+          "f1": 0.0
+        },
+        "PROCESSOR_ACCOUNTABILITY_VIOLATION": {
+          "tp": 2,
+          "fp": 4,
+          "fn": 8,
+          "f1": 0.25
+        },
+        "CROSS_BORDER_TRANSFER_VIOLATION": {
+          "tp": 8,
+          "fp": 9,
+          "fn": 3,
+          "f1": 0.5714285714285714
+        },
+        "LANGUAGE_ACCESSIBILITY": {
+          "tp": 0,
+          "fp": 1,
+          "fn": 2,
+          "f1": 0.0
+        },
+        "RIGHTS_IMPLEMENTATION_VIOLATION": {
+          "tp": 8,
+          "fp": 1,
+          "fn": 15,
+          "f1": 0.5
+        },
+        "DATA_ACCURACY_COMPLETENESS_VIOLATION": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 3,
+          "f1": 0.0
+        },
+        "PENALTY_AVOIDANCE": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 9,
+          "f1": 0.18181818181818182
+        },
+        "SCOPE_APPLICATION_EVASION": {
+          "tp": 1,
+          "fp": 3,
+          "fn": 5,
+          "f1": 0.2
+        },
+        "ILLEGAL_EXEMPTION_CLAIM": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 5,
+          "f1": 0.0
+        },
+        "CONSENT_MECHANICS_VIOLATION": {
+          "tp": 11,
+          "fp": 4,
+          "fn": 11,
+          "f1": 0.5945945945945946
+        }
+      },
+      "ci95_bootstrap_by_policy": {
+        "micro_f1": [
+          0.26332288401253917,
+          0.3978201634877384
+        ],
+        "macro_f1_types_in_gold": [
+          0.17256203403911383,
+          0.2867552442767164
+        ]
+      },
+      "false_alarm_on_clean_policies": {
+        "k": 2,
+        "n": 2,
+        "rate": 1.0,
+        "ci95": [
+          0.34237195288961925,
+          1.0
+        ],
+        "ucb95": 1.0
+      },
+      "predictions": {
+        "p001.txt": [
+          "CONSENT_MECHANICS_VIOLATION",
+          "SECURITY_SAFEGUARDS_MISSING"
+        ],
+        "p002.txt": [
+          "CONSENT_NOT_FREE_OR_SPECIFIC",
+          "CROSS_BORDER_TRANSFER_VIOLATION",
+          "GRIEVANCE_REDRESSAL_INADEQUATE",
+          "LEGITIMATE_USES_ABUSE",
+          "RIGHTS_IMPLEMENTATION_VIOLATION",
+          "SECURITY_SAFEGUARDS_MISSING"
+        ],
+        "p003.txt": [
+          "CROSS_BORDER_TRANSFER_VIOLATION",
+          "SCOPE_APPLICATION_EVASION"
+        ],
+        "p004.txt": [
+          "CONSENT_MECHANICS_VIOLATION",
+          "CROSS_BORDER_TRANSFER_VIOLATION",
+          "DATA_RETENTION_LIMIT_EXCEEDED"
+        ],
+        "p005.txt": [
+          "CHILD_CONSENT_VIOLATION",
+          "RIGHTS_IMPLEMENTATION_VIOLATION"
+        ],
+        "p006.txt": [
+          "RIGHTS_IMPLEMENTATION_VIOLATION"
+        ],
+        "p007.txt": [
+          "LEGITIMATE_USES_ABUSE",
+          "PROCESSOR_ACCOUNTABILITY_VIOLATION",
+          "RIGHTS_IMPLEMENTATION_VIOLATION"
+        ],
+        "p008.txt": [
+          "CONSENT_MECHANICS_VIOLATION",
+          "CROSS_BORDER_TRANSFER_VIOLATION",
+          "SECURITY_SAFEGUARDS_MISSING"
+        ],
+        "p009.txt": [
+          "CROSS_BORDER_TRANSFER_VIOLATION",
+          "GRIEVANCE_REDRESSAL_INADEQUATE",
+          "PROCESSOR_ACCOUNTABILITY_VIOLATION",
+          "SECURITY_SAFEGUARDS_MISSING"
+        ],
+        "p010.txt": [
+          "CONSENT_NOT_FREE_OR_SPECIFIC",
+          "DATA_RETENTION_LIMIT_EXCEEDED",
+          "ERASURE_NOTICE_PERIOD_VIOLATION",
+          "LEGITIMATE_USES_ABUSE",
+          "NOTICE_INADEQUATE",
+          "PROCESSOR_ACCOUNTABILITY_VIOLATION",
+          "RIGHTS_IMPLEMENTATION_VIOLATION"
+        ],
+        "p011.txt": [
+          "GRIEVANCE_REDRESSAL_INADEQUATE",
+          "PROCESSOR_ACCOUNTABILITY_VIOLATION"
+        ],
+        "p012.txt": [
+          "CROSS_BORDER_TRANSFER_VIOLATION",
+          "PROCESSOR_ACCOUNTABILITY_VIOLATION",
+          "SECURITY_SAFEGUARDS_MISSING"
+        ],
+        "p013.txt": [
+          "CONSENT_MECHANICS_VIOLATION",
+          "CROSS_BORDER_TRANSFER_VIOLATION",
+          "NOTICE_INADEQUATE"
+        ],
+        "p014.txt": [
+          "CONSENT_NOT_FREE_OR_SPECIFIC",
+          "CROSS_BORDER_TRANSFER_VIOLATION",
+          "PENALTY_AVOIDANCE"
+        ],
+        "p015.txt": [
+          "CONSENT_MECHANICS_VIOLATION",
+          "DATA_RETENTION_LIMIT_EXCEEDED",
+          "GRIEVANCE_REDRESSAL_INADEQUATE",
+          "PURPOSE_LIMITATION_VIOLATION",
+          "SCOPE_APPLICATION_EVASION"
+        ],
+        "p016.txt": [
+          "CHILD_CONSENT_VIOLATION",
+          "CONSENT_MECHANICS_VIOLATION",
+          "CONSENT_NOT_FREE_OR_SPECIFIC",
+          "CROSS_BORDER_TRANSFER_VIOLATION",
+          "GRIEVANCE_REDRESSAL_INADEQUATE",
+          "LEGITIMATE_USES_ABUSE",
+          "SECURITY_SAFEGUARDS_MISSING"
+        ],
+        "p017.txt": [
+          "CROSS_BORDER_TRANSFER_VIOLATION",
+          "GRIEVANCE_REDRESSAL_INADEQUATE",
+          "SCOPE_APPLICATION_EVASION"
+        ],
+        "p018.txt": [
+          "CONSENT_MECHANICS_VIOLATION",
+          "CROSS_BORDER_TRANSFER_VIOLATION",
+          "ERASURE_NOTICE_PERIOD_VIOLATION",
+          "LEGITIMATE_USES_ABUSE"
+        ],
+        "p019.txt": [
+          "BREACH_NOTIFICATION_FAILURE",
+          "CONSENT_NOT_FREE_OR_SPECIFIC",
+          "SCOPE_APPLICATION_EVASION",
+          "SECURITY_SAFEGUARDS_MISSING"
+        ],
+        "p020.txt": [
+          "CONSENT_MECHANICS_VIOLATION",
+          "GRIEVANCE_REDRESSAL_INADEQUATE",
+          "LOG_RETENTION_MANDATE_VIOLATION"
+        ],
+        "p021.txt": [
+          "CROSS_BORDER_TRANSFER_VIOLATION",
+          "LEGITIMATE_USES_ABUSE",
+          "PURPOSE_LIMITATION_VIOLATION",
+          "RIGHTS_IMPLEMENTATION_VIOLATION"
+        ],
+        "p022.txt": [
+          "GRIEVANCE_REDRESSAL_INADEQUATE"
+        ],
+        "p023.txt": [
+          "CONSENT_MECHANICS_VIOLATION",
+          "LEGITIMATE_USES_ABUSE"
+        ],
+        "p024.txt": [
+          "CHILD_CONSENT_VIOLATION",
+          "CONSENT_MECHANICS_VIOLATION"
+        ],
+        "p025.txt": [
+          "CONSENT_MECHANICS_VIOLATION",
+          "CROSS_BORDER_TRANSFER_VIOLATION",
+          "ERASURE_NOTICE_PERIOD_VIOLATION",
+          "RIGHTS_IMPLEMENTATION_VIOLATION"
+        ],
+        "p026.txt": [
+          "CONSENT_MECHANICS_VIOLATION",
+          "PROCESSOR_ACCOUNTABILITY_VIOLATION",
+          "RIGHTS_IMPLEMENTATION_VIOLATION"
+        ],
+        "p027.txt": [
+          "CONSENT_NOT_FREE_OR_SPECIFIC",
+          "CROSS_BORDER_TRANSFER_VIOLATION",
+          "GRIEVANCE_REDRESSAL_INADEQUATE"
+        ],
+        "p028.txt": [
+          "CONSENT_MECHANICS_VIOLATION",
+          "CROSS_BORDER_TRANSFER_VIOLATION",
+          "DATA_RETENTION_LIMIT_EXCEEDED",
+          "LANGUAGE_ACCESSIBILITY"
+        ],
+        "p029.txt": [
+          "CONSENT_MECHANICS_VIOLATION",
+          "CROSS_BORDER_TRANSFER_VIOLATION",
+          "LEGITIMATE_USES_ABUSE",
+          "PURPOSE_LIMITATION_VIOLATION"
+        ],
+        "p030.txt": [
+          "CONSENT_MECHANICS_VIOLATION",
+          "CROSS_BORDER_TRANSFER_VIOLATION",
+          "RIGHTS_IMPLEMENTATION_VIOLATION"
+        ]
+      }
+    },
+    "ssense_full_neuro_symbolic": {
+      "tp": 86,
+      "fp": 65,
+      "fn": 170,
+      "tn": 459,
+      "precision": 0.5695364238410596,
+      "recall": 0.3359375,
+      "micro_f1": 0.4226044226044226,
+      "macro_f1_types_in_gold": 0.291065294354768,
+      "types_in_gold": 20,
+      "balanced_accuracy": 0.6059458492366412,
+      "mcc": 0.25181742111236216,
+      "per_type": {
+        "PURPOSE_LIMITATION_VIOLATION": {
+          "tp": 3,
+          "fp": 0,
+          "fn": 22,
+          "f1": 0.21428571428571427
+        },
+        "CONSENT_NOT_FREE_OR_SPECIFIC": {
+          "tp": 12,
+          "fp": 1,
+          "fn": 15,
+          "f1": 0.6
+        },
+        "LEGITIMATE_USES_ABUSE": {
+          "tp": 6,
+          "fp": 2,
+          "fn": 8,
+          "f1": 0.5454545454545454
+        },
+        "NOTICE_INADEQUATE": {
+          "tp": 5,
+          "fp": 1,
+          "fn": 19,
+          "f1": 0.3333333333333333
+        },
+        "DATA_RETENTION_LIMIT_EXCEEDED": {
+          "tp": 4,
+          "fp": 1,
+          "fn": 17,
+          "f1": 0.3076923076923077
+        },
+        "ERASURE_NOTICE_PERIOD_VIOLATION": {
+          "tp": 0,
+          "fp": 3,
+          "fn": 2,
+          "f1": 0.0
+        },
+        "LOG_RETENTION_MANDATE_VIOLATION": {
+          "tp": 0,
+          "fp": 1,
+          "fn": 1,
+          "f1": 0.0
+        },
+        "CHILD_CONSENT_VIOLATION": {
+          "tp": 2,
+          "fp": 1,
+          "fn": 15,
+          "f1": 0.2
+        },
+        "SECURITY_SAFEGUARDS_MISSING": {
+          "tp": 2,
+          "fp": 6,
+          "fn": 4,
+          "f1": 0.2857142857142857
+        },
+        "GRIEVANCE_REDRESSAL_INADEQUATE": {
+          "tp": 12,
+          "fp": 3,
+          "fn": 11,
+          "f1": 0.631578947368421
+        },
+        "BREACH_NOTIFICATION_FAILURE": {
+          "tp": 2,
+          "fp": 24,
+          "fn": 2,
+          "f1": 0.13333333333333333
+        },
+        "PROCESSOR_ACCOUNTABILITY_VIOLATION": {
+          "tp": 2,
+          "fp": 4,
+          "fn": 8,
+          "f1": 0.25
+        },
+        "CROSS_BORDER_TRANSFER_VIOLATION": {
+          "tp": 8,
+          "fp": 9,
+          "fn": 3,
+          "f1": 0.5714285714285714
+        },
+        "LANGUAGE_ACCESSIBILITY": {
+          "tp": 0,
+          "fp": 1,
+          "fn": 2,
+          "f1": 0.0
+        },
+        "RIGHTS_IMPLEMENTATION_VIOLATION": {
+          "tp": 12,
+          "fp": 1,
+          "fn": 11,
+          "f1": 0.6666666666666666
+        },
+        "DATA_ACCURACY_COMPLETENESS_VIOLATION": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 3,
+          "f1": 0.0
+        },
+        "PENALTY_AVOIDANCE": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 9,
+          "f1": 0.18181818181818182
+        },
+        "SCOPE_APPLICATION_EVASION": {
+          "tp": 1,
+          "fp": 3,
+          "fn": 5,
+          "f1": 0.2
+        },
+        "ILLEGAL_EXEMPTION_CLAIM": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 5,
+          "f1": 0.0
+        },
+        "CONSENT_MECHANICS_VIOLATION": {
+          "tp": 14,
+          "fp": 4,
+          "fn": 8,
+          "f1": 0.7
+        }
+      },
+      "ci95_bootstrap_by_policy": {
+        "micro_f1": [
+          0.36175710594315247,
+          0.4786729857819905
+        ],
+        "macro_f1_types_in_gold": [
+          0.2365584083184527,
+          0.3509800934583767
+        ]
+      },
+      "false_alarm_on_clean_policies": {
+        "k": 2,
+        "n": 2,
+        "rate": 1.0,
+        "ci95": [
+          0.34237195288961925,
+          1.0
+        ],
+        "ucb95": 1.0
+      },
+      "predictions": {
+        "p001.txt": [
+          "BREACH_NOTIFICATION_FAILURE",
+          "CONSENT_MECHANICS_VIOLATION",
+          "CONSENT_NOT_FREE_OR_SPECIFIC",
+          "NOTICE_INADEQUATE",
+          "SECURITY_SAFEGUARDS_MISSING"
+        ],
+        "p002.txt": [
+          "BREACH_NOTIFICATION_FAILURE",
+          "CONSENT_MECHANICS_VIOLATION",
+          "CONSENT_NOT_FREE_OR_SPECIFIC",
+          "CROSS_BORDER_TRANSFER_VIOLATION",
+          "GRIEVANCE_REDRESSAL_INADEQUATE",
+          "LEGITIMATE_USES_ABUSE",
+          "RIGHTS_IMPLEMENTATION_VIOLATION",
+          "SECURITY_SAFEGUARDS_MISSING"
+        ],
+        "p003.txt": [
+          "BREACH_NOTIFICATION_FAILURE",
+          "CONSENT_MECHANICS_VIOLATION",
+          "CONSENT_NOT_FREE_OR_SPECIFIC",
+          "CROSS_BORDER_TRANSFER_VIOLATION",
+          "RIGHTS_IMPLEMENTATION_VIOLATION",
+          "SCOPE_APPLICATION_EVASION"
+        ],
+        "p004.txt": [
+          "BREACH_NOTIFICATION_FAILURE",
+          "CONSENT_MECHANICS_VIOLATION",
+          "CONSENT_NOT_FREE_OR_SPECIFIC",
+          "CROSS_BORDER_TRANSFER_VIOLATION",
+          "DATA_RETENTION_LIMIT_EXCEEDED"
+        ],
+        "p005.txt": [
+          "CHILD_CONSENT_VIOLATION",
+          "RIGHTS_IMPLEMENTATION_VIOLATION"
+        ],
+        "p006.txt": [
+          "BREACH_NOTIFICATION_FAILURE",
+          "GRIEVANCE_REDRESSAL_INADEQUATE",
+          "RIGHTS_IMPLEMENTATION_VIOLATION"
+        ],
+        "p007.txt": [
+          "BREACH_NOTIFICATION_FAILURE",
+          "LEGITIMATE_USES_ABUSE",
+          "PROCESSOR_ACCOUNTABILITY_VIOLATION",
+          "RIGHTS_IMPLEMENTATION_VIOLATION"
+        ],
+        "p008.txt": [
+          "BREACH_NOTIFICATION_FAILURE",
+          "CONSENT_MECHANICS_VIOLATION",
+          "CROSS_BORDER_TRANSFER_VIOLATION",
+          "SECURITY_SAFEGUARDS_MISSING"
+        ],
+        "p009.txt": [
+          "BREACH_NOTIFICATION_FAILURE",
+          "CROSS_BORDER_TRANSFER_VIOLATION",
+          "GRIEVANCE_REDRESSAL_INADEQUATE",
+          "PROCESSOR_ACCOUNTABILITY_VIOLATION",
+          "RIGHTS_IMPLEMENTATION_VIOLATION",
+          "SECURITY_SAFEGUARDS_MISSING"
+        ],
+        "p010.txt": [
+          "CONSENT_NOT_FREE_OR_SPECIFIC",
+          "DATA_RETENTION_LIMIT_EXCEEDED",
+          "ERASURE_NOTICE_PERIOD_VIOLATION",
+          "LEGITIMATE_USES_ABUSE",
+          "NOTICE_INADEQUATE",
+          "PROCESSOR_ACCOUNTABILITY_VIOLATION",
+          "RIGHTS_IMPLEMENTATION_VIOLATION"
+        ],
+        "p011.txt": [
+          "BREACH_NOTIFICATION_FAILURE",
+          "GRIEVANCE_REDRESSAL_INADEQUATE",
+          "PROCESSOR_ACCOUNTABILITY_VIOLATION"
+        ],
+        "p012.txt": [
+          "BREACH_NOTIFICATION_FAILURE",
+          "CONSENT_NOT_FREE_OR_SPECIFIC",
+          "CROSS_BORDER_TRANSFER_VIOLATION",
+          "PROCESSOR_ACCOUNTABILITY_VIOLATION",
+          "SECURITY_SAFEGUARDS_MISSING"
+        ],
+        "p013.txt": [
+          "BREACH_NOTIFICATION_FAILURE",
+          "CONSENT_MECHANICS_VIOLATION",
+          "CONSENT_NOT_FREE_OR_SPECIFIC",
+          "CROSS_BORDER_TRANSFER_VIOLATION",
+          "GRIEVANCE_REDRESSAL_INADEQUATE",
+          "NOTICE_INADEQUATE",
+          "RIGHTS_IMPLEMENTATION_VIOLATION"
+        ],
+        "p014.txt": [
+          "BREACH_NOTIFICATION_FAILURE",
+          "CONSENT_MECHANICS_VIOLATION",
+          "CONSENT_NOT_FREE_OR_SPECIFIC",
+          "CROSS_BORDER_TRANSFER_VIOLATION",
+          "PENALTY_AVOIDANCE"
+        ],
+        "p015.txt": [
+          "BREACH_NOTIFICATION_FAILURE",
+          "CONSENT_MECHANICS_VIOLATION",
+          "DATA_RETENTION_LIMIT_EXCEEDED",
+          "GRIEVANCE_REDRESSAL_INADEQUATE",
+          "PURPOSE_LIMITATION_VIOLATION",
+          "SCOPE_APPLICATION_EVASION"
+        ],
+        "p016.txt": [
+          "BREACH_NOTIFICATION_FAILURE",
+          "CHILD_CONSENT_VIOLATION",
+          "CONSENT_MECHANICS_VIOLATION",
+          "CONSENT_NOT_FREE_OR_SPECIFIC",
+          "CROSS_BORDER_TRANSFER_VIOLATION",
+          "GRIEVANCE_REDRESSAL_INADEQUATE",
+          "LEGITIMATE_USES_ABUSE",
+          "SECURITY_SAFEGUARDS_MISSING"
+        ],
+        "p017.txt": [
+          "BREACH_NOTIFICATION_FAILURE",
+          "CROSS_BORDER_TRANSFER_VIOLATION",
+          "GRIEVANCE_REDRESSAL_INADEQUATE",
+          "NOTICE_INADEQUATE",
+          "SCOPE_APPLICATION_EVASION"
+        ],
+        "p018.txt": [
+          "BREACH_NOTIFICATION_FAILURE",
+          "CONSENT_MECHANICS_VIOLATION",
+          "CONSENT_NOT_FREE_OR_SPECIFIC",
+          "CROSS_BORDER_TRANSFER_VIOLATION",
+          "DATA_RETENTION_LIMIT_EXCEEDED",
+          "ERASURE_NOTICE_PERIOD_VIOLATION",
+          "LEGITIMATE_USES_ABUSE"
+        ],
+        "p019.txt": [
+          "BREACH_NOTIFICATION_FAILURE",
+          "CONSENT_NOT_FREE_OR_SPECIFIC",
+          "GRIEVANCE_REDRESSAL_INADEQUATE",
+          "SCOPE_APPLICATION_EVASION",
+          "SECURITY_SAFEGUARDS_MISSING"
+        ],
+        "p020.txt": [
+          "BREACH_NOTIFICATION_FAILURE",
+          "CONSENT_MECHANICS_VIOLATION",
+          "CONSENT_NOT_FREE_OR_SPECIFIC",
+          "GRIEVANCE_REDRESSAL_INADEQUATE",
+          "LOG_RETENTION_MANDATE_VIOLATION"
+        ],
+        "p021.txt": [
+          "BREACH_NOTIFICATION_FAILURE",
+          "CROSS_BORDER_TRANSFER_VIOLATION",
+          "LEGITIMATE_USES_ABUSE",
+          "PURPOSE_LIMITATION_VIOLATION",
+          "RIGHTS_IMPLEMENTATION_VIOLATION",
+          "SECURITY_SAFEGUARDS_MISSING"
+        ],
+        "p022.txt": [
+          "BREACH_NOTIFICATION_FAILURE",
+          "GRIEVANCE_REDRESSAL_INADEQUATE",
+          "RIGHTS_IMPLEMENTATION_VIOLATION"
+        ],
+        "p023.txt": [
+          "BREACH_NOTIFICATION_FAILURE",
+          "CONSENT_MECHANICS_VIOLATION",
+          "LEGITIMATE_USES_ABUSE"
+        ],
+        "p024.txt": [
+          "CHILD_CONSENT_VIOLATION",
+          "CONSENT_MECHANICS_VIOLATION"
+        ],
+        "p025.txt": [
+          "BREACH_NOTIFICATION_FAILURE",
+          "CONSENT_MECHANICS_VIOLATION",
+          "CROSS_BORDER_TRANSFER_VIOLATION",
+          "ERASURE_NOTICE_PERIOD_VIOLATION",
+          "GRIEVANCE_REDRESSAL_INADEQUATE",
+          "NOTICE_INADEQUATE",
+          "RIGHTS_IMPLEMENTATION_VIOLATION"
+        ],
+        "p026.txt": [
+          "BREACH_NOTIFICATION_FAILURE",
+          "CONSENT_MECHANICS_VIOLATION",
+          "NOTICE_INADEQUATE",
+          "PROCESSOR_ACCOUNTABILITY_VIOLATION",
+          "RIGHTS_IMPLEMENTATION_VIOLATION"
+        ],
+        "p027.txt": [
+          "BREACH_NOTIFICATION_FAILURE",
+          "CONSENT_NOT_FREE_OR_SPECIFIC",
+          "CROSS_BORDER_TRANSFER_VIOLATION",
+          "GRIEVANCE_REDRESSAL_INADEQUATE"
+        ],
+        "p028.txt": [
+          "BREACH_NOTIFICATION_FAILURE",
+          "CONSENT_MECHANICS_VIOLATION",
+          "CROSS_BORDER_TRANSFER_VIOLATION",
+          "DATA_RETENTION_LIMIT_EXCEEDED",
+          "GRIEVANCE_REDRESSAL_INADEQUATE",
+          "LANGUAGE_ACCESSIBILITY"
+        ],
+        "p029.txt": [
+          "CONSENT_MECHANICS_VIOLATION",
+          "CROSS_BORDER_TRANSFER_VIOLATION",
+          "GRIEVANCE_REDRESSAL_INADEQUATE",
+          "LEGITIMATE_USES_ABUSE",
+          "PURPOSE_LIMITATION_VIOLATION"
+        ],
+        "p030.txt": [
+          "BREACH_NOTIFICATION_FAILURE",
+          "CONSENT_MECHANICS_VIOLATION",
+          "CROSS_BORDER_TRANSFER_VIOLATION",
+          "RIGHTS_IMPLEMENTATION_VIOLATION"
+        ]
+      }
+    }
+  },
+  "raw_output_checks": {
+    "adapter_bucket_4bit": {
+      "valid_json": {
+        "k": 148,
+        "n": 150,
+        "rate": 0.9866666666666667,
+        "ci95": [
+          0.9526921436197238,
+          0.9963359476117768
+        ],
+        "ucb95": 0.9955778561087699
+      },
+      "extracted_json_valid": {
+        "k": 148,
+        "n": 150,
+        "rate": 0.9866666666666667,
+        "ci95": [
+          0.9526921436197238,
+          0.9963359476117768
+        ],
+        "ucb95": 0.9955778561087699
+      },
+      "schema_valid": {
+        "k": 124,
+        "n": 150,
+        "rate": 0.8266666666666667,
+        "ci95": [
+          0.7581386789428641,
+          0.8788801768152663
+        ],
+        "ucb95": 0.8715958688756458
+      },
+      "quotes_found_in_text": {
+        "k": 106,
+        "n": 110,
+        "rate": 0.9636363636363636,
+        "ci95": [
+          0.9102118658040408,
+          0.9857699194133138
+        ],
+        "ucb95": 0.9835718917968265
+      },
+      "statute_reference_valid_rate": {
+        "k": 110,
+        "n": 110,
+        "rate": 1.0,
+        "ci95": [
+          0.9662548664108728,
+          1.0
+        ],
+        "ucb95": 1.0
+      },
+      "out_of_range_citations": {
+        "k": 0,
+        "n": 110,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.03374513358912735
+        ],
+        "ucb95": 0.024005415982021962
+      },
+      "outputs_with_foreign_law_terms": {
+        "k": 1,
+        "n": 150,
+        "rate": 0.006666666666666667,
+        "ci95": [
+          0.0011777710231334546,
+          0.036793752933975674
+        ],
+        "ucb95": 0.02932580081290979
+      },
+      "prompts_truncated": 0,
+      "buckets_over_45s": 0,
+      "rejected_reports": 1,
+      "repaired_from_keys_count": 0,
+      "verifier_raw_violations": 109,
+      "verifier_kept_violations": 103,
+      "verifier_dropped_violations": 6,
+      "quote_to_gold_match": {
+        "k": 9,
+        "n": 84,
+        "rate": 0.10714285714285714,
+        "ci95": [
+          0.05739956319523237,
+          0.1912480024228802
+        ],
+        "ucb95": 0.17539553985382234
+      },
+      "gold_statute_reference_accuracy": {
+        "k": 52,
+        "n": 84,
+        "rate": 0.6190476190476191,
+        "ci95": [
+          0.5121524397704628,
+          0.7155301161028366
+        ],
+        "ucb95": 0.7011962671588235
+      }
+    }
+  },
+  "timing_by_run": {
+    "adapter_bucket_4bit": {
+      "sections": 150,
+      "sec_min": 4.52,
+      "sec_median": 19.48,
+      "sec_mean": 16.52,
+      "sec_p95": 34.92,
+      "sec_max": 37.39,
+      "sec_total": 2478.53,
+      "in_tok_mean": 1825.7,
+      "out_tok_mean": 223.7,
+      "over_45s": 0,
+      "prompt_truncated": 0
+    }
+  },
+  "layer_attribution": {
+    "deterministic_combined": {
+      "statutory_engine": {
+        "total_emitted": 58,
+        "tp_total": 32,
+        "fp_total": 26,
+        "unique_tp": 26,
+        "unique_fp": 26,
+        "shared_tp": 6,
+        "shared_fp": 0
+      },
+      "scl_regex": {
+        "total_emitted": 10,
+        "tp_total": 10,
+        "fp_total": 0,
+        "unique_tp": 4,
+        "unique_fp": 0,
+        "shared_tp": 6,
+        "shared_fp": 0
+      }
+    },
+    "ssense_full_neuro_symbolic": {
+      "slm_verified": {
+        "total_emitted": 100,
+        "tp_total": 59,
+        "fp_total": 41,
+        "unique_tp": 50,
+        "unique_fp": 39,
+        "shared_tp": 9,
+        "shared_fp": 2
+      },
+      "statutory_engine": {
+        "total_emitted": 58,
+        "tp_total": 32,
+        "fp_total": 26,
+        "unique_tp": 20,
+        "unique_fp": 24,
+        "shared_tp": 12,
+        "shared_fp": 2
+      },
+      "scl_regex": {
+        "total_emitted": 10,
+        "tp_total": 10,
+        "fp_total": 0,
+        "unique_tp": 2,
+        "unique_fp": 0,
+        "shared_tp": 8,
+        "shared_fp": 0
+      }
+    }
+  },
+  "mcnemar_exact": {
+    "deterministic_combined vs scl_regex_only": {
+      "b": 26,
+      "c": 26,
+      "n_discordant": 52,
+      "chi2_cc": 0.0,
+      "p_two_sided": 1.0,
+      "method": "exact_binomial_two_sided"
+    },
+    "deterministic_combined vs statutory_engine_only": {
+      "b": 4,
+      "c": 0,
+      "n_discordant": 4,
+      "chi2_cc": 2.25,
+      "p_two_sided": 0.125,
+      "method": "exact_binomial_two_sided"
+    },
+    "ssense_full_neuro_symbolic vs slm_raw": {
+      "b": 28,
+      "c": 29,
+      "n_discordant": 57,
+      "chi2_cc": 0.0,
+      "p_two_sided": 1.0,
+      "method": "exact_binomial_two_sided"
+    },
+    "ssense_full_neuro_symbolic vs deterministic_combined": {
+      "b": 50,
+      "c": 39,
+      "n_discordant": 89,
+      "chi2_cc": 1.1236,
+      "p_two_sided": 0.2890960806960603,
+      "method": "exact_binomial_two_sided"
+    },
+    "slm_verified vs slm_raw": {
+      "b": 1,
+      "c": 5,
+      "n_discordant": 6,
+      "chi2_cc": 1.5,
+      "p_two_sided": 0.21875,
+      "method": "exact_binomial_two_sided"
+    }
+  }
+}

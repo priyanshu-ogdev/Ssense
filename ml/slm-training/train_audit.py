@@ -136,15 +136,18 @@ PatchDPOTrainer()
 # ═══════════════════════════════════════════════════════════════════════════
 DEFAULT_BASE_MODEL = "../models/Qwen2.5-7B-Instruct"
 BASE_MODEL_PATH = os.getenv("BASE_MODEL_PATH", DEFAULT_BASE_MODEL if os.path.exists(DEFAULT_BASE_MODEL) else "unsloth/Qwen2.5-7B-Instruct")
-SFT_DATA_PATH = "./data/audit_sft_data.jsonl"
-DPO_DATA_PATH = "./data/audit_dpo_data.jsonl"
+SFT_DATA_PATH = os.getenv("AUDIT_SFT_DATA_PATH", "./data/audit_sft_data.jsonl")
+DPO_DATA_PATH = os.getenv("AUDIT_DPO_DATA_PATH", "./data/audit_dpo_data.jsonl")
+SCHEMA_PATH = os.getenv("DPDP_SCHEMA_PATH", "../../libs/contracts/schemas/dpdp_schema.json")
 OUTPUT_DIR_SFT = "../models/audit-model-sft-intermediate"
 OUTPUT_DIR_SFT_ADAPTER = "../models/audit-model-sft-intermediate-adapter"
 OUTPUT_DIR_FINAL = "../models/audit-model-final"
+EVAL_GROUPS_MANIFEST = os.path.join(OUTPUT_DIR_SFT_ADAPTER, "eval_group_ids.json")
 
-MAX_SEQ_LENGTH = 8192
-BATCH_SIZE = 1
-GRADIENT_ACCUMULATION = 8  # Effective batch size = 8
+MAX_SEQ_LENGTH = int(os.getenv("AUDIT_MAX_SEQ_LENGTH", 8192))
+DATA_NUM_PROC = int(os.getenv("AUDIT_NUM_PROC", 1 if os.name == "nt" else 8))
+BATCH_SIZE = int(os.getenv("AUDIT_BATCH_SIZE", 1))
+GRADIENT_ACCUMULATION = int(os.getenv("AUDIT_GRAD_ACCUM", 8))  # Effective batch size = 8
 EPOCHS_SFT = int(os.getenv("AUDIT_EPOCHS_SFT", 4))
 EPOCHS_DPO = int(os.getenv("AUDIT_EPOCHS_DPO", 2))
 
@@ -152,32 +155,57 @@ EPOCHS_DPO = int(os.getenv("AUDIT_EPOCHS_DPO", 2))
 LORA_R = int(os.getenv("AUDIT_LORA_R", 128))
 LORA_ALPHA = int(os.getenv("AUDIT_LORA_ALPHA", 128))
 LORA_DROPOUT = float(os.getenv("AUDIT_LORA_DROPOUT", 0.0))
+_DEFAULT_TARGET_MODULES = [
+    "q_proj", "k_proj", "v_proj", "o_proj",
+    "gate_proj", "up_proj", "down_proj",
+]
 TARGET_MODULES_PREFERRED = [
-    "q_proj", "k_proj", "v_proj", "o_proj", 
-    "gate_proj", "up_proj", "down_proj"
+    m.strip() for m in os.getenv("AUDIT_LORA_TARGET_MODULES", ",".join(_DEFAULT_TARGET_MODULES)).split(",") if m.strip()
 ]
-
-# 🚨 ADD THIS BLOCK THAT WENT MISSING:
-TARGET_MODULES_FALLBACK = [
-    "q_proj", "k_proj", "v_proj", "o_proj", 
-    "gate_proj", "up_proj", "down_proj"
-]
+TARGET_MODULES_FALLBACK = _DEFAULT_TARGET_MODULES
 
 LR_SFT = float(os.getenv("AUDIT_LR_SFT", 1.5e-5))
-LR_DPO = float(os.getenv("AUDIT_LR_DPO", 5e-6))
-BETA_SIMPO = float(os.getenv("AUDIT_SIMPO_BETA", 2.0))
+# SimPO calibration: BETA_SIMPO=2.0 aggressively sharpens log-prob margins and can push
+# models toward abstention / over-suppression of violation recall. Default to 1.0 with
+# gamma=0.5 (gamma/beta=0.50) and gentler LR_DPO=3e-6; override via env for sweeps.
+LR_DPO = float(os.getenv("AUDIT_LR_DPO", 3e-6))
+BETA_SIMPO = float(os.getenv("AUDIT_SIMPO_BETA", 1.0))
 GAMMA_SIMPO = float(os.getenv("AUDIT_SIMPO_GAMMA", 0.5))
+CPO_ALPHA_SIMPO = float(os.getenv("AUDIT_SIMPO_CPO_ALPHA", 0.0))
 MAX_PROMPT_LENGTH_DPO = int(os.getenv("AUDIT_MAX_PROMPT_LENGTH_DPO", 7000))
+
+# --- DATASET BALANCE & ANTI-COLLAPSE GUARDS --------------------------------
+MAX_COMPLIANT_RATIO = float(os.getenv("AUDIT_MAX_COMPLIANT_RATIO", 0.30))
+MAX_BOILERPLATE_RATIO = float(os.getenv("AUDIT_MAX_BOILERPLATE_RATIO", 0.05))
+MIN_CLASS_COUNT = int(os.getenv("AUDIT_MIN_CLASS_COUNT", 10))
+ALLOW_IMBALANCED = os.getenv("AUDIT_ALLOW_IMBALANCED", "0") == "1"
+ALLOW_BOILERPLATE = os.getenv("AUDIT_ALLOW_BOILERPLATE", "0") == "1"
+STRICT_PROMPT_CONTRACT = os.getenv("AUDIT_STRICT_PROMPT_CONTRACT", "0") == "1"
+EXPORT_GGUF = os.getenv("AUDIT_EXPORT_GGUF", "0") == "1"
 
 MAX_SFT_ROWS = os.getenv("AUDIT_MAX_SFT_ROWS")
 MAX_DPO_ROWS = os.getenv("AUDIT_MAX_DPO_ROWS")
 
 EVALS_PER_EPOCH = int(os.getenv("AUDIT_EVALS_PER_EPOCH", 5))
-GROUNDING_AUDIT_SAMPLES = int(os.getenv("AUDIT_GROUNDING_SAMPLES", 40))
+GROUNDING_AUDIT_SAMPLES = int(os.getenv("AUDIT_GROUNDING_SAMPLES", 60))
 GROUNDING_AUDIT_MAX_NEW_TOKENS = int(os.getenv("AUDIT_GROUNDING_MAX_NEW_TOKENS", 1024))
 
 # Candidate field names for a stable source-document id, used for leakage-safe splitting.
 SOURCE_ID_FIELD_CANDIDATES = ["source_id", "doc_id", "policy_id", "source_doc_id", "document_id"]
+
+BANNED_BOILERPLATE_SUBSTRINGS = (
+    "no explicit, active contradictions of the dpdp act",
+    "no explicit, active claims were found in the policy text",
+    "no explicit, active claims of non-compliance",
+    "contains no explicit, active contradictions",
+    "no active statutory contradictions in operative policy text",
+    "no violations were found in the policy text",
+)
+FOREIGN_LAW_MARKERS = (
+    "gdpr", "ccpa", "hipaa", "lgpd", "pdpa", "privacy rights act", "article 17",
+    "right to portability", "legitimate interest", "it act 2000",
+    "information technology act", "section 43a", "spdi rules 2011", "eu data",
+)
 
 # ═══════════════════════════════════════════════════════════════════════════
 # VERSION-RESILIENT CONFIG HELPERS
@@ -285,13 +313,220 @@ def patch_torchao_dispatch_compat():
 
 
 # ═══════════════════════════════════════════════════════════════════════════
-# SHARED UTILITIES: dedup, dynamic step sizing, citation grounding
+# SHARED UTILITIES: schema loading, dedup, balance guards, recall/F1 eval
 # ═══════════════════════════════════════════════════════════════════════════
 CITATION_PATTERNS = [
-    re.compile(r"\bSection\s+(\d+[A-Za-z]?)\b", re.IGNORECASE),
-    re.compile(r"\bSec\.\s?(\d+[A-Za-z]?)\b", re.IGNORECASE),
-    re.compile(r"\bRule\s+(\d+[A-Za-z]?)\b", re.IGNORECASE),
+    re.compile(r"\bSection\s+(\d+[A-Za-z]?(?:\(\d+\))?)\b", re.IGNORECASE),
+    re.compile(r"\bSec\.?\s*(\d+[A-Za-z]?(?:\(\d+\))?)\b", re.IGNORECASE),
+    re.compile(r"\bRule\s+(\d+[A-Za-z]?(?:\(\d+\))?)\b", re.IGNORECASE),
 ]
+
+
+def load_dpdp_schema_contract(schema_path: str = SCHEMA_PATH) -> dict:
+    """Single source of truth for top-level keys, violation keys, and all 26 enums."""
+    if not os.path.exists(schema_path):
+        raise FileNotFoundError(f"Missing DPDP schema contract: {schema_path}")
+    with open(schema_path, "r", encoding="utf-8") as f:
+        schema = json.load(f)
+    props = schema.get("properties", {})
+    v_item = props.get("violations", {}).get("items", {})
+    v_enums = tuple(v_item.get("properties", {}).get("violation_type", {}).get("enum", []))
+    n_enums = tuple(v_item.get("properties", {}).get("network_action", {}).get("enum", []))
+    return {
+        "required_top_keys": tuple(schema.get("required", [])),
+        "required_violation_keys": tuple(v_item.get("required", [])),
+        "violation_enums": v_enums,
+        "network_action_enums": n_enums,
+    }
+
+
+def extract_json_object(text: str):
+    """Extracts and parses a JSON object without mutating or repairing invalid keys."""
+    if not text:
+        return None
+    s = str(text).strip()
+    try:
+        obj = json.loads(s)
+        return obj if isinstance(obj, dict) else None
+    except Exception:
+        pass
+    start, end = s.find("{"), s.rfind("}")
+    if start != -1 and end != -1 and end > start:
+        try:
+            obj = json.loads(s[start:end + 1])
+            return obj if isinstance(obj, dict) else None
+        except Exception:
+            return None
+    return None
+
+
+def is_strict_schema_valid(text: str, contract: dict) -> tuple[bool, object]:
+    """Pre-repair strict schema validity check against dpdp_schema.json."""
+    obj = extract_json_object(text)
+    if obj is None:
+        return False, None
+    req_top = set(contract["required_top_keys"])
+    if set(obj.keys()) != req_top:
+        return False, obj
+    if not isinstance(obj.get("global_legal_reasoning"), str):
+        return False, obj
+    ts = obj.get("dpdp_trust_score")
+    ss = obj.get("subtlety_score")
+    if not (isinstance(ts, int) and not isinstance(ts, bool) and 0 <= ts <= 100):
+        return False, obj
+    if not (isinstance(ss, int) and not isinstance(ss, bool) and 0 <= ss <= 100):
+        return False, obj
+    viols = obj.get("violations")
+    if not isinstance(viols, list):
+        return False, obj
+    req_v = set(contract["required_violation_keys"])
+    valid_vt = set(contract["violation_enums"])
+    valid_na = set(contract["network_action_enums"])
+    for v in viols:
+        if not isinstance(v, dict) or set(v.keys()) != req_v:
+            return False, obj
+        if v.get("violation_type") not in valid_vt:
+            return False, obj
+        if v.get("network_action") not in valid_na:
+            return False, obj
+        if not isinstance(v.get("omission_check"), bool):
+            return False, obj
+        if not isinstance(v.get("evidence_quote"), str) or not v["evidence_quote"].strip():
+            return False, obj
+        if not isinstance(v.get("offending_entities"), list):
+            return False, obj
+    return True, obj
+
+
+def _extract_policy_body(prompt_text: str) -> str:
+    txt = str(prompt_text or "")
+    for marker in ("[POLICY TEXT SECTION]:\n", "[POLICY TEXT SECTION]:", "## Privacy Policy\n", "Analyze:\n"):
+        if marker in txt:
+            return txt.split(marker, 1)[1].strip()
+    return txt.strip()
+
+
+def derive_policy_group_id(prompt_text: str) -> str:
+    """Deterministic SHA-256 policy fingerprint for leakage-safe splits when source_id is absent."""
+    body = re.sub(r"\s+", " ", _extract_policy_body(prompt_text).lower()).strip()
+    return hashlib.sha256(body.encode("utf-8")).hexdigest()[:16]
+
+
+def verify_prompt_contract(dataset, prompt_fn, contract: dict, label: str):
+    """Checks training prompts match the canonical inference prompt contract (schema keys + 26 enums)."""
+    if len(dataset) == 0:
+        return
+    sample_n = min(100, len(dataset))
+    missing_enum_rows = 0
+    missing_key_rows = 0
+    required_markers = ("violations", "dpdp_trust_score", "subtlety_score", "omission_check")
+    for i in range(sample_n):
+        p = str(prompt_fn(dataset[i]) or "")
+        if any(k not in p for k in required_markers):
+            missing_key_rows += 1
+        if any(e not in p for e in contract["violation_enums"]):
+            missing_enum_rows += 1
+    print(f"[PROMPT-CONTRACT:{label}] Checked {sample_n} rows | "
+          f"missing_schema_keys={missing_key_rows}/{sample_n} | "
+          f"missing_26_enums={missing_enum_rows}/{sample_n}")
+    if missing_key_rows or missing_enum_rows:
+        msg = (f"[PROMPT-CONTRACT:{label}] Training prompts do NOT match canonical inference prompt "
+               f"(missing keys in {missing_key_rows}/{sample_n}, missing 26 enums in {missing_enum_rows}/{sample_n}). "
+               f"Re-forge with gan_forge.py::build_canonical_audit_messages().")
+        if STRICT_PROMPT_CONTRACT:
+            raise ValueError(msg)
+        print(f"[WARN] {msg}")
+
+
+def analyze_audit_dataset_balance(dataset, completion_fn, contract: dict, label: str) -> dict:
+    """Reports pos/neg balance, boilerplate collapse rate, and 26-enum coverage with hard guards."""
+    total = len(dataset)
+    parse_ok = 0
+    compliant_empty = 0
+    violating = 0
+    boilerplate_rows = 0
+    enum_row_counts = {e: 0 for e in contract["violation_enums"]}
+    unknown_enums = {}
+
+    for row in dataset:
+        comp = str(completion_fn(row) or "")
+        obj = extract_json_object(comp)
+        if obj is None:
+            continue
+        parse_ok += 1
+        reasoning = str(obj.get("global_legal_reasoning", "")).lower()
+        if any(pat in reasoning for pat in BANNED_BOILERPLATE_SUBSTRINGS):
+            boilerplate_rows += 1
+        viols = obj.get("violations")
+        if isinstance(viols, list) and len(viols) == 0:
+            compliant_empty += 1
+        elif isinstance(viols, list) and len(viols) > 0:
+            violating += 1
+            seen_in_row = set()
+            for v in viols:
+                if not isinstance(v, dict):
+                    continue
+                vt = str(v.get("violation_type", "")).strip()
+                if vt in enum_row_counts:
+                    seen_in_row.add(vt)
+                elif vt:
+                    unknown_enums[vt] = unknown_enums.get(vt, 0) + 1
+            for vt in seen_in_row:
+                enum_row_counts[vt] += 1
+
+    denom = max(parse_ok, 1)
+    compliant_ratio = compliant_empty / denom
+    boilerplate_ratio = boilerplate_rows / denom
+    low_classes = [e for e, c in enum_row_counts.items() if c < MIN_CLASS_COUNT]
+
+    print(f"\n[BALANCE:{label}] total={total} | parsed={parse_ok} | violating={violating} ({violating/denom:.1%}) "
+          f"| compliant_empty={compliant_empty} ({compliant_ratio:.1%}) "
+          f"| boilerplate_neg={boilerplate_rows} ({boilerplate_ratio:.1%})")
+    print(f"[COVERAGE:{label}] Per-class row counts across all {len(enum_row_counts)} DPDP enums "
+          f"(floor={MIN_CLASS_COUNT}):")
+    for e, c in sorted(enum_row_counts.items(), key=lambda kv: (kv[1], kv[0])):
+        flag = "MISSING" if c == 0 else (f"LOW(<{MIN_CLASS_COUNT})" if c < MIN_CLASS_COUNT else "OK")
+        print(f"   - {e:<38} : {c:>4}  [{flag}]")
+    if unknown_enums:
+        print(f"[COVERAGE:{label}][WARN] Off-schema violation_type values found: {unknown_enums}")
+    if low_classes:
+        print(f"[COVERAGE:{label}][WARN] {len(low_classes)}/26 DPDP enum(s) below floor (<{MIN_CLASS_COUNT}): {low_classes}")
+
+    if boilerplate_ratio > MAX_BOILERPLATE_RATIO:
+        msg = (f"[BALANCE:{label}] Hard guard triggered: boilerplate negative rate "
+               f"{boilerplate_ratio:.1%} > max {MAX_BOILERPLATE_RATIO:.1%} "
+               f"(set AUDIT_ALLOW_BOILERPLATE=1 only for diagnostics).")
+        if not ALLOW_BOILERPLATE:
+            raise ValueError(msg)
+        print(f"[WARN] {msg}")
+
+    if compliant_ratio > MAX_COMPLIANT_RATIO:
+        msg = (f"[BALANCE:{label}] Hard guard triggered: compliant-empty rate "
+               f"{compliant_ratio:.1%} > max {MAX_COMPLIANT_RATIO:.1%} "
+               f"(set AUDIT_ALLOW_IMBALANCED=1 only for diagnostics).")
+        if not ALLOW_IMBALANCED:
+            raise ValueError(msg)
+        print(f"[WARN] {msg}")
+
+    return {
+        "total": total,
+        "parsed": parse_ok,
+        "violating": violating,
+        "compliant_empty": compliant_empty,
+        "compliant_ratio": round(compliant_ratio, 4),
+        "boilerplate_rows": boilerplate_rows,
+        "boilerplate_ratio": round(boilerplate_ratio, 4),
+        "enum_row_counts": enum_row_counts,
+        "low_classes": low_classes,
+        "unknown_enums": unknown_enums,
+    }
+
+
+def log_runtime_versions():
+    """Logs exact installed library versions to catch peft/trl/transformers drift early."""
+    import transformers, trl, peft
+    print(f"[VERSIONS] torch={torch.__version__} | transformers={transformers.__version__} "
+          f"| trl={trl.__version__} | peft={peft.__version__} | DATA_NUM_PROC={DATA_NUM_PROC}")
 
 
 def extract_citations(text):
@@ -383,7 +618,7 @@ def preflight_citation_check(dataset, ctx_completion_fn, label):
 def compute_step_schedule(n_train_rows, per_device_bs, grad_accum, epochs, evals_per_epoch=5, min_steps=5):
     steps_per_epoch = max(1, math.ceil(n_train_rows / (per_device_bs * grad_accum)))
     total_steps = steps_per_epoch * epochs
-    eval_steps = max(min_steps, steps_per_epoch // evals_per_epoch)
+    eval_steps = max(1, min(total_steps, max(min_steps, steps_per_epoch // max(1, evals_per_epoch))))
     print(f"[SCHEDULE] {n_train_rows} train rows -> {steps_per_epoch} steps/epoch, "
           f"{total_steps} total steps, eval every {eval_steps} steps.")
     return steps_per_epoch, total_steps, eval_steps
@@ -473,53 +708,99 @@ def find_source_id_field(dataset):
     return None
 
 
-def grouped_train_test_split(dataset, test_size, seed, label):
+def grouped_train_test_split(dataset, test_size, seed, label,
+                             prompt_text_fn=None, fixed_test_groups_path=None,
+                             save_test_groups_path=None):
     """
-    Plain row-level splitting risks the same source document landing in a training split in
-    one phase and an eval split in another -- SFT and SimPO data are generated from the same
-    underlying corpus. If the data carries a stable source-document id, split on that id so no
-    source straddles train/eval. Falls back to a plain split if no such field exists.
+    Leakage-safe grouped split: uses explicit source-id column if present, otherwise
+    derives a deterministic SHA-256 fingerprint of the policy body so identical source
+    policies never straddle train/eval or leak between SFT and SimPO phases.
     """
     field = find_source_id_field(dataset)
-    if not field:
-        print(f"[SPLIT:{label}] No source-id field found ({SOURCE_ID_FIELD_CANDIDATES}) -- "
-              f"falling back to plain row-level train_test_split. Tag rows with a stable "
-              f"source-document id upstream to unlock leakage-safe splitting.")
+    if field:
+        group_ids = [str(v) for v in dataset[field]]
+        group_src = f"field '{field}'"
+    elif prompt_text_fn is not None:
+        group_ids = [derive_policy_group_id(prompt_text_fn(dataset[i])) for i in range(len(dataset))]
+        group_src = "policy_sha256"
+    else:
+        print(f"[SPLIT:{label}] No source-id field or prompt extractor -- falling back to plain split.")
         return dataset.train_test_split(test_size=test_size, seed=seed)
 
-    ids = sorted(set(dataset[field]))
-    rng = random.Random(seed)
-    rng.shuffle(ids)
-    n_test = max(1, int(len(ids) * test_size))
-    test_ids = set(ids[:n_test])
+    unique_ids = sorted(set(group_ids))
+    test_ids = None
+    if fixed_test_groups_path and os.path.exists(fixed_test_groups_path):
+        with open(fixed_test_groups_path, "r", encoding="utf-8") as f:
+            loaded = set(json.load(f))
+        overlap = loaded & set(unique_ids)
+        if overlap:
+            test_ids = overlap
+            print(f"[SPLIT:{label}] Reusing {len(test_ids)} held-out group IDs from {fixed_test_groups_path}.")
 
-    test_ds = dataset.filter(lambda r: r[field] in test_ids, num_proc=8)
-    train_ds = dataset.filter(lambda r: r[field] not in test_ids, num_proc=8)
-    print(f"[SPLIT:{label}] Grouped split on '{field}': {len(ids)} unique sources, "
+    if test_ids is None:
+        rng = random.Random(seed)
+        shuffled = list(unique_ids)
+        rng.shuffle(shuffled)
+        n_test = max(1, int(len(shuffled) * test_size))
+        test_ids = set(shuffled[:n_test])
+
+    if save_test_groups_path:
+        os.makedirs(os.path.dirname(save_test_groups_path), exist_ok=True)
+        with open(save_test_groups_path, "w", encoding="utf-8") as f:
+            json.dump(sorted(test_ids), f, indent=2)
+
+    test_idx = [i for i, gid in enumerate(group_ids) if gid in test_ids]
+    train_idx = [i for i, gid in enumerate(group_ids) if gid not in test_ids]
+    if not train_idx or not test_idx:
+        print(f"[SPLIT:{label}][WARN] Grouped split degenerated; falling back to row split.")
+        return dataset.train_test_split(test_size=test_size, seed=seed)
+
+    train_ds = dataset.select(train_idx)
+    test_ds = dataset.select(test_idx)
+    print(f"[SPLIT:{label}] Grouped split on {group_src}: {len(unique_ids)} unique sources, "
           f"{len(test_ids)} held out -> {len(train_ds)} train / {len(test_ds)} eval rows.")
     return DatasetDict({"train": train_ds, "test": test_ds})
 
 
+def _f1_score(tp: int, fp: int, fn: int) -> float:
+    denom = (2 * tp + fp + fn)
+    return (2 * tp / denom) if denom else 0.0
+
+
 def run_grounding_audit(model, tokenizer, eval_rows, prompt_field, max_new_tokens,
-                         n_samples, check_json, tag):
+                         n_samples, check_json, tag, target_field=None, contract=None):
     n = min(n_samples, len(eval_rows))
     if n == 0:
         print(f"[GROUNDING-AUDIT:{tag}] No eval rows available, skipping.")
         return None
+    if contract is None:
+        contract = load_dpdp_schema_contract()
     print(f"\n[GROUNDING-AUDIT:{tag}] Generating on {n} held-out eval examples...")
     FastLanguageModel.for_inference(model)
 
     total_citations = 0
     grounded_citations = 0
+    total_quotes = 0
+    grounded_quotes = 0
     json_valid = 0
+    strict_schema_valid = 0
+    boilerplate_preds = 0
+    empty_preds = 0
+    foreign_bleed = 0
+
+    tp = fp = tn = fn = 0
+    has_labels = target_field is not None
+    per_cls = {e: [0, 0, 0] for e in contract["violation_enums"]}  # tp, fp, fn
+
     for i in range(n):
         row = eval_rows[i]
         prompt_text = row[prompt_field]
+        policy_body_low = re.sub(r"\s+", " ", _extract_policy_body(prompt_text).lower())
         inputs = tokenizer(prompt_text, return_tensors="pt", truncation=True,
                             max_length=MAX_SEQ_LENGTH).to(model.device)
         with torch.no_grad():
             out_ids = model.generate(**inputs, max_new_tokens=max_new_tokens, do_sample=False,
-                                      pad_token_id=tokenizer.pad_token_id, max_length=None)
+                                      pad_token_id=tokenizer.pad_token_id)
         completion = tokenizer.decode(out_ids[0][inputs["input_ids"].shape[1]:], skip_special_tokens=True)
 
         cited = extract_citations(completion)
@@ -528,23 +809,94 @@ def run_grounding_audit(model, tokenizer, eval_rows, prompt_field, max_new_token
         if check_json:
             json_valid += int(is_valid_json(completion))
 
-    if total_citations:
-        grounding_rate = grounded_citations / total_citations
-        print(f"[GROUNDING-AUDIT:{tag}] Citations: {total_citations} | Grounded: {grounded_citations} "
-              f"| Rate: {grounding_rate:.1%}")
-    else:
-        grounding_rate = float("nan")
-        print(f"[GROUNDING-AUDIT:{tag}] No citations found in sampled completions.")
+        is_strict, pred_obj = is_strict_schema_valid(completion, contract)
+        if is_strict:
+            strict_schema_valid += 1
+        pred_low = completion.lower()
+        if any(pat in pred_low for pat in BANNED_BOILERPLATE_SUBSTRINGS):
+            boilerplate_preds += 1
+        if any(m in pred_low for m in FOREIGN_LAW_MARKERS):
+            foreign_bleed += 1
 
-    if check_json:
-        print(f"[GROUNDING-AUDIT:{tag}] JSON validity: {json_valid}/{n} = {json_valid / n:.1%}")
+        pred_viols = (pred_obj.get("violations") if isinstance(pred_obj, dict) else None) or []
+        if not isinstance(pred_viols, list):
+            pred_viols = []
+        if len(pred_viols) == 0:
+            empty_preds += 1
+        for pv in pred_viols:
+            if isinstance(pv, dict):
+                q = re.sub(r"\s+", " ", str(pv.get("evidence_quote", "")).lower()).strip()
+                if q:
+                    total_quotes += 1
+                    if q in policy_body_low:
+                        grounded_quotes += 1
 
-    return {
+        if has_labels:
+            tgt_obj = extract_json_object(row.get(target_field, ""))
+            tgt_viols = (tgt_obj.get("violations") if isinstance(tgt_obj, dict) else None) or []
+            pred_pos = len(pred_viols) > 0
+            tgt_pos = len(tgt_viols) > 0
+            if tgt_pos and pred_pos:
+                tp += 1
+            elif (not tgt_pos) and pred_pos:
+                fp += 1
+            elif tgt_pos and (not pred_pos):
+                fn += 1
+            else:
+                tn += 1
+            pred_set = {v.get("violation_type") for v in pred_viols if isinstance(v, dict) and v.get("violation_type") in per_cls}
+            tgt_set = {v.get("violation_type") for v in tgt_viols if isinstance(v, dict) and v.get("violation_type") in per_cls}
+            for e in per_cls:
+                if e in tgt_set and e in pred_set:
+                    per_cls[e][0] += 1
+                elif e in pred_set and e not in tgt_set:
+                    per_cls[e][1] += 1
+                elif e in tgt_set and e not in pred_set:
+                    per_cls[e][2] += 1
+
+    grounding_rate = (grounded_citations / total_citations) if total_citations else float("nan")
+    quote_grounding_rate = (grounded_quotes / total_quotes) if total_quotes else float("nan")
+    metrics = {
+        "n_eval": n,
         "citations_total": total_citations,
         "citations_grounded": grounded_citations,
         "grounding_rate": grounding_rate,
+        "quote_grounding_rate": quote_grounding_rate,
         "json_valid_rate": (json_valid / n) if check_json else None,
+        "strict_schema_valid_rate": strict_schema_valid / n,
+        "empty_pred_rate": empty_preds / n,
+        "boilerplate_pred_rate": boilerplate_preds / n,
+        "foreign_law_bleed_rate": foreign_bleed / n,
     }
+    if has_labels:
+        precision = tp / (tp + fp) if (tp + fp) else 0.0
+        recall = tp / (tp + fn) if (tp + fn) else 0.0
+        specificity = tn / (tn + fp) if (tn + fp) else 0.0
+        bal_acc = 0.5 * (recall + specificity) if (tp + fn) and (tn + fp) else recall
+        f1 = _f1_score(tp, fp, fn)
+        present_f1s = [_f1_score(*vals) for vals in per_cls.values() if (vals[0] + vals[2]) > 0]
+        macro_f1 = (sum(present_f1s) / len(present_f1s)) if present_f1s else 0.0
+        metrics.update({
+            "tp": tp, "fp": fp, "tn": tn, "fn": fn,
+            "precision": round(precision, 4),
+            "recall": round(recall, 4),
+            "specificity": round(specificity, 4),
+            "balanced_accuracy": round(bal_acc, 4),
+            "f1": round(f1, 4),
+            "type_macro_f1": round(macro_f1, 4),
+        })
+        print(f"[GROUNDING-AUDIT:{tag}] P={precision:.3f} R={recall:.3f} F1={f1:.3f} "
+              f"BalAcc={bal_acc:.3f} MacroF1={macro_f1:.3f} (TP={tp} FP={fp} TN={tn} FN={fn})")
+        if recall < 0.25:
+            print(f"[GROUNDING-AUDIT:{tag}][ALERT] SEVERE RECALL COLLAPSE (R={recall:.3f} < 0.25)! "
+                  f"Do NOT promote this checkpoint.")
+
+    print(f"[GROUNDING-AUDIT:{tag}] StrictSchema={strict_schema_valid}/{n} ({strict_schema_valid/n:.1%}) "
+          f"| EmptyPred={empty_preds}/{n} ({empty_preds/n:.1%}) "
+          f"| Boilerplate={boilerplate_preds}/{n} ({boilerplate_preds/n:.1%}) "
+          f"| ForeignBleed={foreign_bleed}/{n} ({foreign_bleed/n:.1%}) "
+          f"| QuoteGround={grounded_quotes}/{total_quotes}")
+    return metrics
 
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -558,7 +910,9 @@ def sft_ctx_completion(row):
 
 
 def run_sft():
-    print("🚀 PHASE 1: Starting Forensic Auditor SFT (BF16 + rsLoRA r=%d + FlashAttn2)..." % LORA_R)
+    print("🚀 PHASE 1: Starting Forensic Auditor SFT (BF16 + rsLoRA r=%d)..." % LORA_R)
+    log_runtime_versions()
+    contract = load_dpdp_schema_contract()
 
     model, tokenizer = FastLanguageModel.from_pretrained(
         model_name=BASE_MODEL_PATH,
@@ -603,7 +957,7 @@ def run_sft():
         ]
         return {"text": texts}
 
-    dataset = dataset.map(apply_chat_template, batched=True, num_proc=8)
+    dataset = dataset.map(apply_chat_template, batched=True, num_proc=DATA_NUM_PROC)
 
     # 🚨 LENGTH FIREWALL -- drop rows that would overflow MAX_SEQ_LENGTH before the trainer ever
     # sees them. TRL's own dataset-prep truncation (SFTConfig.truncation_mode, currently defaulting
@@ -613,18 +967,34 @@ def run_sft():
     initial_count = len(dataset)
     dataset = dataset.filter(
         lambda x: token_len(tokenizer, x["text"]) <= MAX_SEQ_LENGTH,
-        num_proc=8,
+        num_proc=DATA_NUM_PROC,
     )
     dropped_len = initial_count - len(dataset)
     if dropped_len:
-        print(f"🧹 [LENGTH-FIREWALL:AUDIT-SFT] Filtered {dropped_len} rows exceeding "
-              f"MAX_SEQ_LENGTH={MAX_SEQ_LENGTH} tokens.")
+        print(f"🧹 [LENGTH-FIREWALL:AUDIT-SFT] Filtered {dropped_len} rows ({dropped_len/max(initial_count,1):.1%}) "
+              f"exceeding MAX_SEQ_LENGTH={MAX_SEQ_LENGTH} tokens.")
 
+    verify_prompt_contract(
+        dataset,
+        lambda r: " ".join(m["content"] for m in r["messages"] if m.get("role") != "assistant"),
+        contract,
+        label="AUDIT-SFT",
+    )
+    balance_stats = analyze_audit_dataset_balance(
+        dataset,
+        lambda r: next((m["content"] for m in reversed(r["messages"]) if m.get("role") == "assistant"), ""),
+        contract,
+        label="AUDIT-SFT",
+    )
     preflight_citation_check(dataset, sft_ctx_completion, label="AUDIT-SFT")
 
     dataset = maybe_cap(dataset, MAX_SFT_ROWS, "AUDIT-SFT")
 
-    split = grouped_train_test_split(dataset, test_size=0.05, seed=42, label="AUDIT-SFT")
+    split = grouped_train_test_split(
+        dataset, test_size=0.05, seed=42, label="AUDIT-SFT",
+        prompt_text_fn=lambda r: " ".join(m["content"] for m in r["messages"] if m.get("role") != "assistant"),
+        save_test_groups_path=EVAL_GROUPS_MANIFEST,
+    )
 
     # Capture total_steps explicitly to compute warmup_steps
     _, total_steps, eval_steps = compute_step_schedule(
@@ -681,14 +1051,34 @@ def run_sft():
     print("🏋️ Training SFT...")
     trainer.train()
 
-    eval_prompts = [{"prompt_only": build_prompt_only(tokenizer, row["messages"])} for row in split["test"]]
-    run_grounding_audit(model, tokenizer, eval_prompts, prompt_field="prompt_only",
-                         max_new_tokens=GROUNDING_AUDIT_MAX_NEW_TOKENS,
-                         n_samples=GROUNDING_AUDIT_SAMPLES, check_json=True, tag="AUDIT-SFT")
+    eval_prompts = [
+        {
+            "prompt_only": build_prompt_only(tokenizer, row["messages"]),
+            "target_json": next((m["content"] for m in reversed(row["messages"]) if m.get("role") == "assistant"), ""),
+        }
+        for row in split["test"]
+    ]
+    eval_metrics = run_grounding_audit(
+        model, tokenizer, eval_prompts, prompt_field="prompt_only",
+        max_new_tokens=GROUNDING_AUDIT_MAX_NEW_TOKENS,
+        n_samples=GROUNDING_AUDIT_SAMPLES, check_json=True, tag="AUDIT-SFT",
+        target_field="target_json", contract=contract,
+    )
 
     print("💾 Saving Phase 1 SFT Adapter for Phase 2 Unified Adapter Continuity...")
     model.save_pretrained(OUTPUT_DIR_SFT_ADAPTER) # 🚨 Native PEFT save prevents AutoConfig mangling
     tokenizer.save_pretrained(OUTPUT_DIR_SFT_ADAPTER)
+    with open(os.path.join(OUTPUT_DIR_SFT_ADAPTER, "training_manifest.json"), "w", encoding="utf-8") as f:
+        json.dump({
+            "phase": "sft",
+            "base_model": BASE_MODEL_PATH,
+            "lr": LR_SFT,
+            "epochs": EPOCHS_SFT,
+            "lora_r": LORA_R,
+            "lora_alpha": LORA_ALPHA,
+            "balance_stats": balance_stats,
+            "eval_metrics": eval_metrics,
+        }, f, indent=2)
 
     del model, tokenizer, trainer
     gc.collect()
@@ -700,14 +1090,19 @@ def run_sft():
 # PHASE 2: SIMPLE PREFERENCE OPTIMIZATION (SimPO)
 # ═══════════════════════════════════════════════════════════════════════════
 def run_dpo():
-    print(f"🚀 PHASE 2: Starting Forensic Auditor SimPO (beta={BETA_SIMPO}, gamma={GAMMA_SIMPO})...")
+    gamma_beta = GAMMA_SIMPO / BETA_SIMPO if BETA_SIMPO else float("nan")
+    print(f"🚀 PHASE 2: Starting Forensic Auditor SimPO (beta={BETA_SIMPO}, gamma={GAMMA_SIMPO}, "
+          f"gamma/beta={gamma_beta:.2f}, cpo_alpha={CPO_ALPHA_SIMPO}, lr={LR_DPO})...")
+    log_runtime_versions()
+    contract = load_dpdp_schema_contract()
+    if MAX_PROMPT_LENGTH_DPO >= MAX_SEQ_LENGTH:
+        raise ValueError(f"MAX_PROMPT_LENGTH_DPO ({MAX_PROMPT_LENGTH_DPO}) must be < MAX_SEQ_LENGTH ({MAX_SEQ_LENGTH}).")
 
     model, tokenizer = FastLanguageModel.from_pretrained(
         model_name=BASE_MODEL_PATH,  # 🚨 Load the PRISTINE base model
         max_seq_length=MAX_SEQ_LENGTH,
         dtype=torch.bfloat16,
         load_in_4bit=False,
-        attn_implementation="flash_attention_2",
     )
     
     # 🚨 Load the Phase 1 SFT Adapter ON TOP of the base model, keeping it trainable
@@ -715,6 +1110,7 @@ def run_dpo():
     patch_torchao_dispatch_compat()
     from peft import PeftModel
     model = PeftModel.from_pretrained(model, OUTPUT_DIR_SFT_ADAPTER, is_trainable=True)
+    print_lora_attach_coverage(model)
 
     # 🚨 Inject the Tokenizer Firewall for Phase 2
     tokenizer = get_chat_template(
@@ -763,7 +1159,7 @@ def run_dpo():
             rejecteds.append(rejected_str)
         return {"prompt": prompts, "chosen": chosens, "rejected": rejecteds}
 
-    dataset = dataset.map(format_preference_dataset, batched=True, num_proc=8)
+    dataset = dataset.map(format_preference_dataset, batched=True, num_proc=DATA_NUM_PROC)
 
     # 🚨 LENGTH FIREWALL (Phase 2) -- DPOConfig.max_prompt_length is deprecated upstream and slated
     # for removal; even where it's still accepted, truncation_mode governs which side gets cut, and
@@ -779,16 +1175,22 @@ def run_dpo():
         r_len = token_len(tokenizer, row["rejected"])
         return (p_len + c_len) <= MAX_SEQ_LENGTH and (p_len + r_len) <= MAX_SEQ_LENGTH
 
-    dataset = dataset.filter(_length_ok, num_proc=8)
+    dataset = dataset.filter(_length_ok, num_proc=DATA_NUM_PROC)
     dropped_len = initial_count - len(dataset)
     if dropped_len:
-        print(f"🧹 [LENGTH-FIREWALL:AUDIT-DPO] Filtered {dropped_len} rows exceeding "
-              f"prompt>{MAX_PROMPT_LENGTH_DPO} or combined>{MAX_SEQ_LENGTH} token budgets.")
+        print(f"🧹 [LENGTH-FIREWALL:AUDIT-DPO] Filtered {dropped_len} rows ({dropped_len/max(initial_count,1):.1%}) "
+              f"exceeding prompt>{MAX_PROMPT_LENGTH_DPO} or combined>{MAX_SEQ_LENGTH} token budgets.")
 
+    verify_prompt_contract(dataset, lambda r: r["prompt"], contract, label="AUDIT-DPO")
+    balance_stats = analyze_audit_dataset_balance(dataset, lambda r: r["chosen"], contract, label="AUDIT-DPO")
     preflight_citation_check(dataset, lambda r: (r["prompt"], r["chosen"]), label="AUDIT-DPO")
 
     dataset = maybe_cap(dataset, MAX_DPO_ROWS, "AUDIT-DPO")
-    split = grouped_train_test_split(dataset, test_size=0.05, seed=42, label="AUDIT-DPO")
+    split = grouped_train_test_split(
+        dataset, test_size=0.05, seed=42, label="AUDIT-DPO",
+        prompt_text_fn=lambda r: r["prompt"],
+        fixed_test_groups_path=EVAL_GROUPS_MANIFEST,
+    )
 
     # Capture total_steps explicitly to compute warmup_steps
     _, total_steps, eval_steps = compute_step_schedule(
@@ -811,6 +1213,7 @@ def run_dpo():
         loss_type="simpo",
         beta=BETA_SIMPO,
         simpo_gamma=GAMMA_SIMPO,
+        cpo_alpha=CPO_ALPHA_SIMPO,
         max_length=MAX_SEQ_LENGTH,
         max_prompt_length=MAX_PROMPT_LENGTH_DPO,
         truncation_mode="keep_start",
@@ -841,9 +1244,12 @@ def run_dpo():
     trainer.train()
 
     eval_rows = list(split["test"])
-    run_grounding_audit(model, tokenizer, eval_rows, prompt_field="prompt",
-                         max_new_tokens=GROUNDING_AUDIT_MAX_NEW_TOKENS,
-                         n_samples=GROUNDING_AUDIT_SAMPLES, check_json=True, tag="AUDIT-SimPO")
+    eval_metrics = run_grounding_audit(
+        model, tokenizer, eval_rows, prompt_field="prompt",
+        max_new_tokens=GROUNDING_AUDIT_MAX_NEW_TOKENS,
+        n_samples=GROUNDING_AUDIT_SAMPLES, check_json=True, tag="AUDIT-SimPO",
+        target_field="chosen", contract=contract,
+    )
 
     print("💾 Executing Dual-Deployment Export Hooks...")
     
@@ -864,7 +1270,9 @@ def run_dpo():
     from peft import PeftModel
     
     # Load into CPU to prevent VRAM Out-Of-Memory errors during tensor addition
-    base_model = AutoModelForCausalLM.from_pretrained(BASE_MODEL_PATH, torch_dtype=torch.bfloat16, device_map="cpu")
+    _load_params = inspect.signature(AutoModelForCausalLM.from_pretrained).parameters
+    _dtype_kw = {"dtype": torch.bfloat16} if "dtype" in _load_params else {"torch_dtype": torch.bfloat16}
+    base_model = AutoModelForCausalLM.from_pretrained(BASE_MODEL_PATH, device_map="cpu", **_dtype_kw)
     peft_model = PeftModel.from_pretrained(base_model, adapter_out)
     
     print("   -> Merging weights...")
@@ -874,24 +1282,39 @@ def run_dpo():
     print("   -> Saving standalone 16-bit bfloat16 safetensors to:", OUTPUT_DIR_FINAL)
     merged_model.save_pretrained(OUTPUT_DIR_FINAL, safe_serialization=True)
     tokenizer.save_pretrained(OUTPUT_DIR_FINAL)
+    with open(os.path.join(OUTPUT_DIR_FINAL, "training_manifest.json"), "w", encoding="utf-8") as f:
+        json.dump({
+            "phase": "simpo",
+            "base_model": BASE_MODEL_PATH,
+            "lr": LR_DPO,
+            "epochs": EPOCHS_DPO,
+            "beta_simpo": BETA_SIMPO,
+            "gamma_simpo": GAMMA_SIMPO,
+            "cpo_alpha": CPO_ALPHA_SIMPO,
+            "balance_stats": balance_stats,
+            "eval_metrics": eval_metrics,
+        }, f, indent=2)
 
-    # 5. Flush RAM before GGUF conversion
+    # 5. Flush RAM before optional GGUF conversion
     del base_model, peft_model, merged_model
     gc.collect()
     torch.cuda.empty_cache()
 
-    # 6. GGUF Export (Reloading the CLEAN merged model into Unsloth)
-    print("   -> Reloading clean merged model into Unsloth for GGUF quantization...")
-    model, tokenizer = FastLanguageModel.from_pretrained(
-        model_name=OUTPUT_DIR_FINAL, # 🚨 Pulling the clean merged weights
-        max_seq_length=MAX_SEQ_LENGTH,
-        dtype=torch.bfloat16,
-        load_in_4bit=False,
-    )
+    # 6. Optional GGUF Export (gated via AUDIT_EXPORT_GGUF=1 so missing llama.cpp never breaks merge)
+    if EXPORT_GGUF:
+        print("   -> Reloading clean merged model into Unsloth for GGUF quantization...")
+        model, tokenizer = FastLanguageModel.from_pretrained(
+            model_name=OUTPUT_DIR_FINAL, # 🚨 Pulling the clean merged weights
+            max_seq_length=MAX_SEQ_LENGTH,
+            dtype=torch.bfloat16,
+            load_in_4bit=False,
+        )
 
-    print("   -> Quantizing to GGUF Q4_K_M for Edge CPU Fallback deployment...")
-    gguf_out = OUTPUT_DIR_FINAL + "-gguf"
-    model.save_pretrained_gguf(gguf_out, tokenizer, quantization_method="q4_k_m")
+        print("   -> Quantizing to GGUF Q4_K_M for Edge CPU Fallback deployment...")
+        gguf_out = OUTPUT_DIR_FINAL + "-gguf"
+        model.save_pretrained_gguf(gguf_out, tokenizer, quantization_method="q4_k_m")
+    else:
+        print("   -> Skipping GGUF export (set AUDIT_EXPORT_GGUF=1 to enable).")
     
 # ═══════════════════════════════════════════════════════════════════════════
 # MAIN ORCHESTRATOR (With Smart Resume)

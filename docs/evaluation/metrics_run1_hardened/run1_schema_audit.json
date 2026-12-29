@@ -1,0 +1,27 @@
+{
+  "adapter_production": {
+    "total_chunks": 30,
+    "prefill_brace_needed": 30,
+    "zero_violations_in_valid_json": 22,
+    "json_decode_errors": {
+      "JSONDecodeError: Expecting value: line 8 column 25 (char 818)": 1
+    },
+    "top_schema_validation_errors": {
+      "<root>: 'subtlety_score' is a required property": 26,
+      "<root>: 'global_legal_reasoning' is a required property": 2,
+      "<root>: Additional properties are not allowed ('statute_reference' was unexpected)": 1
+    }
+  },
+  "base_production": {
+    "total_chunks": 30,
+    "prefill_brace_needed": 30,
+    "zero_violations_in_valid_json": 0,
+    "json_decode_errors": {
+      "JSONDecodeError: Unterminated string starting at: line 29 column 13 (char 1762)": 1,
+      "JSONDecodeError: Expecting ',' delimiter: line 21 column 72 (char 958)": 1
+    },
+    "top_schema_validation_errors": {
+      "<root>: 'global_legal_reasoning' is a required property": 28
+    }
+  }
+}

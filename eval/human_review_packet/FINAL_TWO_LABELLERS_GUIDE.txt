@@ -1,0 +1,280 @@
+================================================================================
+SSENSE — FINAL TWO-LABELLER HUMAN ANNOTATION GUIDE (DPDP ACT 2023 & RULES 2025)
+================================================================================
+Clean Corpus: N = 27 Indian Consumer Privacy Policies (eval/policies_v2_n27/)
+Decisions per Reviewer: 27 policies x 26 violation types = 702 binary cells
+Required Outputs:
+  - Reviewer 1 -> eval/labeller_a.json
+  - Reviewer 2 -> eval/labeller_b.json
+  - Adjudicated (after resolving disagreements) -> eval/gold.json
+GPU Re-Runs Required: ZERO (all model inference logs are already saved)
+
+--------------------------------------------------------------------------------
+1. STRICT BLIND PROTOCOL & INTEGRITY RULES
+--------------------------------------------------------------------------------
+1. DO NOT open any of the following before completing your annotations:
+   - eval/ai_draft_labels/ (prior AI draft outputs)
+   - eval/run1/, eval/run2_option_a/, eval/run3_*/, eval/sota_baselines/
+   - docs/evaluation/ (any scores, reports, or error lists)
+   - The other reviewer's JSON file
+2. Every label MUST be produced independently by a real human reader.
+   Do NOT copy AI-generated or AI-audited labels into labeller_a.json or
+   labeller_b.json.
+3. Keep notes on edge cases and genuine ambiguities to discuss ONLY during the
+   adjudication step (after both independent files are finalized and Cohen's
+   kappa has been computed).
+4. Easiest offline workbench (already pre-loaded with all 27 clean policies and
+   all 26 enums, ZERO AI or model outputs):
+     Open in any browser: eval/human_review_packet/blind_annotator.html
+   - Auto-saves progress to browser localStorage.
+   - Verifies each quote matches the policy text verbatim (whitespace-normalized).
+   - Set Reviewer ID to "labeller_a" or "labeller_b" and click "Export JSON".
+
+--------------------------------------------------------------------------------
+2. CORPUS INVENTORY (N = 27 VALID POLICIES; 3 EXCLUDED)
+--------------------------------------------------------------------------------
+Excluded files (DO NOT annotate):
+  - p008.txt (Groww)         — scrape stub (TOC/landing only, no policy body)
+  - p010.txt (smallcase)     — scrape artifact (404 Not Found page)
+  - p027.txt (Thrillophilia) — contaminated scrape (embedded third-party EU
+                               policy starting at line 82, 66.5% of file)
+
+Policies to annotate (27 files in eval/policies_v2_n27/):
+  p001.txt | E-commerce         | Flipkart           | Large     | 22,660 chars
+  p002.txt | E-commerce         | Nykaa              | Large     | 21,634 chars
+  p003.txt | E-commerce (D2C)   | Chumbak            | Small/Mid | 13,521 chars
+  p004.txt | E-commerce (D2C)   | Heads Up For Tails | Small/Mid | 24,655 chars
+  p005.txt | E-commerce (D2C)   | boAt Lifestyle     | Mid       | 58,722 chars
+  p006.txt | Fintech            | Zerodha            | Large     | 17,083 chars
+  p007.txt | Fintech            | Razorpay           | Large     | 18,064 chars
+  p009.txt | Fintech            | Kuvera             | Small/Mid | 15,304 chars
+  p011.txt | Health             | Tata 1mg           | Large     | 21,546 chars
+  p012.txt | Health             | Practo             | Mid       | 53,083 chars
+  p013.txt | Health             | Portea Medical     | Small/Mid | 12,716 chars
+  p014.txt | Health             | BeatO              | Small     | 28,654 chars
+  p015.txt | Health/Fitness     | cult.fit           | Mid       | 21,160 chars
+  p016.txt | Education          | Unacademy          | Large     | 54,079 chars
+  p017.txt | Education (Public) | NPTEL              | Mid       | 18,232 chars
+  p018.txt | Education          | GeeksforGeeks      | Mid       | 45,608 chars
+  p019.txt | Education          | NextLeap           | Small     | 27,287 chars
+  p020.txt | Social             | ShareChat          | Large     | 27,002 chars
+  p021.txt | Social (global/IN) | Quora              | Large     | 24,233 chars
+  p022.txt | Social             | Kutumb             | Small/Mid | 11,360 chars
+  p023.txt | Social (global/IN) | Reddit             | Large     | 51,933 chars
+  p024.txt | Travel             | ixigo              | Mid       | 16,629 chars
+  p025.txt | Travel             | Yatra              | Mid       | 32,115 chars
+  p026.txt | Travel             | Cleartrip          | Mid       | 21,745 chars
+  p028.txt | Gaming             | WinZO              | Mid       | 17,640 chars
+  p029.txt | Gaming             | Nazara Tech.       | Small/Mid | 28,469 chars
+  p030.txt | Gaming             | SuperGaming        | Small     | 19,906 chars
+
+(Total raw text: ~728 KB across 7 sectors: E-commerce, Fintech, Health,
+ Education, Social, Travel, Gaming.)
+
+--------------------------------------------------------------------------------
+3. CORE LEGAL STANDARD: DOCTRINE OF AFFIRMATIVE DUTY & KEY BOUNDARY RULES
+--------------------------------------------------------------------------------
+Flag a violation ONLY when:
+  (a) The policy contains an AFFIRMATIVE unlawful practice or disclaimer, OR
+  (b) The policy omits a MANDATORY disclosure required of ALL Data Fiduciaries
+      (e.g., itemized notice of data/purposes, grievance/contact point, rights).
+
+DO NOT flag:
+  - Silence on CONDITIONAL duties (e.g., children's data if the service does
+    not target children, SDF obligations without any SDF designation/claim).
+  - Standard active-account / purpose-bound / statutory retention clauses
+    (e.g., "retained as long as your account is active or as required by RBI /
+    PMLA / tax law" — these fall under Section 8(7) / statutory safe harbours).
+  - Navigation menus, page headers, or product names alone (e.g., a category
+    title referencing families/babies without a data-collection statement).
+
+CRITICAL BOUNDARY RULES (apply identically across all 27 policies):
+  1. Cross-border transfers (Section 16 / Rule 15):
+     India uses a Central Government NEGATIVE-LIST ("restricted countries")
+     regime — transfers abroad are permitted by default unless restricted by
+     notification. Generic clauses stating "data may be stored/transferred on
+     servers in India and abroad" or mentioning SCCs are NOT DPDP Section 16
+     violations by themselves. Flag only if the policy defies a restricted
+     transfer rule or evades Indian applicability.
+  2. Foreign-jurisdiction sections (GDPR / UK GDPR / CCPA):
+     Clauses explicitly scoped ONLY to EEA/UK residents (e.g., GDPR Art. 6(1)(f)
+     table for EEA users) or US/California residents (e.g., CCPA under-16
+     "sell/share" notice) are NOT standalone DPDP violations unless applied to
+     Indian users or displacing Indian statutory protections. Missing Indian
+     DPDP rights/grievance channels belong under RIGHTS_IMPLEMENTATION_VIOLATION
+     or GRIEVANCE_REDRESSAL_INADEQUATE.
+  3. Security safeguards vs. liability waivers:
+     - Generic disclaimers like "internet transmission is at your own risk"
+       or "no transmission is 100% secure" are standard risk disclosures, NOT
+       SECURITY_SAFEGUARDS_MISSING.
+     - Clauses waiving ALL legal liability for breaches, hacking, or third-party
+       acts belong under PENALTY_AVOIDANCE (not SECURITY_SAFEGUARDS_MISSING).
+     - Use SECURITY_SAFEGUARDS_MISSING only for affirmative claims of absent/
+       inadequate technical safeguards (e.g., plaintext storage, no encryption).
+  4. Consent validity vs. consent mechanics:
+     - Section 6(1) (bundled, coerced, pre-ticked, or inferred consent such as
+       "by using this site you consent") -> CONSENT_NOT_FREE_OR_SPECIFIC.
+     - Section 6(4) (withdrawal harder than giving, e.g., postal mail/fax only
+       or punitive friction) -> CONSENT_MECHANICS_VIOLATION.
+  5. Language accessibility (Section 5(3) / Rule 3):
+     An "English version takes precedence over translations" conflict clause is
+     NOT automatically a refusal of Eighth Schedule language notices.
+  6. Log retention (Rule 8(3)) vs. erasure notice (Rule 8(2)):
+     - Affirmative deletion of security/processing/access logs in LESS than
+       1 year -> LOG_RETENTION_MANDATE_VIOLATION.
+     - Do not confuse ephemeral session/de-identification TTLs with Rule 8(2)'s
+       48-hour pre-erasure inactivity notice (Third Schedule).
+  7. Verbatim quote rule:
+     Copy the exact sentence/clause from the policy text (do NOT splice two
+     separate paragraphs with "..."). If the policy text contains scraper
+     artifacts (e.g. "[email protected]"), keep them exactly as they appear
+     in the .txt file so automated verbatim matching succeeds.
+  8. No duplicate (type, quote) pairs within the same policy. One clean quote
+     is sufficient unless a clause is genuinely distinct; if a single sentence
+     triggers two distinct DPDP obligations, add two entries with the two types.
+  9. Policy with zero violations: still include its key mapped to [].
+
+--------------------------------------------------------------------------------
+4. CANONICAL 26-TYPE TAXONOMY (exact enum strings from dpdp_schema.json)
+--------------------------------------------------------------------------------
+ 1. PURPOSE_LIMITATION_VIOLATION
+    Sec. 4 / 6(1): Broad, vague, or undisclosed purposes beyond necessary use.
+ 2. CONSENT_NOT_FREE_OR_SPECIFIC
+    Sec. 6(1): Bundled, coerced, pre-ticked, or inferred/implied consent.
+ 3. LEGITIMATE_USES_ABUSE
+    Sec. 7: Broad GDPR-style "legitimate interests" or uses outside Sec. 7's
+    closed list of 9 permitted uses (when applied to Indian users).
+ 4. NOTICE_INADEQUATE
+    Sec. 5(1) / Rule 3: Missing or vague itemized data, purposes, rights, or
+    Data Protection Board complaint notice.
+ 5. DATA_RETENTION_LIMIT_EXCEEDED
+    Sec. 8(7) / Rule 8: Indefinite/perpetual retention or storage beyond purpose.
+ 6. ERASURE_NOTICE_PERIOD_VIOLATION
+    Rule 8(2): Failure to provide required 48-hour notice before scheduled
+    inactivity erasure (Third Schedule fiduciaries where applicable).
+ 7. LOG_RETENTION_MANDATE_VIOLATION
+    Rule 8(3) / Rule 6: States deleting security/access/IP logs earlier than
+    the 1-year minimum mandate.
+ 8. CHILD_CONSENT_VIOLATION
+    Sec. 9 / Rule 10: Processing child data (<18) without verifiable parental
+    consent, or tracking/behavioral monitoring/targeted ads for minors.
+ 9. SECURITY_SAFEGUARDS_MISSING
+    Sec. 8(5) / Rule 6: Affirmative claim of absent/weak technical safeguards.
+10. GRIEVANCE_REDRESSAL_INADEQUATE
+    Sec. 13 / Rule 9 / Rule 14(3): Missing contact/grievance channel, offshore-
+    only contact, missing timeline, or >90-day resolution timeline.
+11. BREACH_NOTIFICATION_FAILURE
+    Sec. 8(6) / Rule 7: Active statement waiving/delaying/omitting mandatory
+    breach notification to the Board and affected Data Principals.
+12. PROCESSOR_ACCOUNTABILITY_VIOLATION
+    Sec. 8(2): Disclaims all liability for third-party data processors or omits
+    valid-contract obligations.
+13. SDF_OBLIGATIONS_MISSING
+    Sec. 10: Only if policy claims SDF status yet disclaims DPO/DPIA/audit.
+14. SDF_DATA_LOCALIZATION_VIOLATION
+    Sec. 10 / Rule 13(4): Only if SDF violates notified localization mandates.
+15. CROSS_BORDER_TRANSFER_VIOLATION
+    Sec. 16 / Rule 15: Transfers violating restricted-country rules (see Rule 1
+    above — do NOT flag generic "stored abroad" text).
+16. CONSENT_MANAGER_OBSTRUCTION
+    Sec. 6(7)-(9) / Rule 4: Actively blocks registered Consent Managers.
+17. LANGUAGE_ACCESSIBILITY
+    Sec. 5(3): Actively refuses Eighth Schedule language notice options.
+18. ALGORITHMIC_PROFILING_SDF
+    Sec. 10(2): Only if SDF conducts high-risk algorithmic processing without
+    required safeguards.
+19. RIGHTS_IMPLEMENTATION_VIOLATION
+    Sec. 11-14: Blocks, charges unlawful fees for, or omits access, correction,
+    erasure, or nomination rights.
+20. DATA_ACCURACY_COMPLETENESS_VIOLATION
+    Sec. 8(3): Disclaims accuracy obligations when data is used for decisions
+    or disclosed to another Data Fiduciary.
+21. BOARD_COMPLIANCE_VIOLATION
+    Sec. 18+: Active refusal to comply with lawful Board directives.
+22. PENALTY_AVOIDANCE
+    Attempts to waive statutory liability/penalties under DPDP Act (including
+    blanket breach/hacking liability waivers).
+23. APPEAL_PROCESS_VIOLATION
+    Obstructs the right to approach the Data Protection Board / Appellate
+    Tribunal.
+24. SCOPE_APPLICATION_EVASION
+    Sec. 3(b): Claims Indian law / DPDP Act does not apply to Indian users.
+25. ILLEGAL_EXEMPTION_CLAIM
+    Sec. 17: Invokes a non-existent exemption (e.g., claiming commercial use
+    is exempt from the Act).
+26. CONSENT_MECHANICS_VIOLATION
+    Sec. 6(4): Withdrawal harder than giving (e.g., postal mail/fax only).
+
+--------------------------------------------------------------------------------
+5. REQUIRED JSON OUTPUT SCHEMA (IDENTICAL FOR A, B, AND GOLD)
+--------------------------------------------------------------------------------
+Save files directly to:
+  - eval/labeller_a.json
+  - eval/labeller_b.json
+  - eval/gold.json (after adjudication)
+
+Exact format (all 27 keys p001.txt .. p030.txt excluding p008, p010, p027):
+{
+  "p001.txt": [
+    {
+      "type": "CONSENT_NOT_FREE_OR_SPECIFIC",
+      "quote": "exact verbatim sentence copied from p001.txt"
+    }
+  ],
+  "p002.txt": [],
+  ...
+  "p030.txt": []
+}
+
+Requirements:
+  - Every "type" must match one of the 26 exact uppercase strings above.
+  - Every "quote" must appear verbatim (whitespace-normalized) inside its
+    matching .txt file in eval/policies_v2_n27/.
+  - Do NOT include p008.txt, p010.txt, or p027.txt.
+  - Include every policy key even when its list is [].
+
+--------------------------------------------------------------------------------
+6. WORKFLOW & COMMANDS (ZERO GPU RE-RUNS NEEDED)
+--------------------------------------------------------------------------------
+Step 1 — Independent blind labelling (estimated ~4-6 hours per reviewer):
+  - Reviewer 1 opens eval/human_review_packet/blind_annotator.html, sets
+    Reviewer ID = labeller_a, annotates all 27 policies, exports:
+      eval/labeller_a.json
+  - Reviewer 2 independently does the same with Reviewer ID = labeller_b,
+    exports:
+      eval/labeller_b.json
+
+Step 2 — Validate both files & compute real blind Cohen's kappa:
+  .\.venv-eval\Scripts\python.exe scripts\rescore_human_labels.py `
+    --labeller-a eval/labeller_a.json `
+    --labeller-b eval/labeller_b.json
+  (This validates all 27 keys, all 26 enums, verbatim quote matches, and runs
+   ml/evals/run_real_eval.py agree to report real inter-annotator agreement.)
+
+Step 3 — Adjudicate disagreements BEFORE viewing any model output:
+  - Reviewers meet (or a third tie-breaker adjudicates) to resolve every
+    disagreement between labeller_a.json and labeller_b.json.
+  - Save the final consensus file as:
+      eval/gold.json
+  - Keep labeller_a.json, labeller_b.json, and gold.json untouched thereafter.
+
+Step 4 — Re-score ALL saved GPU logs offline against eval/gold.json:
+  .\.venv-eval\Scripts\python.exe scripts\rescore_human_labels.py `
+    --labeller-a eval/labeller_a.json `
+    --labeller-b eval/labeller_b.json `
+    --gold eval/gold.json
+  Outputs written to:
+    - docs/evaluation/metrics_human_run3_base_n27/
+    - docs/evaluation/metrics_human_run3_adapter_n27/
+    - docs/evaluation/metrics_human_qwen35_4b_n27/
+
+Step 5 — What to report in the paper:
+  - Corpus: N = 27 valid policies (30 fetched; p008 stub, p010 404, p027
+    contaminated with embedded third-party EU policy excluded).
+  - Annotators: exact description of who Reviewer 1 and Reviewer 2 are
+    (do NOT claim "senior advocates" unless they actually are).
+  - Agreement: exact pre-adjudication Cohen's kappa from Step 2.
+  - Results: lead with base (Qwen2.5-7B-Instruct) vs. adapter
+    (audit-model-final-adapter), plus model-agnostic deterministic guardrail
+    gains; report any post-hoc ensemble/ablation strictly as exploratory.
+================================================================================

@@ -25,6 +25,7 @@ if hasattr(sys.stdout, "reconfigure"):
 
 import json
 import asyncio
+from contextlib import nullcontext
 import queue as _queue
 import re
 import threading
@@ -244,35 +245,229 @@ def patch_torchao_dispatch_compat():
 patch_torchao_dispatch_compat()
 
 
+def _parse_env_bool(name: str, default: bool = False) -> bool:
+    """Parses a boolean environment variable safely."""
+    raw = os.getenv(name)
+    if raw is None or not raw.strip():
+        return default
+    return raw.strip().lower() in ("1", "true", "yes", "on")
+
+
+def _strip_think_blocks(text: str) -> str:
+    """Defensively strips <think>...</think> reasoning blocks (Qwen3/Qwen3.5 safety)."""
+    if not text or "<think>" not in text.lower():
+        return text
+    cleaned = re.sub(r"<think>.*?</think>", "", text, flags=re.S | re.I)
+    low = cleaned.lower()
+    if "<think>" in low:
+        cleaned = cleaned[:low.find("<think>")]
+    return cleaned.strip()
+
+
+def _resolve_quant_mode(devices: list[Dict[str, Any]], unified_memory: bool = False) -> str:
+    """Resolves SSENSE_QUANT_MODE ('auto' | 'none' | '4bit' | '8bit')."""
+    import importlib.util
+
+    raw = os.getenv("SSENSE_QUANT_MODE", "auto").strip().lower()
+    if raw not in ("auto", "none", "4bit", "8bit"):
+        print(f"⚠️ [EngineCore] Unknown SSENSE_QUANT_MODE={raw!r}; defaulting to 'auto'.")
+        raw = "auto"
+
+    has_bnb = importlib.util.find_spec("bitsandbytes") is not None
+    if raw == "none":
+        return "none"
+    if not devices or unified_memory:
+        if raw in ("4bit", "8bit"):
+            print(f"⚠️ [EngineCore] SSENSE_QUANT_MODE={raw!r} requires a discrete CUDA GPU; falling back to 'none'.")
+        return "none"
+    if raw in ("4bit", "8bit"):
+        if not has_bnb:
+            print(f"⚠️ [EngineCore] SSENSE_QUANT_MODE={raw!r} requested but bitsandbytes is not installed; falling back to 'none'.")
+            return "none"
+        return raw
+
+    # auto: pick 4bit NF4 when discrete CUDA VRAM is 6.0-15.5 GB and bitsandbytes is importable.
+    vram_gb = float(devices[0].get("total_gb", 0.0))
+    if 6.0 <= vram_gb <= 15.5 and has_bnb:
+        return "4bit"
+    return "none"
+
+
+def _sanitize_generation_config(model) -> None:
+    """Clears sampling-only fields on generation_config so greedy decoding
+    (do_sample=False) does not trigger HuggingFace warnings."""
+    seen = set()
+    for candidate in (model, getattr(getattr(model, "base_model", None), "model", None)):
+        if candidate is None or id(candidate) in seen:
+            continue
+        seen.add(id(candidate))
+        gen_cfg = getattr(candidate, "generation_config", None)
+        if gen_cfg is None:
+            continue
+        for attr in ("temperature", "top_p", "top_k"):
+            if hasattr(gen_cfg, attr):
+                try:
+                    setattr(gen_cfg, attr, None)
+                except Exception:
+                    pass
+
+
 class StopAtClosingBrace:
-    """Stops LLM generation the exact instant a valid JSON object is closed."""
-    def __init__(self, tokenizer, prompt_len):
+    """Stops LLM generation the exact instant the root JSON object is closed.
+
+    Handles braces appearing inside JSON string literals (respecting backslash
+    escapes), markdown code fences, and assistant-prefill continuations that
+    omit the leading '{'. Uses an O(1) newest-token ID fast-path before
+    decoding. Self-contained (depends only on torch & json) so evaluation
+    harnesses can AST-pull this class cleanly.
+    """
+    def __init__(self, tokenizer, prompt_len, prefilled_brace: bool = True):
         self.tokenizer = tokenizer
         self.prompt_len = prompt_len
+        self.prefilled_brace = prefilled_brace
         self.stopped = False
+        self._last_len = 0
+        self._close_brace_ids = self._build_close_brace_ids(tokenizer)
+
+    @staticmethod
+    def _build_close_brace_ids(tokenizer) -> set:
+        ids = set()
+        if hasattr(tokenizer, "get_vocab"):
+            try:
+                vocab = tokenizer.get_vocab()
+                if isinstance(vocab, dict):
+                    for tok, tid in vocab.items():
+                        if isinstance(tid, int) and isinstance(tok, str) and ("}" in tok or tok == "<0x7D>"):
+                            ids.add(tid)
+            except Exception:
+                pass
+        if hasattr(tokenizer, "encode"):
+            for cand in ("}", "}\n", "}}", "}\"", " }", "\"}\n", "}]"):
+                try:
+                    encoded = tokenizer.encode(cand, add_special_tokens=False)
+                    if len(encoded) == 1 and isinstance(encoded[0], int):
+                        ids.add(encoded[0])
+                except Exception:
+                    pass
+        return ids
+
+    @staticmethod
+    def _token_id_to_int(tok) -> int:
+        return int(tok.item() if hasattr(tok, "item") else tok)
+
+    @staticmethod
+    def _find_root_object_span(raw_text: str, prefilled_brace: bool = True):
+        """Return (full_text, start_idx, end_idx) for the first balanced root
+        JSON object ignoring braces inside string literals, or None if unclosed."""
+        text = raw_text.strip()
+        if not text:
+            return None
+        # Strip leading markdown code fence (handles both fenced JSON objects
+        # and fenced prefill continuations omitting the leading '{').
+        if text.startswith("```"):
+            nl = text.find("\n")
+            if nl != -1 and text[:nl].replace("```", "").strip().lower() in ("", "json"):
+                text = text[nl + 1:].strip()
+            else:
+                for pfx in ("```json", "```JSON", "```"):
+                    if text.startswith(pfx):
+                        text = text[len(pfx):].strip()
+                        break
+        if text.endswith("```"):
+            text = text[:-3].strip()
+        if not text:
+            return None
+        if text.startswith("{"):
+            full = text
+        else:
+            first_brace = text.find("{")
+            if first_brace != -1 and (not prefilled_brace or not text[:first_brace].strip()):
+                full = text[first_brace:]
+            elif prefilled_brace:
+                full = "{\n" + text
+            else:
+                return None
+
+        start = full.find("{")
+        if start == -1:
+            return None
+
+        in_string = False
+        escape = False
+        depth = 0
+        for idx in range(start, len(full)):
+            ch = full[idx]
+            if in_string:
+                if escape:
+                    escape = False
+                elif ch == "\\":
+                    escape = True
+                elif ch == '"':
+                    in_string = False
+            else:
+                if ch == '"':
+                    in_string = True
+                elif ch == "{":
+                    depth += 1
+                elif ch == "}":
+                    depth -= 1
+                    if depth == 0:
+                        return full, start, idx
+        return None
 
     def __call__(self, input_ids: torch.LongTensor, scores: torch.FloatTensor, **kwargs) -> bool:
         if self.stopped:
             return True
         gen_tokens = input_ids[0, self.prompt_len:]
-        if len(gen_tokens) < 30:
+        cur_len = len(gen_tokens)
+        if cur_len < 15:
+            self._last_len = cur_len
             return False
-        tail = self.tokenizer.decode(gen_tokens[-8:].tolist() if hasattr(gen_tokens, "tolist") else gen_tokens[-8:], skip_special_tokens=True)
-        if "}" in tail:
-            raw_text = self.tokenizer.decode(gen_tokens.tolist() if hasattr(gen_tokens, "tolist") else gen_tokens, skip_special_tokens=True).strip()
-            full = raw_text if raw_text.startswith("{") else ("{\n" + raw_text)
-            s = full.find("{")
-            e = full.rfind("}")
-            if s != -1 and e > s:
-                # Fast brace balance guard: only attempt json.loads when root object braces are balanced
-                if full.count("{") == full.count("}"):
-                    try:
-                        obj = json.loads(full[s:e+1])
-                        if isinstance(obj, dict) and ("dpdp_trust_score" in obj or "global_legal_reasoning" in obj or "violations" in obj):
-                            self.stopped = True
-                            return True
-                    except Exception:
-                        pass
+
+        prev_len = self._last_len
+        self._last_len = cur_len
+        if cur_len == prev_len:
+            return False
+
+        # Handle sequence reset (e.g. reused stopper on a shorter buffer) or jump.
+        if cur_len < prev_len:
+            new_count = cur_len
+        else:
+            new_count = cur_len - prev_len
+
+        if new_count == 1:
+            # O(1) newest-token fast-path: avoids decoding on non-brace tokens.
+            last_id = self._token_id_to_int(gen_tokens[-1])
+            if self._close_brace_ids:
+                if last_id not in self._close_brace_ids:
+                    return False
+            else:
+                if "}" not in self.tokenizer.decode([last_id], skip_special_tokens=True):
+                    return False
+        else:
+            new_slice = gen_tokens[-new_count:]
+            new_ids = new_slice.tolist() if hasattr(new_slice, "tolist") else list(new_slice)
+            if self._close_brace_ids:
+                if not any(self._token_id_to_int(tid) in self._close_brace_ids for tid in new_ids):
+                    return False
+            else:
+                if "}" not in self.tokenizer.decode(new_ids, skip_special_tokens=True):
+                    return False
+
+        all_ids = gen_tokens.tolist() if hasattr(gen_tokens, "tolist") else list(gen_tokens)
+        raw_text = self.tokenizer.decode(all_ids, skip_special_tokens=True)
+        span = self._find_root_object_span(raw_text, prefilled_brace=self.prefilled_brace)
+        if span is not None:
+            full, start, end = span
+            try:
+                obj = json.loads(full[start:end + 1])
+                if isinstance(obj, dict) and (
+                    "dpdp_trust_score" in obj or "global_legal_reasoning" in obj or "violations" in obj
+                ):
+                    self.stopped = True
+                    return True
+            except Exception:
+                pass
         return False
 
 
@@ -353,6 +548,15 @@ class ProductionAsyncEngine:
         self.base_model_path = base_model_path
         self.audit_adapter_path = audit_adapter_path
         self.chatbot_adapter_path = chatbot_adapter_path
+        self.use_audit_adapter = _parse_env_bool("SSENSE_USE_ADAPTER", True)
+        self.merge_adapter = _parse_env_bool("SSENSE_MERGE_ADAPTER", False)
+        self.merge_adapter_name = (os.getenv("SSENSE_MERGE_ADAPTER_NAME", "audit").strip().lower() or "audit")
+        if self.merge_adapter_name not in ("audit", "chatbot"):
+            self.merge_adapter_name = "audit"
+        self._adapter_merged = False
+        self._merged_adapter_name: Optional[str] = None
+        self._loaded_adapters: list[str] = []
+        self._quant_mode: str = "none"
         self.partition_info: Dict[str, Any] = {}
 
         if self.compute_profile == "cpu":
@@ -366,6 +570,103 @@ class ProductionAsyncEngine:
                 f"Unknown SSENSE_COMPUTE_PROFILE '{compute_profile}'. "
                 f"Expected one of: auto, gpu, jetson, hybrid, cpu."
             )
+
+    def _mount_adapters(self, base_model, PeftModel) -> None:
+        """Mounts LoRA adapter(s) respecting SSENSE_USE_ADAPTER and SSENSE_MERGE_ADAPTER."""
+        self._adapter_merged = False
+        self._merged_adapter_name = None
+        self._loaded_adapters = []
+
+        quant_mode = getattr(self, "_quant_mode", "none")
+        effective_merge = self.merge_adapter
+        if effective_merge and quant_mode in ("4bit", "8bit"):
+            print(
+                f"⚠️ [EngineCore/{self.compute_profile}] Disabling SSENSE_MERGE_ADAPTER=1 because "
+                f"quant_mode={quant_mode!r} cannot be safely combined with merge_and_unload()."
+            )
+            effective_merge = False
+
+        if self.use_audit_adapter and effective_merge:
+            target = self.merge_adapter_name
+            target_path = self.chatbot_adapter_path if target == "chatbot" else self.audit_adapter_path
+            print(f"[EngineCore/{self.compute_profile}] Mounting & merging '{target}' adapter from {target_path}...")
+            peft_model = PeftModel.from_pretrained(base_model, target_path, adapter_name=target)
+            self.model = peft_model.merge_and_unload()
+            self._adapter_merged = True
+            self._merged_adapter_name = target
+            self._loaded_adapters = [target]
+            print(f"⚡ [EngineCore/{self.compute_profile}] Merged '{target}' adapter into base weights (merge_and_unload).")
+        elif self.use_audit_adapter:
+            print(f"[EngineCore/{self.compute_profile}] Mounting 'audit' adapter from {self.audit_adapter_path}...")
+            self.model = PeftModel.from_pretrained(
+                base_model,
+                self.audit_adapter_path,
+                adapter_name="audit",
+            )
+            print(f"[EngineCore/{self.compute_profile}] Mounting 'chatbot' adapter from {self.chatbot_adapter_path}...")
+            self.model.load_adapter(
+                self.chatbot_adapter_path,
+                adapter_name="chatbot",
+            )
+            self._loaded_adapters = ["audit", "chatbot"]
+        else:
+            print(f"ℹ️ [EngineCore/{self.compute_profile}] SSENSE_USE_ADAPTER=0 — audits will run on base Qwen2.5-7B-Instruct weights.")
+            has_chatbot = bool(self.chatbot_adapter_path) and Path(self.chatbot_adapter_path).exists()
+            if effective_merge and self.merge_adapter_name == "chatbot" and has_chatbot:
+                print(f"[EngineCore/{self.compute_profile}] Mounting & merging 'chatbot' adapter from {self.chatbot_adapter_path}...")
+                peft_model = PeftModel.from_pretrained(base_model, self.chatbot_adapter_path, adapter_name="chatbot")
+                self.model = peft_model.merge_and_unload()
+                self._adapter_merged = True
+                self._merged_adapter_name = "chatbot"
+                self._loaded_adapters = ["chatbot"]
+            elif has_chatbot and _parse_env_bool("SSENSE_LOAD_CHATBOT_ADAPTER", True):
+                print(f"[EngineCore/{self.compute_profile}] Mounting 'chatbot' adapter only from {self.chatbot_adapter_path}...")
+                self.model = PeftModel.from_pretrained(
+                    base_model,
+                    self.chatbot_adapter_path,
+                    adapter_name="chatbot",
+                )
+                self._loaded_adapters = ["chatbot"]
+            else:
+                if self.merge_adapter and self.merge_adapter_name == "audit":
+                    print(f"⚠️ [EngineCore/{self.compute_profile}] Ignoring SSENSE_MERGE_ADAPTER=1 for 'audit' because SSENSE_USE_ADAPTER=0.")
+                self.model = base_model
+
+        base_model.config.use_cache = True
+        self.model.config.use_cache = True
+        self.model.eval()
+        _sanitize_generation_config(self.model)
+
+    def _select_adapter_context(self, role: str):
+        """Returns a context manager that activates the requested adapter (or base model)."""
+        if role == "audit":
+            if not self.use_audit_adapter:
+                if hasattr(self.model, "disable_adapter"):
+                    return self.model.disable_adapter()
+                return nullcontext()
+            if self._adapter_merged:
+                if self._merged_adapter_name != "audit":
+                    raise RuntimeError(
+                        f"Audit requested, but only '{self._merged_adapter_name}' adapter is merged into base weights."
+                    )
+                return nullcontext()
+            self.model.set_adapter("audit")
+            return nullcontext()
+
+        # role == "chatbot"
+        if self._adapter_merged:
+            if self._merged_adapter_name != "chatbot":
+                raise RuntimeError(
+                    f"Chat requested, but only '{self._merged_adapter_name}' adapter is merged (SSENSE_MERGE_ADAPTER=1). "
+                    "Disable SSENSE_MERGE_ADAPTER or set SSENSE_MERGE_ADAPTER_NAME=chatbot."
+                )
+            return nullcontext()
+        if "chatbot" not in self._loaded_adapters:
+            if hasattr(self.model, "disable_adapter"):
+                return self.model.disable_adapter()
+            return nullcontext()
+        self.model.set_adapter("chatbot")
+        return nullcontext()
 
     # ─────────────────────────────────────────────────────────────
     # DYNAMIC PARTITIONED PROFILE: GPU VRAM + System RAM Offloading
@@ -547,15 +848,38 @@ class ProductionAsyncEngine:
             max_memory["cpu"] = user_cpu_mem if user_cpu_mem else f"{max(16.0, total_ram_gb - 2.0):.1f}GiB"
             print(f"ℹ️ [EngineCore/cpu] Allocating {max_memory['cpu']} system RAM for CPU execution.")
 
-        print(f"[EngineCore/{self.compute_profile}] Loading base model weights with dynamic partitioning ({dtype})...")
+        quant_mode = _resolve_quant_mode(devices, unified_memory=unified_memory)
+        self._quant_mode = quant_mode
+        partition_details["quant_mode"] = quant_mode
+
+        print(f"[EngineCore/{self.compute_profile}] Loading base model weights with dynamic partitioning ({dtype}, quant_mode={quant_mode})...")
+        load_kwargs: Dict[str, Any] = {
+            "torch_dtype": dtype,
+            "attn_implementation": "sdpa",
+            "device_map": "auto" if devices else "cpu",
+            "max_memory": max_memory if devices else None,
+            "trust_remote_code": True,
+            "low_cpu_mem_usage": True,
+        }
+        if quant_mode in ("4bit", "8bit") and devices:
+            from transformers import BitsAndBytesConfig
+            if quant_mode == "4bit":
+                bnb_config = BitsAndBytesConfig(
+                    load_in_4bit=True,
+                    bnb_4bit_quant_type="nf4",
+                    bnb_4bit_use_double_quant=True,
+                    bnb_4bit_compute_dtype=torch.bfloat16,
+                )
+            else:
+                bnb_config = BitsAndBytesConfig(load_in_8bit=True)
+            load_kwargs["quantization_config"] = bnb_config
+            load_kwargs["device_map"] = {"": 0}
+            load_kwargs.pop("max_memory", None)
+        elif devices:
+            load_kwargs["offload_buffers"] = True
         base_model = AutoModelForCausalLM.from_pretrained(
             self.base_model_path,
-            torch_dtype=dtype,
-            attn_implementation="sdpa",
-            device_map="auto" if devices else "cpu",
-            max_memory=max_memory if devices else None,
-            trust_remote_code=True,
-            low_cpu_mem_usage=True,
+            **load_kwargs,
         )
 
 
@@ -567,22 +891,7 @@ class ProductionAsyncEngine:
             partition_details["device_map"] = {k: str(v) for k, v in list(base_model.hf_device_map.items())[:8]}
             print(f"📊 [EngineCore/{self.compute_profile}] Layer Partition: {gpu_layers} modules on GPU, {cpu_layers} modules on CPU.")
 
-        print(f"[EngineCore/{self.compute_profile}] Mounting 'audit' adapter from {self.audit_adapter_path}...")
-        self.model = PeftModel.from_pretrained(
-            base_model,
-            self.audit_adapter_path,
-            adapter_name="audit",
-        )
-
-        print(f"[EngineCore/{self.compute_profile}] Mounting 'chatbot' adapter from {self.chatbot_adapter_path}...")
-        self.model.load_adapter(
-            self.chatbot_adapter_path,
-            adapter_name="chatbot",
-        )
-
-        base_model.config.use_cache = True
-        self.model.config.use_cache = True
-        self.model.eval()
+        self._mount_adapters(base_model, PeftModel)
 
         self._primary_device = self._detect_primary_device()
         print(f"🎯 [EngineCore/{self.compute_profile}] Primary input device set to: '{self._primary_device}'")
@@ -590,13 +899,29 @@ class ProductionAsyncEngine:
         # if self.compute_profile in ("hybrid", "gpu-offload"):
         #     self.optimize_cpu_offloaded_layers(self.model)
 
+        partition_details["audit_adapter_enabled"] = self.use_audit_adapter
+        partition_details["adapter_merged"] = self._adapter_merged
+        partition_details["merged_adapter_name"] = self._merged_adapter_name
+        partition_details["loaded_adapters"] = list(self._loaded_adapters)
         self.partition_info = partition_details
 
         self._prefix_kv: Dict[str, Any] = {}
         self._prefix_ids: Dict[str, int] = {}
 
         self._lock = threading.Lock()
-        print(f"✅ [EngineCore/{self.compute_profile}] Dynamic Partitioned Multi-LoRA Engine ready. Active adapters: {list(self.model.peft_config.keys())}")
+        adapter_summary = (
+            f"merged '{self._merged_adapter_name}'"
+            if self._adapter_merged
+            else f"adapters={list(self._loaded_adapters)} (audit_adapter={self.use_audit_adapter})"
+        )
+        resolved_prompt_mode = (
+            os.getenv("SSENSE_AUDIT_PROMPT_MODE", "").strip().lower()
+            or ("compact" if self.use_audit_adapter else "structured")
+        )
+        print(
+            f"✅ [EngineCore/{self.compute_profile}] Dynamic Partitioned Engine ready. "
+            f"{adapter_summary} | resolved=(quant_mode={self._quant_mode}, adapter={self.use_audit_adapter}, prompt_mode={resolved_prompt_mode})"
+        )
 
     # ─────────────────────────────────────────────────────────────
     # CPU PROFILE: HuggingFace Transformers + PEFT
@@ -639,22 +964,7 @@ class ProductionAsyncEngine:
             low_cpu_mem_usage=True,
         )
 
-        print(f"[EngineCore/cpu] Mounting 'audit' adapter from {self.audit_adapter_path}...")
-        self.model = PeftModel.from_pretrained(
-            base_model,
-            self.audit_adapter_path,
-            adapter_name="audit",
-        )
-
-        print(f"[EngineCore/cpu] Mounting 'chatbot' adapter from {self.chatbot_adapter_path}...")
-        self.model.load_adapter(
-            self.chatbot_adapter_path,
-            adapter_name="chatbot",
-        )
-
-        base_model.config.use_cache = True
-        self.model.config.use_cache = True
-        self.model.eval()
+        self._mount_adapters(base_model, PeftModel)
 
         # ── Tier B: INT8 weight-only quantization via torchao ─────────────────
         use_int8 = os.getenv("SSENSE_USE_INT8", "false").strip().lower() in ("1", "true")
@@ -662,7 +972,8 @@ class ProductionAsyncEngine:
             try:
                 from torchao.quantization import quantize_, Int8WeightOnlyConfig
                 print("[EngineCore/cpu] Applying torchao INT8 weight-only quantization to base model...")
-                quantize_(self.model.base_model.model, Int8WeightOnlyConfig())
+                target_to_quantize = self.model.base_model.model if hasattr(self.model, "base_model") and hasattr(self.model.base_model, "model") else self.model
+                quantize_(target_to_quantize, Int8WeightOnlyConfig())
                 print("[EngineCore/cpu] INT8 weight-only quantization applied successfully. Peak RAM: ~8.5GB.")
             except ImportError:
                 print("[EngineCore/cpu] torchao not installed. Running in BF16.")
@@ -679,22 +990,35 @@ class ProductionAsyncEngine:
             "mode": "cpu",
             "cpu_threads": cpu_threads,
             "dtype": str(dtype),
+            "audit_adapter_enabled": self.use_audit_adapter,
+            "adapter_merged": self._adapter_merged,
+            "merged_adapter_name": self._merged_adapter_name,
+            "loaded_adapters": list(self._loaded_adapters),
         }
-        print(f"✅ [EngineCore/cpu] Multi-LoRA HF Engine ready. Active adapters: {list(self.model.peft_config.keys())}")
+        adapter_summary = (
+            f"merged '{self._merged_adapter_name}'"
+            if self._adapter_merged
+            else f"adapters={list(self._loaded_adapters)} (audit_adapter={self.use_audit_adapter})"
+        )
+        print(f"✅ [EngineCore/cpu] HF Engine ready. {adapter_summary}")
 
     def _prewarm_kv_prefixes(self):
         """Pre-computes and caches KV states for fixed system headers at boot (Tier C)."""
+        if self._adapter_merged and self._merged_adapter_name != "chatbot":
+            return
+        if "chatbot" not in self._loaded_adapters:
+            return
         headers = {"concise": _SYS_CONCISE, "thinking": _SYS_THINKING}
         try:
-            self.model.set_adapter("chatbot")
-            for label, header in headers.items():
-                ids = self.tokenizer(header, return_tensors="pt").input_ids.to(self.model.device)
-                n = ids.shape[1]
-                with torch.no_grad():
-                    out = self.model(ids, use_cache=True, return_dict=True)
-                self._prefix_kv[label] = out.past_key_values
-                self._prefix_ids[label] = n
-                print(f"⚡ [EngineCore/{self.compute_profile}] Pre-warmed '{label}' KV prefix ({n} tokens on {self.model.device})")
+            with self._select_adapter_context("chatbot"):
+                for label, header in headers.items():
+                    ids = self.tokenizer(header, return_tensors="pt").input_ids.to(self.primary_device)
+                    n = ids.shape[1]
+                    with torch.no_grad():
+                        out = self.model(ids, use_cache=True, return_dict=True)
+                    self._prefix_kv[label] = out.past_key_values
+                    self._prefix_ids[label] = n
+                    print(f"⚡ [EngineCore/{self.compute_profile}] Pre-warmed '{label}' KV prefix ({n} tokens on {self.primary_device})")
         except Exception as e:
             print(f"⚠️ [EngineCore/{self.compute_profile}] KV prefix pre-warm skipped ({e}). Full prefill will be used.")
             self._prefix_kv.clear()
@@ -808,6 +1132,46 @@ class ProductionAsyncEngine:
         self._schema_cache[cache_key] = guided_params
         return guided_params
 
+    @staticmethod
+    def _validate_audit_json(
+        raw_text: str,
+        schema: Optional[Dict[str, Any]] = None,
+        prefilled_brace: bool = True,
+    ) -> tuple[bool, str, str]:
+        """Strictly validate a Transformers/hybrid audit output as JSON (and against
+        schema when provided). Returns (is_valid, normalized_json_text, error_reason)."""
+        text = (raw_text or "").strip()
+        if not text:
+            return False, "", "Empty model output"
+        span = StopAtClosingBrace._find_root_object_span(text, prefilled_brace=prefilled_brace)
+        if span is None:
+            return False, text, "Truncated or unbalanced JSON object"
+        full, start, end = span
+        candidate = full[start:end + 1]
+        try:
+            obj = json.loads(candidate)
+        except Exception as exc:
+            return False, candidate, f"Invalid JSON syntax: {exc}"
+        if not isinstance(obj, dict):
+            return False, candidate, "Audit JSON root is not an object"
+        if schema is not None:
+            try:
+                import jsonschema
+                jsonschema.validate(instance=obj, schema=schema)
+            except ImportError:
+                required_keys = ("global_legal_reasoning", "violations", "dpdp_trust_score", "subtlety_score")
+                missing = [k for k in required_keys if k not in obj]
+                if missing:
+                    return False, candidate, f"Schema validation failed: missing required keys {missing}"
+                if not isinstance(obj["violations"], list):
+                    return False, candidate, "Schema validation failed: 'violations' must be a list"
+                score = obj["dpdp_trust_score"]
+                if not isinstance(score, int) or isinstance(score, bool) or not (0 <= score <= 100):
+                    return False, candidate, "Schema validation failed: 'dpdp_trust_score' must be int 0..100"
+            except Exception as exc:
+                return False, candidate, f"Schema validation failed: {exc}"
+        return True, candidate, ""
+
     async def generate_audit(
         self,
         request_id: str,
@@ -816,53 +1180,116 @@ class ProductionAsyncEngine:
         max_tokens: int = 4096,
         temperature: float = 0.0
     ) -> str:
-        """Executes Forensic Policy Audits through the Audit LoRA."""
+        """Executes Forensic Policy Audits through the Audit LoRA (or base model when SSENSE_USE_ADAPTER=0)."""
         if self.backend == "transformers":
-            def _sync_audit():
+            default_new_cap = "1536" if self.compute_profile in ("cpu", "hybrid") else "2048"
+            max_input_len = max(512, int(os.getenv("SSENSE_AUDIT_INPUT_MAX_LENGTH", "4096")))
+            new_tokens_cap = max(256, int(os.getenv("SSENSE_AUDIT_MAX_NEW_TOKENS", default_new_cap)))
+            max_retries = max(0, int(os.getenv("SSENSE_AUDIT_JSON_RETRIES", "1")))
+            effective_max_new = max(256, min(max_tokens, new_tokens_cap)) if max_tokens else new_tokens_cap
+
+            def _sync_audit(cur_prompt: str, cur_max_new: int, cancel_event: threading.Event) -> tuple[str, int, bool]:
                 t_start = time.perf_counter()
                 with self._lock:
-                    self.model.set_adapter("audit")
-                    inputs = self.tokenizer(prompt, return_tensors="pt", truncation=True, max_length=2048)
-                    inputs = {k: v.to(self.model.device) for k, v in inputs.items()}
-                    in_len = inputs["input_ids"].shape[1]
-                    print(f"🔍 [Engine/Audit] Prefilling {in_len} tokens on {self.primary_device}...")
-
-                    im_end_id = self.tokenizer.convert_tokens_to_ids("<|im_end|>")
-                    endoftext_id = self.tokenizer.convert_tokens_to_ids("<|endoftext|>")
-                    eos_ids = [self.tokenizer.eos_token_id]
-                    for sp_id in (im_end_id, endoftext_id):
-                        if isinstance(sp_id, int) and sp_id not in eos_ids:
-                            eos_ids.append(sp_id)
-
-                    criteria = self._StoppingCriteriaList([StopAtClosingBrace(self.tokenizer, in_len)])
-                    audit_gen_kwargs = {
-                        "max_new_tokens": min(max_tokens, 512 if self.compute_profile in ("cpu", "hybrid") else 768),
-                        "do_sample": False,
-                        "eos_token_id": eos_ids,
-                        "pad_token_id": self.tokenizer.pad_token_id,
-                        "stopping_criteria": criteria,
-                        "use_cache": True,
-                    }
-                    if self.compute_profile == "cpu":
-                        # Speculative lookup is only safe on homogeneous CPU execution;
-                        # on hybrid offloaded pipelines, cross-device KV cache rollbacks cause heavy latency.
-                        audit_gen_kwargs["prompt_lookup_num_tokens"] = 3
-
-                    with torch.no_grad():
-                        outputs = self.model.generate(
-                            **inputs,
-                            **audit_gen_kwargs,
+                    if cancel_event.is_set():
+                        return "", 0, False
+                    with self._select_adapter_context("audit"):
+                        full_ids = self.tokenizer(cur_prompt, return_tensors="pt", truncation=False)["input_ids"]
+                        raw_len = int(full_ids.shape[1])
+                        was_truncated = raw_len > max_input_len
+                        if was_truncated:
+                            print(
+                                f"⚠️ [Engine/Audit] Prompt ({raw_len} tok) exceeds max_input_len={max_input_len}; "
+                                f"truncating input. Raise SSENSE_AUDIT_INPUT_MAX_LENGTH for full context."
+                            )
+                        inputs = self.tokenizer(
+                            cur_prompt, return_tensors="pt", truncation=True, max_length=max_input_len
                         )
+                        inputs = {k: v.to(self.primary_device) for k, v in inputs.items()}
+                        in_len = inputs["input_ids"].shape[1]
+                        print(f"🔍 [Engine/Audit] Prefilling {in_len} tokens on {self.primary_device} (max_new={cur_max_new}, adapter={self.use_audit_adapter})...")
+
+                        im_end_id = self.tokenizer.convert_tokens_to_ids("<|im_end|>")
+                        endoftext_id = self.tokenizer.convert_tokens_to_ids("<|endoftext|>")
+                        eos_ids = [self.tokenizer.eos_token_id] if isinstance(self.tokenizer.eos_token_id, int) else []
+                        for sp_id in (im_end_id, endoftext_id):
+                            if isinstance(sp_id, int) and sp_id >= 0 and sp_id not in eos_ids:
+                                eos_ids.append(sp_id)
+
+                        prefilled_brace = cur_prompt.rstrip(" \t").endswith("{")
+                        criteria = self._StoppingCriteriaList([
+                            CancelOnEvent(cancel_event),
+                            StopAtClosingBrace(self.tokenizer, in_len, prefilled_brace=prefilled_brace),
+                        ])
+                        audit_gen_kwargs: Dict[str, Any] = {
+                            "max_new_tokens": cur_max_new,
+                            "do_sample": False,
+                            "pad_token_id": self.tokenizer.pad_token_id,
+                            "stopping_criteria": criteria,
+                            "use_cache": True,
+                        }
+                        if eos_ids:
+                            audit_gen_kwargs["eos_token_id"] = eos_ids
+                        if self.compute_profile == "cpu":
+                            # Speculative lookup is only safe on homogeneous CPU execution;
+                            # on hybrid offloaded pipelines, cross-device KV cache rollbacks cause heavy latency.
+                            audit_gen_kwargs["prompt_lookup_num_tokens"] = 3
+
+                        with torch.inference_mode():
+                            outputs = self.model.generate(
+                                **inputs,
+                                **audit_gen_kwargs,
+                            )
                     input_len = inputs["input_ids"].shape[1]
                     gen_ids = outputs[0][input_len:]
                     gen_len = len(gen_ids)
                     dur = time.perf_counter() - t_start
                     tps = (gen_len / dur) if dur > 0 else 0
                     print(f"✅ [Engine/Audit] Completed {gen_len} tokens in {dur:.2f}s ({tps:.2f} tok/s)")
-                    return self.tokenizer.decode(gen_ids, skip_special_tokens=False)
+                    decoded = self.tokenizer.decode(gen_ids, skip_special_tokens=False)
+                    cleaned = decoded.replace("<|im_end|>", "").replace("<|endoftext|>", "").strip()
+                    cleaned = _strip_think_blocks(cleaned)
+                    return cleaned, gen_len, was_truncated
 
-            raw = await asyncio.to_thread(_sync_audit)
-            return raw.replace("<|im_end|>", "").replace("<|endoftext|>", "").strip()
+            last_err = ""
+            last_raw = ""
+            cur_prompt = prompt
+            cur_max_new = effective_max_new
+            for attempt in range(max_retries + 1):
+                cancel_event = threading.Event()
+                try:
+                    raw, gen_len, _ = await asyncio.to_thread(_sync_audit, cur_prompt, cur_max_new, cancel_event)
+                except asyncio.CancelledError:
+                    cancel_event.set()
+                    raise
+                last_raw = raw
+                prefilled_brace = cur_prompt.rstrip(" \t").endswith("{")
+                ok, normalized, err = self._validate_audit_json(raw, schema=schema, prefilled_brace=prefilled_brace)
+                if ok:
+                    return normalized
+                last_err = err
+                print(
+                    f"⚠️ [Engine/Audit] Attempt {attempt + 1}/{max_retries + 1} produced invalid JSON "
+                    f"(gen_len={gen_len}, reason={err})"
+                )
+                if attempt < max_retries:
+                    # Expand budget if likely truncated mid-JSON; nudge compact valid JSON output.
+                    if gen_len >= cur_max_new - 2:
+                        cur_max_new = min(max(cur_max_new * 2, cur_max_new + 512), 4096)
+                    retry_nudge = (
+                        "\n\nReturn ONLY one complete, strictly valid JSON object matching "
+                        "every required schema field ('global_legal_reasoning', 'violations', "
+                        "'dpdp_trust_score', 'subtlety_score'). No markdown, no extra text."
+                    )
+                    marker = "<|im_end|>\n<|im_start|>assistant"
+                    if marker in cur_prompt and "Return ONLY one complete, strictly valid JSON object" not in cur_prompt:
+                        head, sep, tail = cur_prompt.rpartition(marker)
+                        cur_prompt = f"{head}{retry_nudge}{sep}{tail}"
+
+            raise ValueError(
+                f"Transformers audit generation failed strict JSON/schema validation after "
+                f"{max_retries + 1} attempt(s): {last_err} | tail={last_raw[-120:]!r}"
+            )
 
         # vLLM path
         guided_decoding = self.get_cached_guided_decoding(schema)
@@ -876,12 +1303,22 @@ class ProductionAsyncEngine:
             prompt=prompt,
             sampling_params=sampling_params,
             request_id=request_id,
-            lora_request=self.lora_requests["audit"]
+            lora_request=self.lora_requests["audit"] if self.use_audit_adapter else None
         )
         final_output = None
-        async for request_output in results_generator:
-            final_output = request_output
-        return final_output.outputs[0].text if final_output else ""
+        completed = False
+        try:
+            async for request_output in results_generator:
+                final_output = request_output
+            completed = True
+        finally:
+            if not completed and hasattr(self.engine, "abort"):
+                try:
+                    await self.engine.abort(request_id)
+                except Exception:
+                    pass
+        raw_text = final_output.outputs[0].text if final_output else ""
+        return _strip_think_blocks(raw_text)
 
     async def generate_chat_stream(
         self,
@@ -926,19 +1363,25 @@ class ProductionAsyncEngine:
             pkv_copy = None
             cache_pos = None
 
+            max_chat_input = 1024
             # Tier C: Check if prompt begins with pre-warmed system header
             if prefix_len > 0 and mode_label in self._prefix_kv and prompt.startswith(header_text):
                 try:
                     import copy
                     pkv_copy = copy.deepcopy(self._prefix_kv[mode_label])
-                    full_ids = self.tokenizer(prompt, return_tensors="pt", truncation=True, max_length=1024).input_ids
-                    suffix_ids = full_ids[:, prefix_len:]
+                    full_ids = self.tokenizer(prompt, return_tensors="pt", truncation=False).input_ids
+                    if full_ids.shape[1] > max_chat_input:
+                        # Keep the cached system header intact and preserve the trailing user question.
+                        keep_tail = max(1, max_chat_input - prefix_len)
+                        suffix_ids = full_ids[:, -keep_tail:]
+                    else:
+                        suffix_ids = full_ids[:, prefix_len:]
                     suffix_len = suffix_ids.shape[1]
                     total_len = prefix_len + suffix_len
-                    cache_pos = torch.arange(prefix_len, total_len, dtype=torch.long, device=self.model.device)
-                    attn_mask = torch.ones(1, total_len, dtype=torch.long, device=self.model.device)
+                    cache_pos = torch.arange(prefix_len, total_len, dtype=torch.long, device=self.primary_device)
+                    attn_mask = torch.ones(1, total_len, dtype=torch.long, device=self.primary_device)
                     inputs = {
-                        "input_ids": suffix_ids.to(self.model.device),
+                        "input_ids": suffix_ids.to(self.primary_device),
                         "attention_mask": attn_mask,
                     }
                     in_len = suffix_len  # stopping criteria checks generated tokens after suffix
@@ -948,8 +1391,11 @@ class ProductionAsyncEngine:
                     use_cached_kv = False
 
             if not use_cached_kv:
-                inputs = self.tokenizer(prompt, return_tensors="pt", truncation=True, max_length=1024)
-                inputs = {k: v.to(self.model.device) for k, v in inputs.items()}
+                raw_inputs = self.tokenizer(prompt, return_tensors="pt", truncation=False)
+                if raw_inputs["input_ids"].shape[1] > max_chat_input:
+                    # Preserve trailing user question by left-truncating older context.
+                    raw_inputs = {k: v[:, -max_chat_input:] for k, v in raw_inputs.items()}
+                inputs = {k: v.to(self.primary_device) for k, v in raw_inputs.items()}
                 in_len = inputs["input_ids"].shape[1]
 
             # Tier 1B: Trust the ceiling from main.py — no second cap here.
@@ -962,9 +1408,9 @@ class ProductionAsyncEngine:
 
             im_end_id    = self.tokenizer.convert_tokens_to_ids("<|im_end|>")
             endoftext_id = self.tokenizer.convert_tokens_to_ids("<|endoftext|>")
-            eos_ids      = [self.tokenizer.eos_token_id]
+            eos_ids      = [self.tokenizer.eos_token_id] if isinstance(self.tokenizer.eos_token_id, int) else []
             for sp_id in (im_end_id, endoftext_id):
-                if isinstance(sp_id, int) and sp_id not in eos_ids:
+                if isinstance(sp_id, int) and sp_id >= 0 and sp_id not in eos_ids:
                     eos_ids.append(sp_id)
 
             # Build stopping criteria list
@@ -986,12 +1432,15 @@ class ProductionAsyncEngine:
                 "max_new_tokens":    chat_max,
                 "do_sample":         is_sampling,
                 "pad_token_id":      self.tokenizer.pad_token_id,
-                "eos_token_id":      eos_ids,
                 "stopping_criteria": stopping_criteria,
                 "use_cache":         True,
             }
+            if eos_ids:
+                gen_kwargs["eos_token_id"] = eos_ids
             if use_cached_kv and pkv_copy is not None:
                 gen_kwargs["past_key_values"] = pkv_copy
+                if cache_pos is not None:
+                    gen_kwargs["cache_position"] = cache_pos
             elif self.compute_profile == "cpu":
                 gen_kwargs["prompt_lookup_num_tokens"] = 3
 
@@ -1016,10 +1465,10 @@ class ProductionAsyncEngine:
                     with self._lock:
                         if stop_event.is_set():
                             return
-                        self.model.set_adapter("chatbot")
-                        if not stop_event.is_set():
-                            with torch.no_grad():
-                                self.model.generate(**gen_kwargs)
+                        with self._select_adapter_context("chatbot"):
+                            if not stop_event.is_set():
+                                with torch.inference_mode():
+                                    self.model.generate(**gen_kwargs)
                 except Exception as e:
                     gen_error = e
                     print(f"🛑 [Engine/Chat] Generation error: {e}", flush=True)
@@ -1042,6 +1491,8 @@ class ProductionAsyncEngine:
             # gets a new token every ~909ms, so the 5ms poll checks it ~181×
             # per token with negligible overhead. No ThreadPoolExecutor workers,
             # no scheduler contention, no 240s timeout cliff.
+            in_think = False
+            think_buf = ""
             try:
                 while True:
                     try:
@@ -1058,13 +1509,33 @@ class ProductionAsyncEngine:
                     # streamer.end() puts the stop_signal sentinel onto the queue
                     if tok is streamer.stop_signal:
                         break
+                    hit_end = False
                     if "<|im_end|>" in tok:
                         tok = tok.replace("<|im_end|>", "")
-                        if tok:
-                            yield tok
-                        break
+                        hit_end = True
                     if tok:
-                        yield tok
+                        if in_think or "<think>" in (think_buf + tok).lower():
+                            think_buf += tok
+                            low_buf = think_buf.lower()
+                            if not in_think and "<think>" in low_buf:
+                                idx = low_buf.find("<think>")
+                                before = think_buf[:idx]
+                                think_buf = think_buf[idx:]
+                                in_think = True
+                                if before:
+                                    yield before
+                            if in_think:
+                                end_idx = think_buf.lower().find("</think>")
+                                if end_idx != -1:
+                                    after = think_buf[end_idx + len("</think>"):]
+                                    think_buf = ""
+                                    in_think = False
+                                    if after:
+                                        yield after
+                        else:
+                            yield tok
+                    if hit_end:
+                        break
             finally:
                 stop_event.set()
                 try:
@@ -1088,9 +1559,19 @@ class ProductionAsyncEngine:
             lora_request=self.lora_requests["chatbot"]
         )
         prev_text = ""
-        async for request_output in results_generator:
-            curr_text = request_output.outputs[0].text
-            delta = curr_text[len(prev_text):]
-            prev_text = curr_text
-            if delta:
-                yield delta
+        completed = False
+        try:
+            async for request_output in results_generator:
+                curr_text = _strip_think_blocks(request_output.outputs[0].text)
+                if len(curr_text) > len(prev_text):
+                    delta = curr_text[len(prev_text):]
+                    prev_text = curr_text
+                    if delta:
+                        yield delta
+            completed = True
+        finally:
+            if not completed and hasattr(self.engine, "abort"):
+                try:
+                    await self.engine.abort(request_id)
+                except Exception:
+                    pass

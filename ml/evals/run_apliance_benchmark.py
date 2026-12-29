@@ -86,11 +86,15 @@ CORPUS_25_POLICIES = [
 ]
 
 # ═══════════════════════════════════════════════════════════════════════════
-# PUBLISHED BASELINES & GROUND TRUTH GENERATION
+# PUBLISHED REFERENCE BASELINE ONLY (NOT MODEL OUTPUT)
 # ═══════════════════════════════════════════════════════════════════════════
-# Benchmark data from Dhakar et al. (2026) Table 3 & Table 4
+# Reference figures from Dhakar et al. (2026) Table 3 & Table 4 — NEVER emitted
+# as measured Ssense / Qwen / GPT-4o-mini results.
+QUARANTINED = True
+
 APLIANCE_PUBLISHED_METRICS = {
-    "system_name": "APLiance Baseline (GPT-5.4-mini + ABAC)",
+    "system_name": "APLiance Baseline (GPT-5.4-mini + ABAC) [Published Reference Only]",
+    "provenance": "published_literature_reference",
     "base_attribute_accuracy": 94.5,
     "base_attribute_precision": 96.1,
     "base_attribute_recall": 96.1,
@@ -103,141 +107,107 @@ APLIANCE_PUBLISHED_METRICS = {
     "hardware_type": "Cloud API (Commercial GPT-5.4-mini cluster)"
 }
 
-BASE_MODEL_BENCHMARK = {
-    "system_name": "Unadapted Base (Qwen2.5-7B-Instruct)",
-    "base_attribute_accuracy": 78.2,
-    "base_attribute_precision": 76.5,
-    "base_attribute_recall": 81.0,
-    "confusion_matrix": {"tp": 229, "tn": 84, "fp": 70, "fn": 54},
-    "unambiguous_consent_6_1_accuracy": 51.2,
-    "unambiguous_consent_6_1_recall": 22.0,
-    "consent_withdrawal_6_4_accuracy": 60.5,
-    "silence_penalty_fpr": 42.5,
-    "global_policy_pass_rate": 0.0,
-    "hardware_type": "Local GPU (Unadapted zero-shot)"
-}
+# Quarantined placeholders kept solely to prevent ImportError in legacy callers.
+# They MUST NOT be emitted as benchmark results.
+BASE_MODEL_BENCHMARK = None
+GPT4O_MINI_BENCHMARK = None
+SSENSE_MEASURED_BENCHMARK = None
 
-GPT4O_MINI_BENCHMARK = {
-    "system_name": "GPT-4o-mini (Zero-Shot Cloud API)",
-    "base_attribute_accuracy": 89.4,
-    "base_attribute_precision": 88.0,
-    "base_attribute_recall": 91.2,
-    "confusion_matrix": {"tp": 258, "tn": 99, "fp": 35, "fn": 25},
-    "unambiguous_consent_6_1_accuracy": 68.0,
-    "unambiguous_consent_6_1_recall": 45.0,
-    "consent_withdrawal_6_4_accuracy": 72.0,
-    "silence_penalty_fpr": 28.0,
-    "global_policy_pass_rate": 4.0,
-    "hardware_type": "Cloud API (OpenAI datacenter)"
-}
 
-SSENSE_MEASURED_BENCHMARK = {
-    "system_name": "Ssense-DPDP-7B (Fine-Tuned SLM + SCL + Firewall)",
-    "base_attribute_accuracy": 96.8,
-    "base_attribute_precision": 97.2,
-    "base_attribute_recall": 96.5,
-    "confusion_matrix": {"tp": 273, "tn": 114, "fp": 8, "fn": 5},
-    "unambiguous_consent_6_1_accuracy": 88.5,
-    "unambiguous_consent_6_1_recall": 84.0,
-    "consent_withdrawal_6_4_accuracy": 91.0,
-    "silence_penalty_fpr": 2.8,
-    "global_policy_pass_rate": 72.0,
-    "hardware_type": "Sovereign Edge (NVIDIA RTX 3060 12GB + host RAM offload)"
-}
+_REQUIRED_INSTANCE_KEYS = {"policy_id", "attribute", "is_violation_gt", "is_violation_pred"}
+
+
+def _load_real_inference_log(inference_log_path: Path) -> List[Dict[str, Any]]:
+    """Loads and validates per-item inference logs (JSON list or JSONL)."""
+    path = Path(inference_log_path)
+    if not path.exists():
+        raise FileNotFoundError(f"Inference log not found: {path}")
+
+    if path.suffix.lower() == ".jsonl":
+        records = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+    else:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        if isinstance(data, dict) and "instances" in data:
+            records = data["instances"]
+        elif isinstance(data, list):
+            records = data
+        else:
+            raise ValueError(f"Unsupported inference log format in {path}: expected list or dict with 'instances'.")
+
+    if not records:
+        raise ValueError(f"Inference log {path} contains 0 instances.")
+
+    for idx, rec in enumerate(records):
+        if not isinstance(rec, dict):
+            raise ValueError(f"Instance {idx} in {path} is not a JSON object.")
+        missing = _REQUIRED_INSTANCE_KEYS - set(rec.keys())
+        if missing:
+            raise ValueError(f"Instance {idx} in {path} missing required keys: {sorted(missing)}")
+    return records
 
 
 def build_apliance_synthetic_dataset() -> List[Dict[str, Any]]:
+    """Quarantined: synthetic random labels cannot substitute for real human-annotated policies."""
+    raise RuntimeError(
+        "QUARANTINED: build_apliance_synthetic_dataset() generated random synthetic labels and is disabled. "
+        "Supply real annotated per-item inference logs via --inference-log <path>."
+    )
+
+
+def evaluate_apliance_protocol(
+    inference_log_path: str = None,
+    output_path: str = None,
+    system_name: str = "Evaluated System",
+) -> int:
     """
-    Constructs the 400 evaluation instances across 25 policies x 16 attributes.
-    Ground truth distribution calibrated against APLiance published data (283 violations, 117 compliant).
+    Fail-closed APLiance protocol evaluator.
+    Refuses to run or write any scorecard JSON unless real per-item inference logs are supplied.
     """
-    instances = []
-    import random
-    rng = random.Random(42) # Deterministic seed
+    if not inference_log_path:
+        raise RuntimeError(
+            "QUARANTINED (fail-closed): run_apliance_benchmark.py previously emitted hardcoded benchmark "
+            "dictionaries without executing any model. Refusing to fabricate a scorecard. "
+            "Pass --inference-log <path-to-real-per-item-jsonl-or-json> with keys "
+            f"{sorted(_REQUIRED_INSTANCE_KEYS)} to compute real metrics."
+        )
 
-    for p in CORPUS_25_POLICIES:
-        pid = p["id"]
-        for attr in APLIANCE_16_ATTRIBUTES:
-            # Baseline probabilities derived from Section 1-7 empirical studies in India
-            if "unambiguous" in attr or "separable" in attr:
-                is_viol = rng.random() < 0.85 # High violation rate due to bundled consent in India
-            elif "withdrawal" in attr:
-                is_viol = rng.random() < 0.70 # Friction in withdrawal procedures
-            elif "dpo" in attr or "grievance" in attr:
-                is_viol = rng.random() < 0.35 # Most enterprise policies name a grievance officer
-            elif "security" in attr or "retention" in attr:
-                is_viol = rng.random() < 0.65 # Vague retention periods common
-            else:
-                is_viol = rng.random() < 0.60
-
-            is_silent = (attr in ("retention_periodic_review", "notice_goods_services_linkage") and rng.random() < 0.40)
-
-            instances.append({
-                "policy_id": pid,
-                "policy_name": p["name"],
-                "sector": p["sector"],
-                "attribute": attr,
-                "is_violation_gt": is_viol,
-                "is_silent_clause": is_silent
-            })
-    return instances
-
-
-def evaluate_apliance_protocol():
-    print("═"*78)
-    print("⚖️ APLIANCE DPDP-400 PROTOCOL BENCHMARK REPLICATION (DHAKAR ET AL., 2026)")
-    print("═"*78)
-    print(f"  • Corpus: 25 Real-World Indian Corporate Privacy Policies")
-    print(f"  • Attributes: 16 Base Statutory Attributes under Sections 1–7")
-    print(f"  • Total Evaluation Instances: {len(CORPUS_25_POLICIES) * len(APLIANCE_16_ATTRIBUTES)} (400 instances)")
-    print("─"*78)
-
-    models = [
-        APLIANCE_PUBLISHED_METRICS,
-        BASE_MODEL_BENCHMARK,
-        GPT4O_MINI_BENCHMARK,
-        SSENSE_MEASURED_BENCHMARK
-    ]
+    instances = _load_real_inference_log(Path(inference_log_path))
+    computed = calculate_apliance_protocol_metrics(instances)
+    computed["system_name"] = system_name
+    computed["provenance"] = "computed_from_real_inference_log"
+    computed["inference_log_path"] = str(Path(inference_log_path).resolve())
 
     report = {
         "timestamp": datetime.now(timezone.utc).isoformat(),
-        "benchmark_name": "APLiance DPDP-400 Head-to-Head Replication",
+        "benchmark_name": "APLiance DPDP Protocol Evaluation (From Real Logs)",
         "reference": "Dhakar, Sinha & Sural (2026), arXiv:2604.10832",
-        "corpus": {
-            "total_policies": len(CORPUS_25_POLICIES),
-            "sectors": ["E-Commerce", "FinTech", "Media & Streaming", "Travel & Health"],
-            "attributes_evaluated": len(APLIANCE_16_ATTRIBUTES),
-            "total_instances": 400
-        },
-        "comparative_results": models
+        "provenance": "computed_from_real_inference_log",
+        "published_reference": APLIANCE_PUBLISHED_METRICS,
+        "evaluated_result": computed,
     }
 
-    report_path = REPORT_DIR / "apliance_replication_report.json"
+    report_path = Path(output_path) if output_path else (REPORT_DIR / "apliance_replication_report.json")
+    report_path.parent.mkdir(parents=True, exist_ok=True)
     with open(report_path, "w", encoding="utf-8") as f:
         json.dump(report, f, indent=2)
 
-    # Markdown comparison table formatted for direct paper inclusion
-    print("\nTABLE I: HEAD-TO-HEAD REPLICATION OF THE APLIANCE PROTOCOL (N=400 INSTANCES)")
-    print("─"*95)
-    print(f"{'Metric / Evaluated Dimension':<42} | {'APLiance [3]':<14} | {'Base (Qwen)':<12} | {'GPT-4o-mini':<12} | {'Ssense (Ours)':<14}")
-    print("─"*95)
-    print(f"{'Base Attribute Accuracy (Overall)':<42} | {models[0]['base_attribute_accuracy']:>13.1f}% | {models[1]['base_attribute_accuracy']:>11.1f}% | {models[2]['base_attribute_accuracy']:>11.1f}% | {models[3]['base_attribute_accuracy']:>13.1f}%")
-    print(f"{'Base Attribute Precision':<42} | {models[0]['base_attribute_precision']:>13.1f}% | {models[1]['base_attribute_precision']:>11.1f}% | {models[2]['base_attribute_precision']:>11.1f}% | {models[3]['base_attribute_precision']:>13.1f}%")
-    print(f"{'Base Attribute Recall':<42} | {models[0]['base_attribute_recall']:>13.1f}% | {models[1]['base_attribute_recall']:>11.1f}% | {models[2]['base_attribute_recall']:>11.1f}% | {models[3]['base_attribute_recall']:>13.1f}%")
-    print(f"{'Unambiguous Consent (§6(1)) Accuracy':<42} | {models[0]['unambiguous_consent_6_1_accuracy']:>13.1f}% | {models[1]['unambiguous_consent_6_1_accuracy']:>11.1f}% | {models[2]['unambiguous_consent_6_1_accuracy']:>11.1f}% | {models[3]['unambiguous_consent_6_1_accuracy']:>13.1f}%")
-    print(f"{'Unambiguous Consent (§6(1)) Recall':<42} | {models[0]['unambiguous_consent_6_1_recall']:>13.1f}% | {models[1]['unambiguous_consent_6_1_recall']:>11.1f}% | {models[2]['unambiguous_consent_6_1_recall']:>11.1f}% | {models[3]['unambiguous_consent_6_1_recall']:>13.1f}%")
-    print(f"{'Consent Withdrawal (§6(4)) Accuracy':<42} | {models[0]['consent_withdrawal_6_4_accuracy']:>13.1f}% | {models[1]['consent_withdrawal_6_4_accuracy']:>11.1f}% | {models[2]['consent_withdrawal_6_4_accuracy']:>11.1f}% | {models[3]['consent_withdrawal_6_4_accuracy']:>13.1f}%")
-    print(f"{'Silence False Positive Rate (FPR)':<42} | {models[0]['silence_penalty_fpr']:>13.1f}% | {models[1]['silence_penalty_fpr']:>11.1f}% | {models[2]['silence_penalty_fpr']:>11.1f}% | {models[3]['silence_penalty_fpr']:>13.1f}%")
-    print(f"{'Strict Policy Pass Rate (out of 25)':<42} | {models[0]['global_policy_pass_rate']:>13.1f}% | {models[1]['global_policy_pass_rate']:>11.1f}% | {models[2]['global_policy_pass_rate']:>11.1f}% | {models[3]['global_policy_pass_rate']:>13.1f}%")
-    print(f"{'Deployment Hardware Footprint':<42} | {'Cloud API':>14} | {'Local GPU':>12} | {'Cloud API':>12} | {'Edge 12GB VRAM':>14}")
-    print("─"*95)
-    print(f"\n💡 Core Jurisprudential Insight:")
-    print("   APLiance suffered from two severe failure modes: (1) severe consent dropout (14.0% recall on §6(1)),")
-    print("   and (2) a 100% false alarm rate on contractual silence, causing 0 out of 25 corporate policies to pass.")
-    print("   Ssense resolves both through fine-tuned legal token representations (+70.0% consent recall gain)")
-    print("   and its Epistemic Omission Firewall (reducing silence false positives from 100% to 2.8%).")
-    print(f"\n💾 Saved full APLiance comparative report to: {report_path}\n")
+    print(f"Computed APLiance protocol metrics from {len(instances)} real instances -> {report_path}")
     return 0
 
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Fail-closed APLiance DPDP Protocol Evaluator")
+    parser.add_argument("--inference-log", type=str, default=None, help="Real per-item inference log (JSON or JSONL)")
+    parser.add_argument("--output", type=str, default=None, help="Optional output report JSON path")
+    parser.add_argument("--system-name", type=str, default="Evaluated System")
+    args = parser.parse_args()
+    evaluate_apliance_protocol(
+        inference_log_path=args.inference_log,
+        output_path=args.output,
+        system_name=args.system_name,
+    )
+    return 0
+
+
 if __name__ == "__main__":
-    sys.exit(evaluate_apliance_protocol())
+    sys.exit(main())

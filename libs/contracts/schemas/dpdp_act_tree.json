@@ -754,5 +754,107 @@
         "network_action": "WARN_USER_ONLY",
         "severity": "MEDIUM",
         "description": "Restrictions on processing by certain classes of Data Fiduciaries for purposes not aligned with the protection of health, education, safety, or legal duties concerning children."
+    },
+    "DPDP Act Rule 1": {
+        "violation_type": "SCOPE_APPLICATION_EVASION",
+        "network_action": "WARN_USER_ONLY",
+        "severity": "LOW",
+        "description": "Short title and phased commencement of the Digital Personal Data Protection Rules, 2025: Rules 1, 2 and 17-21 on Gazette publication; Rule 4 after one year; Rules 3, 5-16, 22 and 23 after eighteen months."
+    },
+    "DPDP Act Rule 2": {
+        "violation_type": "SCOPE_APPLICATION_EVASION",
+        "network_action": "WARN_USER_ONLY",
+        "severity": "LOW",
+        "description": "Definitions under the DPDP Rules, 2025 including Act, techno-legal measures (Rules 20 and 22), user account, and verifiable consent (Rule 10 or 11)."
+    },
+    "DPDP Act Rule 3": {
+        "violation_type": "NOTICE_INADEQUATE",
+        "network_action": "WARN_USER_ONLY",
+        "severity": "MEDIUM",
+        "description": "Data Fiduciary notice must be presented and understandable independently, in clear and plain language, with an itemised description of personal data, specified purposes, goods/services description, and communication links for consent withdrawal, rights exercise, and Board complaints."
+    },
+    "DPDP Act Rule 3(a)": {
+        "violation_type": "NOTICE_INADEQUATE",
+        "network_action": "WARN_USER_ONLY",
+        "severity": "MEDIUM",
+        "description": "Notice given by the Data Fiduciary must be presented and understandable independently of any other information made available by the Data Fiduciary."
+    },
+    "DPDP Act Rule 3(b)": {
+        "violation_type": "NOTICE_INADEQUATE",
+        "network_action": "WARN_USER_ONLY",
+        "severity": "MEDIUM",
+        "description": "Notice must give, in clear and plain language, an itemised description of personal data and specified purposes with a specific description of the goods or services enabled by processing."
+    },
+    "DPDP Act Rule 3(c)": {
+        "violation_type": "NOTICE_INADEQUATE",
+        "network_action": "WARN_USER_ONLY",
+        "severity": "MEDIUM",
+        "description": "Notice must provide a communication link and other means enabling Data Principals to withdraw consent with comparable ease, exercise rights under the Act, and complain to the Board."
+    },
+    "DPDP Act Rule 4(1)": {
+        "violation_type": "CONSENT_MANAGER_OBSTRUCTION",
+        "network_action": "WARN_USER_ONLY",
+        "severity": "MEDIUM",
+        "description": "Registration of Consent Managers fulfilling conditions in Part A of the First Schedule upon application to the Data Protection Board."
+    },
+    "DPDP Act Rule 4(3)": {
+        "violation_type": "CONSENT_MANAGER_OBSTRUCTION",
+        "network_action": "BLOCK_THIRD_PARTY",
+        "severity": "HIGH",
+        "description": "Registered Consent Managers must comply with all fiduciary, interoperability, record-keeping, and conflict-of-interest obligations in Part B of the First Schedule."
+    },
+    "DPDP Act Rule 4(4)": {
+        "violation_type": "CONSENT_MANAGER_OBSTRUCTION",
+        "network_action": "BLOCK_THIRD_PARTY",
+        "severity": "HIGH",
+        "description": "Where a Consent Manager fails to adhere to registration conditions or obligations, the Board may direct adherence, suspend or cancel registration, and issue protective directions."
+    },
+    "DPDP Act Rule 17": {
+        "violation_type": "BOARD_COMPLIANCE_VIOLATION",
+        "network_action": "WARN_USER_ONLY",
+        "severity": "LOW",
+        "description": "Appointment procedure for the Chairperson and other Members of the Data Protection Board via Search-cum-Selection Committees constituted by the Central Government."
+    },
+    "DPDP Act Rule 18": {
+        "violation_type": "BOARD_COMPLIANCE_VIOLATION",
+        "network_action": "WARN_USER_ONLY",
+        "severity": "LOW",
+        "description": "Salary, allowances, and other terms and conditions of service of the Chairperson and Members of the Data Protection Board as specified in the Fifth Schedule."
+    },
+    "DPDP Act Rule 19": {
+        "violation_type": "BOARD_COMPLIANCE_VIOLATION",
+        "network_action": "WARN_USER_ONLY",
+        "severity": "MEDIUM",
+        "description": "Procedure for meetings of the Data Protection Board, authentication of orders, and completion of Board inquiries within six months of receipt (extendable by recorded reasons for up to three months at a time)."
+    },
+    "DPDP Act Rule 20": {
+        "violation_type": "BOARD_COMPLIANCE_VIOLATION",
+        "network_action": "WARN_USER_ONLY",
+        "severity": "LOW",
+        "description": "The Data Protection Board shall function as a digital office and may adopt techno-legal measures to conduct proceedings without requiring physical presence."
+    },
+    "DPDP Act Rule 21": {
+        "violation_type": "BOARD_COMPLIANCE_VIOLATION",
+        "network_action": "WARN_USER_ONLY",
+        "severity": "LOW",
+        "description": "Appointment and terms and conditions of service of officers and employees of the Data Protection Board as specified in the Sixth Schedule."
+    },
+    "DPDP Act Rule 22": {
+        "violation_type": "APPEAL_PROCESS_VIOLATION",
+        "network_action": "WARN_USER_ONLY",
+        "severity": "MEDIUM",
+        "description": "Appeals against Board orders or directions lie before the Appellate Tribunal in digital form, guided by natural justice as a digital office with digitally payable fees."
+    },
+    "DPDP Act Rule 23(1)": {
+        "violation_type": "BOARD_COMPLIANCE_VIOLATION",
+        "network_action": "WARN_USER_ONLY",
+        "severity": "HIGH",
+        "description": "The Central Government, through an authorised person listed in the Seventh Schedule, may require any Data Fiduciary or intermediary to furnish specified information within the period stated in the order."
+    },
+    "DPDP Act Rule 23(2)": {
+        "violation_type": "BOARD_COMPLIANCE_VIOLATION",
+        "network_action": "WARN_USER_ONLY",
+        "severity": "HIGH",
+        "description": "Where disclosing that information was furnished under Rule 23(1) may prejudice sovereignty, integrity of India, or security of the State, the Data Fiduciary or intermediary shall not disclose it without prior written permission of the authorised person."
     }
 }

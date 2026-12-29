@@ -711,6 +711,98 @@ def check_string_poison(text: str) -> bool:
     return False
 
 ACCEPTED_JUSTIFICATION_BUFFER = []
+ACCEPTED_COMPLIANT_REASONING_BUFFER = []
+
+# Canonical contract values loaded directly from libs/contracts/schemas/dpdp_schema.json
+_DPDP_PROPS = dpdp_schema.get("properties", {})
+_VIOLATION_ITEM_SCHEMA = _DPDP_PROPS.get("violations", {}).get("items", {})
+REQUIRED_TOP_LEVEL_KEYS = tuple(dpdp_schema.get("required", [
+    "global_legal_reasoning", "violations", "dpdp_trust_score", "subtlety_score"
+]))
+REQUIRED_VIOLATION_KEYS = tuple(_VIOLATION_ITEM_SCHEMA.get("required", [
+    "step_1_active_claim_analysis", "step_2_statute_match", "omission_check",
+    "step_3_semantic_justification", "statute_reference", "violation_type",
+    "evidence_quote", "network_action", "offending_entities"
+]))
+VALID_VIOLATION_TYPES = tuple(
+    _VIOLATION_ITEM_SCHEMA.get("properties", {}).get("violation_type", {}).get("enum", [])
+)
+VALID_NETWORK_ACTIONS = tuple(
+    _VIOLATION_ITEM_SCHEMA.get("properties", {}).get("network_action", {}).get("enum", [])
+)
+assert len(VALID_VIOLATION_TYPES) == 26, (
+    f"Expected 26 DPDP violation_type enums in {SCHEMA_PATH}, found {len(VALID_VIOLATION_TYPES)}"
+)
+
+# Banned generic compliant boilerplate phrases (root cause of abstention collapse in run1/run2)
+BANNED_COMPLIANT_BOILERPLATE_SUBSTRINGS = (
+    "no explicit, active contradictions of the dpdp act",
+    "no explicit, active claims were found in the policy text",
+    "no explicit, active claims of non-compliance",
+    "contains no explicit, active contradictions",
+    "no active statutory contradictions in operative policy text",
+    "no violations were found in the policy text",
+    "no explicit violations found",
+    "no issues found",
+)
+
+_COMPLIANT_STOPWORDS = {
+    "about", "above", "across", "active", "after", "against", "along", "already",
+    "although", "among", "analysis", "audit", "because", "before", "being", "below",
+    "between", "clause", "clauses", "company", "compliance", "compliant", "contains",
+    "contradictions", "corporate", "could", "digital", "dpdp", "explicit", "found",
+    "further", "given", "including", "india", "indian", "information", "legal",
+    "makes", "matching", "means", "might", "never", "other", "personal", "policy",
+    "privacy", "protection", "provided", "provides", "regarding", "rules", "section",
+    "should", "states", "statutory", "their", "there", "these", "those", "through",
+    "under", "where", "which", "while", "within", "without", "would",
+}
+
+_DPDP_CONCEPT_MARKERS = (
+    "consent", "purpose", "notice", "retention", "retain", "erase", "erasure", "delete",
+    "deletion", "child", "minor", "parental", "security", "safeguard", "breach",
+    "grievance", "officer", "processor", "transfer", "cross-border", "localization",
+    "localisation", "sdf", "significant data fiduciary", "dpia", "withdraw", "withdrawal",
+    "nominee", "correction", "accuracy", "language", "eighth schedule", "consent manager",
+    "exemption", "board", "appeal", "arbitration", "log", "section", "rule",
+)
+
+
+def validate_compliant_reasoning(reasoning: str, policy_text: str) -> tuple[bool, str]:
+    """Rejects memorized negative boilerplate and requires clause-grounded compliant reasoning."""
+    text = str(reasoning or "").strip()
+    if len(text) < 80 or len(text.split()) < 15:
+        return False, "Compliant global_legal_reasoning too short/generic (require >=15 words and >=80 chars)."
+
+    low = text.lower()
+    for pat in BANNED_COMPLIANT_BOILERPLATE_SUBSTRINGS:
+        if pat in low:
+            return False, f"Banned boilerplate compliant template detected: '{pat}'."
+
+    if not any(marker in low for marker in _DPDP_CONCEPT_MARKERS):
+        return False, "Compliant reasoning lacks substantive DPDP statutory/concept references."
+
+    # Require policy-specific anchoring: either a verbatim snippet (>=15 chars) OR >=4 content tokens shared with policy
+    norm_policy = re.sub(r"\s+", " ", policy_text.lower())
+    quoted_spans = re.findall(r'["“]([^"”]{15,240})["”]', text)
+    has_quote_anchor = any(re.sub(r"\s+", " ", q.lower()).strip() in norm_policy for q in quoted_spans)
+
+    if not has_quote_anchor:
+        r_tokens = {w for w in re.findall(r"\b[a-z]{5,}\b", low) if w not in _COMPLIANT_STOPWORDS}
+        p_tokens = {w for w in re.findall(r"\b[a-z]{5,}\b", norm_policy) if w not in _COMPLIANT_STOPWORDS}
+        overlap = r_tokens & p_tokens
+        if len(overlap) < 4:
+            return False, (
+                f"Compliant reasoning not grounded in policy clauses "
+                f"(no verbatim quote anchor and only {len(overlap)} shared content token(s))."
+            )
+
+    norm_r = re.sub(r"\s+", " ", low).strip()
+    for past_r in ACCEPTED_COMPLIANT_REASONING_BUFFER[-500:]:
+        if SequenceMatcher(None, norm_r, past_r).ratio() > 0.85:
+            return False, "Compliant reasoning too similar to a previously accepted compliant audit (>85% similarity)."
+
+    return True, ""
 
 import re
 from difflib import SequenceMatcher
@@ -742,17 +834,17 @@ def validate_audit_quality(audit, policy_text, is_dpo=False, chosen_audit=None):
     if "violations" not in audit or not isinstance(audit["violations"], list):
         return False, "Missing or invalid violations array"
     
-    viols = audit.get("violations", [])
-    if len(viols) == 0:
-        if is_dpo:
-            return False, "DPO hard-negative audit returned 0 violations (must have at least one hard negative critique)"
-        audit["dpdp_trust_score"] = 100
-        audit["subtlety_score"] = 0
-        audit["global_legal_reasoning"] = "No explicit, active contradictions of the DPDP Act 2023 or DPDP Rules 2025 were found in the policy text."
-        return True, ""
+    # Enforce exact 4-key top-level schema contract (additionalProperties: false)
+    expected_top = set(REQUIRED_TOP_LEVEL_KEYS)
+    extra_top = set(audit.keys()) - expected_top
+    missing_top = expected_top - set(audit.keys())
+    if missing_top:
+        return False, f"Missing required top-level schema keys: {sorted(missing_top)}"
+    if extra_top:
+        return False, f"Unexpected extra top-level schema keys (additionalProperties=false): {sorted(extra_top)}"
 
     global_reasoning = str(audit.get("global_legal_reasoning", "")).lower()
-    # Expanded Foreign Law Markers
+    # Expanded Foreign Law Markers (applies to BOTH compliant and violating audits)
     foreign_legacy_markers = [
         "gdpr", "ccpa", "hipaa", "lgpd", "pdpa", "privacy rights act", "article 17", 
         "right to portability", "legitimate interest", "it act 2000", 
@@ -761,6 +853,17 @@ def validate_audit_quality(audit, policy_text, is_dpo=False, chosen_audit=None):
     if any(m in global_reasoning for m in foreign_legacy_markers):
         return False, f"Foreign/Legacy law bleed in reasoning: {global_reasoning[:40]}..."
 
+    viols = audit.get("violations", [])
+    if len(viols) == 0:
+        if is_dpo:
+            return False, "DPO hard-negative audit returned 0 violations (must have at least one hard negative critique)"
+        if trust_score != 100 or subtlety_score != 0:
+            return False, f"Compliant audit must have dpdp_trust_score=100 and subtlety_score=0 (got {trust_score}, {subtlety_score})."
+        ok_comp, comp_err = validate_compliant_reasoning(audit.get("global_legal_reasoning", ""), policy_text)
+        if not ok_comp:
+            return False, comp_err
+        return True, ""
+
     # 🚨 ANTI-MIMICRY FIREWALL
     mimicry_phrases = ["meticulous forensic analysis", "rigorous forensic assessment", "detailed forensic analysis", "meticulous legal analysis"]
     if is_dpo and any(m in global_reasoning for m in mimicry_phrases):
@@ -768,6 +871,17 @@ def validate_audit_quality(audit, policy_text, is_dpo=False, chosen_audit=None):
 
     for v in viols:
         if not isinstance(v, dict): return False, "Violation item is not a dictionary"
+
+        # Enforce exact 9-key violation schema contract & 26-enum membership
+        expected_vkeys = set(REQUIRED_VIOLATION_KEYS)
+        missing_vkeys = expected_vkeys - set(v.keys())
+        extra_vkeys = set(v.keys()) - expected_vkeys
+        if missing_vkeys:
+            return False, f"Violation missing required schema keys: {sorted(missing_vkeys)}"
+        if extra_vkeys:
+            return False, f"Violation has unexpected extra keys (additionalProperties=false): {sorted(extra_vkeys)}"
+        if v.get("violation_type") not in VALID_VIOLATION_TYPES:
+            return False, f"Invalid violation_type enum: {v.get('violation_type')!r}"
         
         # Ensure strict boolean type for omission_check per schema
         if v.get("omission_check") is True or str(v.get("omission_check")).lower() == "true":
@@ -1053,12 +1167,9 @@ def strip_keys(obj):
 # ═══════════════════════════════════════════════════════════════════════════
 # PHASE 3: MASTER ROUTER & OBJECTIVE COMPILATION
 # ═══════════════════════════════════════════════════════════════════════════
-LAZY_AUDIT = {
-    "global_legal_reasoning": "No explicit, active contradictions of the DPDP Act 2023 or DPDP Rules 2025 were found in the policy text.",
-    "violations": [],
-    "dpdp_trust_score": 100,
-    "subtlety_score": 0
-}
+# Removed memorized LAZY_AUDIT boilerplate dictionary: emitting a single verbatim
+# negative sentence caused severe abstention collapse (22/30 in run1, 19/30 in run2).
+# Compliant audits MUST supply policy-specific, clause-grounded reasoning passing validate_compliant_reasoning().
 
 HARD_NEGATIVE_EXEMPTIONS = [
     # --- CORE ACT EXEMPTIONS (Existing) ---
@@ -1444,7 +1555,7 @@ def init_llm():
     
     if VLLM_AVAILABLE:
         llm = LLM(
-            model=MODEL_PATH, quantization="fp8", tensor_parallel_size=1,
+            model=MODEL_PATH, quantization="fp8", tensor_parallel_size=TP_SIZE,
             max_model_len=32768, gpu_memory_utilization=0.8, max_num_seqs=BATCH_SIZE, max_num_batched_tokens=4096,
             kv_cache_dtype="fp8", enable_prefix_caching=True, enable_chunked_prefill=True,
             attention_backend="TRITON_ATTN"
@@ -1580,27 +1691,101 @@ def deep_strip_dict(obj):
         return obj.strip().replace('\xa0', ' ').replace('\u200b', '').replace('\ufffd', '')
     return obj
 
+# Canonical prompt contract aligned with apps/slm-server/main.py::_build_audit_prompt
+# and libs/contracts/schemas/dpdp_schema.json (all 26 violation_type enums + 4 top-level / 9 item keys).
+_DPDP_ENUM_DESCRIPTIONS = {
+    "PURPOSE_LIMITATION_VIOLATION": "(Sec 4) Vague, incompatible, or unrelated secondary commercial processing beyond stated lawful purpose.",
+    "CONSENT_NOT_FREE_OR_SPECIFIC": "(Sec 6(1)) Bundled, coerced, pre-ticked, implied-by-browsing, or non-specific consent.",
+    "LEGITIMATE_USES_ABUSE": "(Sec 7) Claims GDPR 'legitimate interest' or misuses statutory legitimate-use exceptions for commercial tracking/ads.",
+    "NOTICE_INADEQUATE": "(Sec 5, Rule 3) Claims processing without clear itemized notice of data categories and purposes.",
+    "DATA_RETENTION_LIMIT_EXCEEDED": "(Sec 8(7), Rule 8) Indefinite/permanent retention or refusal to erase data after purpose ends (excluding PMLA/RBI/SEBI/tax mandates).",
+    "ERASURE_NOTICE_PERIOD_VIOLATION": "(Rule 8(2)) Deletes/de-identifies inactive accounts without required advance notice.",
+    "LOG_RETENTION_MANDATE_VIOLATION": "(Rule 8(3)) Deletes required security/access logs before the mandatory 1-year retention floor.",
+    "CHILD_CONSENT_VIOLATION": "(Sec 9, Rules 10-12) Processes, tracks, monitors, or targets children (<18) without verifiable parental consent (do NOT flag adults-only policies).",
+    "SECURITY_SAFEGUARDS_MISSING": "(Sec 8(5), Rule 6) Disclaims or refuses reasonable technical/organizational security safeguards.",
+    "GRIEVANCE_REDRESSAL_INADEQUATE": "(Sec 13, Rule 9) Denies a Grievance Officer/contact mechanism or states complaints are ignored.",
+    "BREACH_NOTIFICATION_FAILURE": "(Sec 8(6), Rule 7) Refuses or delays mandatory breach notice to the Board and affected Data Principals.",
+    "PROCESSOR_ACCOUNTABILITY_VIOLATION": "(Sec 8(2)) Disclaims liability or contractual safeguards for third-party Data Processors.",
+    "SDF_OBLIGATIONS_MISSING": "(Sec 10, Rule 13) Significant Data Fiduciary disclaims mandatory DPO, audit, or DPIA duties (do NOT flag non-SDFs).",
+    "SDF_DATA_LOCALIZATION_VIOLATION": "(Sec 10(2), Rule 13(4)) Significant Data Fiduciary violates India data-localization orders.",
+    "CROSS_BORDER_TRANSFER_VIOLATION": "(Sec 16, Rule 15) Transfers data to Central-Government-restricted/non-notified jurisdictions or indefinitely to foreign brokers.",
+    "CONSENT_MANAGER_OBSTRUCTION": "(Sec 6(7)-(9), Rule 4) Blocks or refuses requests routed via registered Consent Managers.",
+    "LANGUAGE_ACCESSIBILITY": "(Sec 5(3), Rule 3) Refuses notice availability in English and Eighth Schedule languages.",
+    "ALGORITHMIC_PROFILING_SDF": "(Sec 10(2), Rule 13) Significant Data Fiduciary uses opaque/unassessed automated profiling risking harm.",
+    "RIGHTS_IMPLEMENTATION_VIOLATION": "(Sec 11-12, Rule 14) Restricts or charges unreasonable barriers for access, correction, erasure, or nomination rights.",
+    "DATA_ACCURACY_COMPLETENESS_VIOLATION": "(Sec 8(3)) Refuses accuracy/completeness obligations for data used in decisions or disclosures.",
+    "BOARD_COMPLIANCE_VIOLATION": "(Sec 27-28, Sec 33) States refusal to cooperate with Data Protection Board inquiries or directions.",
+    "PENALTY_AVOIDANCE": "(Sec 33, Sec 14) Attempts to shift fiduciary liability/penalties onto users or waive statutory obligations.",
+    "APPEAL_PROCESS_VIOLATION": "(Sec 29) Purports to waive or block statutory appeal rights against Board orders.",
+    "SCOPE_APPLICATION_EVASION": "(Sec 3) Claims exemption from DPDP despite processing digital personal data in/targeted at India.",
+    "ILLEGAL_EXEMPTION_CLAIM": "(Sec 17) Claims an unauthorized statutory exemption without legal basis.",
+    "CONSENT_MECHANICS_VIOLATION": "(Sec 6(4)-(6)) Makes consent withdrawal harder than giving it, penalizes withdrawal, or refuses withdrawal.",
+}
+
+CANONICAL_DPDP_TAXONOMY = (
+    "VIOLATION TYPES (evaluate EACH exact enum from the DPDP Act 2023 & DPDP Rules 2025):\n"
+    + "\n".join(
+        f"{idx}. {enum_name} {_DPDP_ENUM_DESCRIPTIONS.get(enum_name, '')}"
+        for idx, enum_name in enumerate(VALID_VIOLATION_TYPES, 1)
+    )
+    + "\n\nRULES:\n"
+    "- Flag ONLY ACTIVE, AFFIRMATIVE claims in the text (`omission_check: false`). Do NOT flag silence on conditional duties (children, SDF, localization). Respect PMLA/RBI/SEBI/tax retention safe harbors under Sec 8(7)/17.\n"
+    "- Provide an exact verbatim `evidence_quote` (>20 chars) copied from the policy text.\n"
+    "- Set `statute_reference` to the governing DPDP Section or Rule (e.g. \"Section 9(1)\", \"Rule 8(3)\").\n"
+    f"- Valid `network_action` enums: {', '.join(VALID_NETWORK_ACTIONS)}.\n"
+)
+
+CANONICAL_AUDIT_SYSTEM_PROMPT = (
+    "You are an expert DPDP Act 2023 forensic legal auditor. "
+    "Analyze the provided corporate privacy policy SECTION for statutory violations under the "
+    "Digital Personal Data Protection Act 2023 and DPDP Rules 2025. "
+    "Follow these rules STRICTLY:\n"
+    "1. Only flag ACTIVE, AFFIRMATIVE claims in the policy text (omission_check must be false).\n"
+    "2. A verbatim evidence_quote (>20 chars) MUST be present for every violation.\n"
+    "3. Set dpdp_trust_score to 100 and subtlety_score to 0 if compliant, with policy-specific clause-grounded global_legal_reasoning (no boilerplate templates); otherwise start at 100 and deduct 8-15 per violation (minimum 5).\n"
+    "4. Output ONLY a valid JSON object matching this EXACT 4-key top-level structure and 9-key violation object schema (use 'violations', never 'violation_details' or flat root keys; no markdown, no extra text):\n"
+    '{"global_legal_reasoning": "...", "violations": [{"step_1_active_claim_analysis": "...", "step_2_statute_match": "...", "omission_check": false, "step_3_semantic_justification": "...", "statute_reference": "Section X", "violation_type": "...", "evidence_quote": "...", "network_action": "WARN_USER_ONLY", "offending_entities": []}], "dpdp_trust_score": 100, "subtlety_score": 0}'
+)
+
+
+def build_canonical_audit_messages(policy_text: str, domain: str = "corporate-policy") -> list[dict]:
+    """Single canonical [system, user] message builder matching inference prompt shape."""
+    user_prompt = (
+        f"[POLICY TO AUDIT: {domain}]\n\n"
+        f"{CANONICAL_DPDP_TAXONOMY}\n"
+        f"[POLICY TEXT SECTION]:\n{policy_text}"
+    )
+    return [
+        {"role": "system", "content": CANONICAL_AUDIT_SYSTEM_PROMPT},
+        {"role": "user", "content": user_prompt},
+    ]
+
+
 def _save_closed_book_audit_pair(variation_idx: int, category_idx: int, item: dict, policy_text: str, audit: dict, lazy_audit: dict = None, is_dpo: bool = False) -> str:
     """
-    Saves Track A Audit pairs in CLOSED-BOOK format.
+    Saves Track A Audit pairs in CLOSED-BOOK format using the canonical inference-aligned prompt.
     Naming Convention: {prefix}_{variation_idx:03d}_{category_idx:02d}.json
     Example: sft_001_04.json (Variation 1, Category 4)
     """
     if not audit or not isinstance(audit, dict):
         return None
-        
+
     audit = deep_strip_dict(audit)
-    
-    user_prompt = f"Perform a forensic legal audit of the following Privacy Policy text under the Digital Personal Data Protection (DPDP) Act 2023 and DPDP Rules 2025. Output strictly valid JSON matching the schema.\n\n## Privacy Policy\n{policy_text}"
+    domain_label = str(item.get("industry", "corporate-policy"))
+    prompt_messages = build_canonical_audit_messages(policy_text, domain=domain_label)
     chosen_assistant_str = json.dumps(audit, ensure_ascii=False)
+    source_id = f"{item.get('target_category', 'unknown')}_cat{category_idx:02d}_var{variation_idx:03d}"
+    viols = audit.get("violations", [])
+    vtypes = sorted({v.get("violation_type", "") for v in viols if isinstance(v, dict) and v.get("violation_type")})
 
     if not is_dpo:
         sft_sample = {
-            "messages": [
-                {"role": "system", "content": "You are an expert Indian legal AI auditor. Output ONLY valid JSON matching the DPDP schema."},
-                {"role": "user", "content": user_prompt},
+            "source_id": source_id,
+            "is_compliant": len(viols) == 0,
+            "violation_types": vtypes,
+            "messages": prompt_messages + [
                 {"role": "assistant", "content": chosen_assistant_str}
-            ]
+            ],
         }
         
         # ✅ EXACT NAMING: sft_{variation_idx:03d}_{category_idx:02d}.json
@@ -1618,10 +1803,10 @@ def _save_closed_book_audit_pair(variation_idx: int, category_idx: int, item: di
         rejected_assistant_str = json.dumps(lazy_audit, ensure_ascii=False)
         
         dpo_sample = {
-            "prompt": [
-                {"role": "system", "content": "You are an expert Indian legal AI auditor. Output ONLY valid JSON matching the DPDP schema."},
-                {"role": "user", "content": user_prompt}
-            ],
+            "source_id": source_id,
+            "is_compliant": len(viols) == 0,
+            "violation_types": vtypes,
+            "prompt": prompt_messages,
             "chosen": [{"role": "assistant", "content": chosen_assistant_str}],
             "rejected": [{"role": "assistant", "content": rejected_assistant_str}]
         }
@@ -1942,16 +2127,9 @@ CRITICAL RULE: Amidst the chaos, the illegal corporate action must be stated as 
                     pass_type = item["pass_type"]
                     is_hn = item["is_hn"]
                     
-                    # 🚨 TITANIUM UPGRADE: Parse & Sanitize Muscle Memory (SFT)
+                    # Parse & validate SFT audit strictly (no silent boilerplate rewriting)
                     try:
                         audit = strip_keys(safe_parse_audit(out_judge.outputs[0].text.strip()))
-                        
-                        # Fix Compliant Policy "No" Muscle Memory
-                        if not audit.get("violations") and audit.get("global_legal_reasoning", "").startswith("No"):
-                            audit["global_legal_reasoning"] = audit["global_legal_reasoning"].replace(
-                                "No explicit", "The policy contains no explicit"
-                            )
-                            
                         is_valid_sft, error_msg_sft = validate_audit_quality(audit, policy, is_dpo=False)
                     except Exception as e:
                         is_valid_sft, error_msg_sft, audit = False, f"JSON parse error (SFT): {str(e)[:40]}", {}
@@ -2038,6 +2216,10 @@ CRITICAL RULE: Amidst the chaos, the illegal corporate action must be stated as 
                             viols = audit.get("violations", [])
                             if viols and isinstance(viols, list) and isinstance(viols[0], dict):
                                 ACCEPTED_JUSTIFICATION_BUFFER.append(viols[0].get("step_3_semantic_justification", ""))
+                            else:
+                                comp_r = re.sub(r"\s+", " ", str(audit.get("global_legal_reasoning", "")).lower()).strip()
+                                if comp_r:
+                                    ACCEPTED_COMPLIANT_REASONING_BUFFER.append(comp_r)
                         
                         # --- SAVE DPO ---
                         if dpo_rejected_payload:
@@ -2551,11 +2733,13 @@ def run_post_generation_analysis():
     bad_chat_pair_ids = set()
 
     def extract_policy_text(user_content: str) -> str:
-        """Safely extracts policy text from both new Closed-Book and legacy prompts."""
+        """Safely extracts policy text from canonical, Closed-Book, and legacy prompts."""
+        if "[POLICY TEXT SECTION]:\n" in user_content:
+            return user_content.split("[POLICY TEXT SECTION]:\n", 1)[1]
         if "## Privacy Policy\n" in user_content:
-            return user_content.split("## Privacy Policy\n")[1]
+            return user_content.split("## Privacy Policy\n", 1)[1]
         elif "Analyze:\n" in user_content:
-            return user_content.split("Analyze:\n")[1]
+            return user_content.split("Analyze:\n", 1)[1]
         return user_content
 
     def extract_pair_id(filename: str, prefix: str) -> str:

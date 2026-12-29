@@ -26,6 +26,7 @@ import asyncio
 import json
 import os
 import re
+import secrets
 import sys
 import time
 import uuid
@@ -83,6 +84,14 @@ else:
 
 CHAT_MAX_TOKENS_CONCISE  = 50 if COMPUTE_PROFILE in ("cpu", "hybrid", "gpu-offload") else 60
 CHAT_MAX_TOKENS_THINKING = 120 if COMPUTE_PROFILE in ("cpu", "hybrid", "gpu-offload") else 200
+AUDIT_MAX_TOKENS = max(
+    256,
+    int(os.getenv("SSENSE_AUDIT_MAX_TOKENS", "1024" if COMPUTE_PROFILE in ("cpu", "hybrid", "gpu-offload") else "2048")),
+)
+AUDIT_CHUNK_TIMEOUT_S = max(
+    5.0,
+    float(os.getenv("SSENSE_AUDIT_CHUNK_TIMEOUT_S", "120" if COMPUTE_PROFILE in ("cpu", "hybrid", "gpu-offload") else "60")),
+)
 
 
 
@@ -197,6 +206,8 @@ async def lifespan(app: FastAPI):
     await db_sync.final_export([audit_store._db_path, user_store.db_path, sync_store.db_path])
     await audit_store.close()
     await user_store.close()
+    if hasattr(sync_store, "close"):
+        await sync_store.close()
     await close_policy_fetch_clients()
     if hasattr(rag_engine, "thread_pool"):
         rag_engine.thread_pool.shutdown(wait=False)
@@ -305,11 +316,38 @@ class HeartbeatRequest(BaseModel):
 
 # ── Shared audit helpers ───────────────────────────────────────────────────────
 _DPDP_KEYWORD_PATTERNS = {
-    "consent_purpose": re.compile(r"consent|purpose|legitimate|opt-in|opt-out|withdraw|freely given", re.I),
-    "sharing_tracking": re.compile(r"third-party|third party|share|disclose|broker|advertis|cookie|tracker|pixel|sdk", re.I),
-    "retention_security": re.compile(r"retain|retention|indefinitely|storage|period|security|breach|safeguard|erasure|delete", re.I),
-    "children_transfer": re.compile(r"child|children|minor|age|parental|cross-border|international|overseas|foreign server|transfer", re.I),
-    "rights_grievance": re.compile(r"rights|grievance|officer|dpo|nodal|complaint|appeal|board|data protection officer", re.I),
+    "notice": re.compile(
+        r"\b(?:notice|itemized|privacy\s+notice|section\s*5|rule\s*3|eighth\s+schedule|language)\b",
+        re.I,
+    ),
+    "consent": re.compile(
+        r"\b(?:consent|purpose|legitimate|opt[-\s]?in|opt[-\s]?out|withdraw(?:al)?|freely\s+given|consent\s+manager)\b",
+        re.I,
+    ),
+    "retention": re.compile(
+        r"\b(?:retain(?:ed|ing|s)?|retention|indefinitely|permanently|storage\s+period|log\s+retention|archive[sd]?)\b",
+        re.I,
+    ),
+    "erasure": re.compile(
+        r"\b(?:erase|erasure|delete[sd]?|deletion|removal|inactive\s+account|correction|nomination|right\s+to\s+access)\b",
+        re.I,
+    ),
+    "children": re.compile(
+        r"\b(?:child|children|minor|minors|underage|under\s+(?:the\s+age\s+of\s+)?18|parental|verifiable\s+consent)\b",
+        re.I,
+    ),
+    "grievance": re.compile(
+        r"\b(?:grievance|officer|dpo|nodal|complaint[s]?|appeal[s]?|data\s+protection\s+board|redressal)\b",
+        re.I,
+    ),
+    "cross_border": re.compile(
+        r"\b(?:cross[-\s]?border|international|overseas|foreign|non[-\s]?notified|restricted\s+jurisdiction|locali[sz]ation|data\s+transfer[s]?)\b",
+        re.I,
+    ),
+    "security": re.compile(
+        r"\b(?:security|breach|safeguard[s]?|encrypt(?:ed|ion)?|incident|processor[s]?|third[-\s]part(?:y|ies)|share[sd]?|disclose[sd]?|broker[s]?|tracker[s]?|pixel[s]?|sdk|cookie[s]?|advertis(?:e|ing|er|ers)?)\b",
+        re.I,
+    ),
 }
 
 
@@ -453,9 +491,26 @@ def chunk_policy_text(
         return chunks
 
     overlapped = [chunks[0]]
+    max_overlap_chars = min(450, max(120, max_chunk_chars // 5))
     for i in range(1, len(chunks)):
         prev_sentences = _split_into_sentences(chunks[i - 1])
-        tail = " ".join(prev_sentences[-overlap_sentences:]).strip()
+        tail_sents = prev_sentences[-overlap_sentences:]
+        selected_tail: list[str] = []
+        used_len = 0
+        for sent in reversed(tail_sents):
+            sent = sent.strip()
+            if not sent:
+                continue
+            extra = len(sent) + (1 if selected_tail else 0)
+            if selected_tail and used_len + extra > max_overlap_chars:
+                break
+            selected_tail.append(sent)
+            used_len += extra
+        tail = " ".join(reversed(selected_tail)).strip()
+        if len(tail) > max_overlap_chars:
+            clipped = tail[-max_overlap_chars:]
+            sp = clipped.find(" ")
+            tail = clipped[sp + 1:].strip() if 0 <= sp < len(clipped) - 1 else clipped.strip()
         if tail:
             overlapped.append(
                 f"[...continued from previous section, for context: \"{tail}\"]\n\n{chunks[i]}"
@@ -466,50 +521,108 @@ def chunk_policy_text(
 
 
 def _audit_max_chunks_for_profile() -> int:
-    """Safety/cost CEILING on how many sections a single audit will evaluate
-    — NOT a routine truncation. Previously this was a hardcoded 2 (CPU) / 4
-    (GPU) and silently dropped every section beyond it with no warning; a
-    ~3200-char chunk size means any policy over ~6,400 chars (CPU) or
-    ~12,800 chars (GPU) — well within normal length for a real corporate
-    privacy policy — had sections the model never saw, so a violation
-    stated only in a skipped section was simply never found. Raised to
-    generous per-profile defaults so the common case is full coverage (see
-    _run_inference: chunks at or under this cap are evaluated in full,
-    ALL of them, in original document order — this cap only bites, and
-    only then falls back to keyword-density prioritization, for genuinely
-    unusual document lengths). Still env-tunable per deployment since "how
-    much to spend evaluating one very long policy" is a real cost/latency
-    tradeoff, especially on the CPU profile.
+    """Safety/cost CEILING on how many sections a single audit will evaluate.
+
+    Checks SSENSE_AUDIT_MAX_CHUNKS first (global override), then profile-
+    specific SSENSE_AUDIT_MAX_CHUNKS_CPU / _HYBRID / _GPU.
     """
+    def _parse_cap(raw: Optional[str], fallback: int) -> int:
+        if raw is None or not str(raw).strip():
+            return fallback
+        try:
+            return max(0, int(str(raw).strip()))
+        except ValueError:
+            return fallback
+
+    global_override = os.getenv("SSENSE_AUDIT_MAX_CHUNKS")
+    if global_override is not None and global_override.strip():
+        return _parse_cap(global_override, 3)
+
     if COMPUTE_PROFILE == "cpu":
-        return int(os.getenv("SSENSE_AUDIT_MAX_CHUNKS_CPU", "1"))
+        return _parse_cap(os.getenv("SSENSE_AUDIT_MAX_CHUNKS_CPU"), 2)
     elif COMPUTE_PROFILE in ("hybrid", "gpu-offload"):
-        return int(os.getenv("SSENSE_AUDIT_MAX_CHUNKS_HYBRID", "1"))
-    return int(os.getenv("SSENSE_AUDIT_MAX_CHUNKS_GPU", "20"))
+        return _parse_cap(os.getenv("SSENSE_AUDIT_MAX_CHUNKS_HYBRID"), 3)
+    return _parse_cap(os.getenv("SSENSE_AUDIT_MAX_CHUNKS_GPU"), 20)
 
 
 def select_operative_chunks(chunks: list[str], max_chunks: int = 2) -> list[tuple[int, str]]:
-    """Prioritizes chunks by statutory legal clause density — used ONLY as a
-    fallback when a policy's chunk count exceeds _audit_max_chunks_for_profile()
-    (see that function's docstring). In the normal case (chunks within the
-    cap), callers should evaluate every chunk directly rather than calling
-    this at all, so no section is ever skipped without it being logged."""
+    """Selects up to max_chunks policy sections maximizing coverage across distinct
+    DPDP statutory categories (notice, consent, retention, erasure, children,
+    grievance, cross_border, security) while penalizing near-duplicate chunks.
+
+    Strips any leading overlap-context banner before scoring so carried-over
+    context does not inflate a chunk's keyword score or similarity.
+    Returns selected (original_index, chunk_text) pairs in document order.
+    """
     if max_chunks <= 0:
         return []
     if len(chunks) <= max_chunks:
         return list(enumerate(chunks))
 
-    scored = []
-    for idx, c in enumerate(chunks):
-        coverage = sum(1 for pat in _DPDP_KEYWORD_PATTERNS.values() if pat.search(c))
-        density = sum(len(pat.findall(c)) for pat in _DPDP_KEYWORD_PATTERNS.values())
-        score = coverage * 10 + min(density, 20)
-        scored.append((idx, score, c))
+    overlap_banner_re = re.compile(
+        r'^\[\.\.\.continued from previous section, for context: ".*?"\]\s*\n\n',
+        re.S,
+    )
+    stopwords = {
+        "the", "and", "for", "that", "this", "with", "from", "your", "our", "you",
+        "are", "may", "can", "will", "not", "all", "any", "have", "has", "was",
+        "were", "such", "also", "when", "where", "which", "who", "how", "more",
+        "into", "than", "then", "they", "them", "their", "its", "been", "being",
+    }
 
-    scored.sort(key=lambda x: x[1], reverse=True)
-    selected = scored[:max_chunks]
-    selected.sort(key=lambda x: x[0])
-    return [(idx, c) for idx, _, c in selected]
+    candidates = []
+    for idx, c in enumerate(chunks):
+        body = overlap_banner_re.sub("", c)
+        cats = set()
+        density = 0
+        for cat, pat in _DPDP_KEYWORD_PATTERNS.items():
+            hits = len(pat.findall(body))
+            if hits > 0:
+                cats.add(cat)
+                density += min(hits, 4)
+        base_score = len(cats) * 10 + min(density, 24)
+        tokens = {
+            tok for tok in re.findall(r"[a-z]{3,}", body.lower())
+            if tok not in stopwords
+        }
+        candidates.append((idx, base_score, cats, tokens, c))
+
+    chosen = []
+    chosen_indices = set()
+    covered_cats = set()
+
+    while len(chosen) < max_chunks:
+        best_item = None
+        best_key = None
+        for item in candidates:
+            idx, base_score, cats, tokens, _ = item
+            if idx in chosen_indices:
+                continue
+            new_cats = len(cats - covered_cats)
+            max_sim = 0.0
+            if tokens and chosen:
+                for _, _, _, sel_tokens, _ in chosen:
+                    if not sel_tokens:
+                        continue
+                    union_len = len(tokens | sel_tokens)
+                    if union_len > 0:
+                        sim = len(tokens & sel_tokens) / union_len
+                        if sim > max_sim:
+                            max_sim = sim
+            # Strongly reward newly covered statutory categories; penalize near-duplicates.
+            marginal_score = (new_cats * 25.0) + base_score - (max_sim * 30.0)
+            key = (marginal_score, new_cats, base_score, -idx)
+            if best_key is None or key > best_key:
+                best_key = key
+                best_item = item
+        if best_item is None:
+            break
+        chosen.append(best_item)
+        chosen_indices.add(best_item[0])
+        covered_cats |= best_item[2]
+
+    chosen.sort(key=lambda x: x[0])
+    return [(idx, c) for idx, _, _, _, c in chosen]
 
 
 def recombine_audit_reports(chunk_reports: list[Dict[str, Any]], domain: str) -> Dict[str, Any]:
@@ -526,17 +639,32 @@ def recombine_audit_reports(chunk_reports: list[Dict[str, Any]], domain: str) ->
     reasonings = []
 
     for r in chunk_reports:
-        reasoning = r.get("global_legal_reasoning", "").strip()
+        if not isinstance(r, dict):
+            continue
+        reasoning = str(r.get("global_legal_reasoning") or "").strip()
         if reasoning and "No explicit, active contradictions" not in reasoning and reasoning not in reasonings:
             reasonings.append(reasoning)
-        for v in r.get("violations", []):
+        v_list = r.get("violations")
+        if not isinstance(v_list, list):
+            continue
+        for v in v_list:
             if isinstance(v, dict) and not v.get("omission_check", False):
                 all_violations.append(v)
 
     unique_violations = []
     seen = set()
-    for v in all_violations:
-        key = (v.get("violation_type", ""), v.get("statute_reference", ""))
+    for pos, v in enumerate(all_violations):
+        vtype = str(v.get("violation_type") or "").strip()
+        quote_norm = re.sub(r"[^a-z0-9]", "", str(v.get("evidence_quote") or "").lower())
+        if quote_norm:
+            key = (vtype, "q", quote_norm)
+        else:
+            ref_norm = re.sub(r"[^a-z0-9]", "", str(v.get("statute_reference") or "").lower())
+            if ref_norm:
+                key = (vtype, "r", ref_norm)
+            else:
+                just_norm = re.sub(r"[^a-z0-9]", "", str(v.get("step_3_semantic_justification") or "").lower())
+                key = (vtype, "j", just_norm) if just_norm else (vtype, "pos", str(pos))
         if key in seen:
             continue
         seen.add(key)
@@ -571,13 +699,26 @@ def recombine_audit_reports(chunk_reports: list[Dict[str, Any]], domain: str) ->
             "and DPDP Rules 2025 revealed no active statutory contradictions in operative policy text."
         )
     else:
-        deduction = sum(SEVERITY_DEDUCTIONS.get(v.get("violation_type", ""), 8) for v in unique_violations)
+        deduction = sum(SEVERITY_DEDUCTIONS.get(str(v.get("violation_type") or ""), 8) for v in unique_violations)
         dpdp_trust_score = max(5, 100 - deduction)
-        subtlety_score = max(chunk_r.get("subtlety_score", 0) for chunk_r in chunk_reports) if chunk_reports else 60
-        if subtlety_score == 0:
-            subtlety_score = 75
+        subtlety_vals = []
+        for chunk_r in chunk_reports:
+            if not isinstance(chunk_r, dict):
+                continue
+            raw_sub = chunk_r.get("subtlety_score")
+            if raw_sub is None or isinstance(raw_sub, bool):
+                continue
+            try:
+                subtlety_vals.append(int(raw_sub))
+            except (TypeError, ValueError):
+                continue
+        subtlety_score = max(subtlety_vals, default=0)
+        subtlety_score = max(0, min(100, subtlety_score))
 
-        violation_names = ", ".join(v.get("violation_type", "").replace("_", " ").title() for v in unique_violations)
+        violation_names = ", ".join(
+            str(v.get("violation_type") or "UNKNOWN").replace("_", " ").title()
+            for v in unique_violations
+        )
         reasons_text = " ".join(reasonings[:2]) if reasonings else ""
         global_reasoning = (
             f"Forensic audit of {domain} across operative legal sections identified {len(unique_violations)} "
@@ -586,14 +727,23 @@ def recombine_audit_reports(chunk_reports: list[Dict[str, Any]], domain: str) ->
 
     # Merge explainability if present
     merged_explainability = None
-    explainabilities = [r.get("explainability") for r in chunk_reports if r.get("explainability")]
+    explainabilities = [
+        r.get("explainability")
+        for r in chunk_reports
+        if isinstance(r, dict) and isinstance(r.get("explainability"), dict)
+    ]
     if explainabilities:
         method = explainabilities[0].get("method", "SHAP")
         features = []
         seen_features = set()
         for x in explainabilities:
-            for f in x.get("features", []):
-                feature_name = f.get("feature", "").lower()
+            raw_features = x.get("features")
+            if not isinstance(raw_features, list):
+                continue
+            for f in raw_features:
+                if not isinstance(f, dict):
+                    continue
+                feature_name = str(f.get("feature") or "").lower()
                 if feature_name and feature_name not in seen_features:
                     seen_features.add(feature_name)
                     features.append(f)
@@ -606,7 +756,7 @@ def recombine_audit_reports(chunk_reports: list[Dict[str, Any]], domain: str) ->
         "dpdp_trust_score": dpdp_trust_score,
         "subtlety_score": subtlety_score,
     }
-    
+
     if merged_explainability:
         final_report["explainability"] = merged_explainability
 
@@ -619,39 +769,91 @@ def recombine_audit_reports(chunk_reports: list[Dict[str, Any]], domain: str) ->
 # explicit in the prompt itself. The model was fine-tuned on this schema, so
 # naming the exact violation types activates the correct attention heads.
 _DPDP_VIOLATION_TAXONOMY = """
-VIOLATION TYPES YOU MUST CHECK FOR (evaluate EACH one against the policy text):
-1. NOTICE_INADEQUATE (Section 5 + Rule 3): Policy lacks itemized notice or uses implied/blanket consent.
-2. CONSENT_NOT_FREE_OR_SPECIFIC (Section 6): Biometric/sensitive data collected without explicit opt-in, or forced consent via browsing.
-3. DATA_RETENTION_LIMIT_EXCEEDED (Section 8(7)): Data retained indefinitely, or user denied right to erasure/correction.
-4. CHILD_CONSENT_VIOLATION (Section 9): Children/minors tracked, targeted, or profiled without verifiable parental consent.
-5. CROSS_BORDER_TRANSFER_VIOLATION (Section 16): Data transferred to foreign/overseas/non-notified jurisdictions.
-6. GRIEVANCE_REDRESSAL_INADEQUATE (Section 13): No Grievance Officer in India, or complaints explicitly refused/disregarded.
-7. SECURITY_SAFEGUARDS_MISSING (Section 8(5)): No mention of security measures or breach notification.
-8. PURPOSE_LIMITATION_VIOLATION (Section 4): Data processed for vague/unspecified/commercial purposes beyond stated use.
+VIOLATION TYPES (evaluate EACH exact enum from the DPDP Act 2023 & DPDP Rules 2025):
+1. PURPOSE_LIMITATION_VIOLATION (Sec 4): Vague, incompatible, or unrelated secondary commercial processing beyond stated lawful purpose.
+2. CONSENT_NOT_FREE_OR_SPECIFIC (Sec 6(1)): Bundled, coerced, pre-ticked, implied-by-browsing, or non-specific consent.
+3. LEGITIMATE_USES_ABUSE (Sec 7): Claims GDPR "legitimate interest" or misuses statutory legitimate-use exceptions for commercial tracking/ads.
+4. NOTICE_INADEQUATE (Sec 5, Rule 3): Claims processing without clear itemized notice of data categories and purposes.
+5. DATA_RETENTION_LIMIT_EXCEEDED (Sec 8(7), Rule 8): Indefinite/permanent retention or refusal to erase data after purpose ends (excluding PMLA/RBI/SEBI/tax legal mandates).
+6. ERASURE_NOTICE_PERIOD_VIOLATION (Rule 8(2)): Deletes/de-identifies inactive accounts without required advance notice.
+7. LOG_RETENTION_MANDATE_VIOLATION (Rule 8(3)): Deletes required security/access logs before the mandatory 1-year retention floor.
+8. CHILD_CONSENT_VIOLATION (Sec 9, Rules 10-12): Processes, tracks, monitors, or targets children (<18) without verifiable parental consent (do NOT flag adults-only policies).
+9. SECURITY_SAFEGUARDS_MISSING (Sec 8(5), Rule 6): Disclaims or refuses reasonable technical/organizational security safeguards.
+10. GRIEVANCE_REDRESSAL_INADEQUATE (Sec 13, Rule 9): Denies a Grievance Officer/contact mechanism or states complaints are ignored.
+11. BREACH_NOTIFICATION_FAILURE (Sec 8(6), Rule 7): Refuses or delays mandatory breach notice to the Board and affected Data Principals.
+12. PROCESSOR_ACCOUNTABILITY_VIOLATION (Sec 8(2)): Disclaims liability or contractual safeguards for third-party Data Processors.
+13. SDF_OBLIGATIONS_MISSING (Sec 10, Rule 13): Significant Data Fiduciary disclaims mandatory DPO, audit, or DPIA duties (do NOT flag non-SDFs).
+14. SDF_DATA_LOCALIZATION_VIOLATION (Sec 10(2), Rule 13(4)): Significant Data Fiduciary violates India data-localization orders.
+15. CROSS_BORDER_TRANSFER_VIOLATION (Sec 16, Rule 15): Transfers data to Central-Government-restricted/non-notified jurisdictions or indefinitely to foreign brokers.
+16. CONSENT_MANAGER_OBSTRUCTION (Sec 6(7)-(9), Rule 4): Blocks or refuses requests routed via registered Consent Managers.
+17. LANGUAGE_ACCESSIBILITY (Sec 5(3), Rule 3): Refuses notice availability in English and Eighth Schedule languages.
+18. ALGORITHMIC_PROFILING_SDF (Sec 10(2), Rule 13): Significant Data Fiduciary uses opaque/unassessed automated profiling risking harm.
+19. RIGHTS_IMPLEMENTATION_VIOLATION (Sec 11-12, Rule 14): Restricts or charges unreasonable barriers for access, correction, erasure, or nomination rights.
+20. DATA_ACCURACY_COMPLETENESS_VIOLATION (Sec 8(3)): Refuses accuracy/completeness obligations for data used in decisions or disclosures.
+21. BOARD_COMPLIANCE_VIOLATION (Sec 27-28, Sec 33): States refusal to cooperate with Data Protection Board inquiries or directions.
+22. PENALTY_AVOIDANCE (Sec 33, Sec 14): Attempts to shift fiduciary liability/penalties onto users or waive statutory obligations.
+23. APPEAL_PROCESS_VIOLATION (Sec 29): Purports to waive or block statutory appeal rights against Board orders.
+24. SCOPE_APPLICATION_EVASION (Sec 3): Claims exemption from DPDP despite processing digital personal data in/targeted at India.
+25. ILLEGAL_EXEMPTION_CLAIM (Sec 17): Claims an unauthorized statutory exemption without legal basis.
+26. CONSENT_MECHANICS_VIOLATION (Sec 6(4)-(6)): Makes consent withdrawal harder than giving it, penalizes withdrawal, or refuses withdrawal.
 
-FOR EACH VIOLATION FOUND:
-- Set omission_check: false (only flag ACTIVE CLAIMS in the text, not missing items)
-- Provide a verbatim evidence_quote from the policy text (minimum 20 characters)
-- Set the correct statute_reference (e.g. "Section 9(1)")
-- Choose the appropriate network_action: BLOCK_THIRD_PARTY, WARN_USER_ONLY, STRIP_TELEMETRY_HEADER
+RULES:
+- Flag ONLY ACTIVE, AFFIRMATIVE claims in the text (`omission_check: false`). Do NOT flag silence on conditional duties (children, SDF, localization). Respect PMLA/RBI/SEBI/tax retention safe harbors under Sec 8(7)/17.
+- Provide an exact verbatim `evidence_quote` (>20 chars) copied from the policy text.
+- Set `statute_reference` to the governing DPDP Section or Rule (e.g. "Section 9(1)", "Rule 8(3)").
+- Valid `network_action` enums: BLOCK_THIRD_PARTY, STRIP_TELEMETRY_HEADER, SPOOF_HARDWARE_API, INJECT_GPC_SIGNAL, WARN_USER_ONLY.
 """
 
 
-def _build_audit_prompt(domain: str, clean_text: str) -> str:
-    """SOTA Taxonomy-Anchored Chain-of-Thought audit prompt.
+def _build_audit_prompt(domain: str, clean_text: str, prompt_mode: Optional[str] = None) -> str:
+    """Builds the DPDP audit prompt in one of two env-configurable modes:
 
-    Upgrade from generic instruction to explicit violation taxonomy enumeration.
-    This activates the model's fine-tuned attention heads for each violation
-    category without retraining. The model sees EXACTLY the schema field names
-    it was trained to output.
+    - 'compact': Exact 1-line system prompt & user header matching
+      ml/data-forge/gan_forge.py SFT/DPO training format for the existing LoRA
+      adapter. Default when SSENSE_USE_ADAPTER is enabled (default '1').
+    - 'structured': Taxonomy-anchored CoT with all 26 DPDP violation enums +
+      explicit 4-key JSON template showing all 9 required violation fields.
+      Default when SSENSE_USE_ADAPTER=0.
+
+    Controlled via SSENSE_AUDIT_PROMPT_MODE ('structured' | 'compact').
     """
+    if prompt_mode is None:
+        import os as _os
+        env_mode = _os.getenv("SSENSE_AUDIT_PROMPT_MODE", "").strip()
+        if env_mode:
+            prompt_mode = env_mode
+        else:
+            use_adapter_raw = _os.getenv("SSENSE_USE_ADAPTER", "1").strip().lower()
+            use_adapter = use_adapter_raw not in ("0", "false", "no", "off")
+            prompt_mode = "compact" if use_adapter else "structured"
+    mode = str(prompt_mode).strip().lower()
+    if mode not in ("structured", "compact"):
+        mode = "structured"
+
     if COMPUTE_PROFILE == "cpu":
-        max_chars = 1800
+        max_chars = 2400
     elif COMPUTE_PROFILE in ("hybrid", "gpu-offload"):
-        max_chars = 3200
+        max_chars = 3600
     else:
-        max_chars = 4500
+        max_chars = 5000
     policy_slice = clean_text[:max_chars].strip()
+
+    if mode == "compact":
+        sys_msg = (
+            "You are an expert Indian legal AI auditor. "
+            "Output ONLY valid JSON matching the DPDP schema."
+        )
+        user_msg = (
+            "Perform a forensic legal audit of the following Privacy Policy text under the "
+            "Digital Personal Data Protection (DPDP) Act 2023 and DPDP Rules 2025. "
+            "Output strictly valid JSON matching the schema.\n\n"
+            f"## Privacy Policy\n{policy_slice}"
+        )
+        return (
+            f"<|im_start|>system\n{sys_msg}<|im_end|>\n"
+            f"<|im_start|>user\n{user_msg}<|im_end|>\n"
+            f"<|im_start|>assistant\n"
+        )
 
     sys_msg = (
         "You are an expert DPDP Act 2023 forensic legal auditor. "
@@ -660,8 +862,9 @@ def _build_audit_prompt(domain: str, clean_text: str) -> str:
         "Follow these rules STRICTLY:\n"
         "1. Only flag ACTIVE, AFFIRMATIVE claims in the policy text (omission_check must be false).\n"
         "2. A verbatim evidence_quote (>20 chars) MUST be present for every violation.\n"
-        "3. The dpdp_trust_score must reflect ALL violations found: start at 100, deduct 10-15 per violation.\n"
-        "4. Output ONLY a valid JSON object matching the schema. No markdown, no extra text."
+        "3. Set dpdp_trust_score to 100 if compliant; otherwise start at 100 and deduct 8-15 per violation (minimum 5).\n"
+        "4. Output ONLY a valid JSON object matching this EXACT top-level structure (use 'violations', never 'violation_details' or flat root keys; include ALL 9 required fields in every violation object; no markdown, no extra text):\n"
+        '{"global_legal_reasoning": "...", "violations": [{"step_1_active_claim_analysis": "...", "step_2_statute_match": "...", "omission_check": false, "step_3_semantic_justification": "...", "statute_reference": "Section X", "violation_type": "...", "evidence_quote": "...", "network_action": "WARN_USER_ONLY", "offending_entities": []}], "dpdp_trust_score": 100, "subtlety_score": 0}'
     )
     user_msg = (
         f"[POLICY TO AUDIT: {domain}]\n\n"
@@ -678,14 +881,19 @@ def _build_audit_prompt(domain: str, clean_text: str) -> str:
 def translate_audit_for_prompt(report: Dict[str, Any]) -> str:
     """Compact statutory summary injected into chat prompts.
     Computed ONCE after inference and stored in audit_store.chat_context."""
-    score      = report.get("dpdp_trust_score", 50)
+    audit_status = report.get("audit_status", "complete")
+    score = report.get("dpdp_trust_score")
     violations = report.get("violations") or []
+    if score is None or audit_status in ("timeout", "error"):
+        err = report.get("audit_error") or "audit did not complete"
+        return f"Audit incomplete ({audit_status}): {err}. No compliance score assigned."
+    prefix = "" if audit_status == "complete" else f"[PARTIAL/{audit_status.upper()}] "
     if not violations:
-        return f"Score: {score}/100 (Compliant, no critical violations found)."
+        return f"{prefix}Score: {score}/100 (Compliant, no critical violations found)."
 
     max_v = 6 if COMPUTE_PROFILE in ("cpu", "hybrid", "gpu-offload") else 10
     ev_len = 50 if COMPUTE_PROFILE in ("cpu", "hybrid", "gpu-offload") else 80
-    parts = [f"Score: {score}/100 | {len(violations)} Violation(s):"]
+    parts = [f"{prefix}Score: {score}/100 | {len(violations)} Violation(s):"]
     for i, v in enumerate(violations[:max_v], 1):
         vtype = v.get("violation_type", "Unknown").replace("_", " ").title()
         ref   = v.get("statute_reference", "DPDP")
@@ -795,24 +1003,202 @@ async def _run_inference(domain: str, clean_text: str, raw_policy_for_scl: str =
     else:
         chunk_size = 3200
         overlap = 2
+
+    import os as _os
+    use_multi_layer = _os.getenv("SSENSE_USE_MULTI_LAYER", "0").strip().lower() in ("1", "true", "yes", "on")
+    if use_multi_layer:
+        from clause_router import (
+            clean_policy_prose,
+            route_policy_buckets,
+            load_dpdp_bucket_statutes,
+            build_focused_bucket_prompt,
+            verify_and_merge_findings,
+        )
+        from statutory_engine import evaluate_statutory_compliance
+
+        full_policy = raw_policy_for_scl or clean_text
+        cleaned = clean_policy_prose(clean_text)
+        stat_report = evaluate_statutory_compliance(full_policy, domain=domain)
+        stat_tagged = dict(stat_report)
+        stat_tagged["source"] = "statutory_engine"
+
+        max_eval_buckets = min(5, max(0, _audit_max_chunks_for_profile()))
+        all_buckets = route_policy_buckets(cleaned, max_chars_per_bucket=chunk_size, max_buckets=5)
+        total_buckets = len(all_buckets)
+        selected_buckets = (
+            route_policy_buckets(cleaned, max_chars_per_bucket=chunk_size, max_buckets=max_eval_buckets)
+            if 0 < max_eval_buckets < total_buckets
+            else (all_buckets if max_eval_buckets > 0 else [])
+        )
+        statutes_map = load_dpdp_bucket_statutes()
+        semaphore = _get_audit_chunk_semaphore()
+
+        async def _run_bucket(bucket: Dict[str, Any]) -> Dict[str, Any]:
+            prompt = build_focused_bucket_prompt(domain, bucket, statutes_map=statutes_map)
+            req_id = str(uuid.uuid4())
+            try:
+                async with semaphore:
+                    await asyncio.sleep(0.02)
+                    raw = await asyncio.wait_for(
+                        llm_engine.generate_audit(
+                            request_id=req_id,
+                            prompt=prompt,
+                            schema=get_dpdp_schema(),
+                            max_tokens=AUDIT_MAX_TOKENS,
+                        ),
+                        timeout=AUDIT_CHUNK_TIMEOUT_S,
+                    )
+                rep = validate_and_repair_report(raw)
+                rep["source"] = "slm"
+                rep["bucket_id"] = bucket.get("bucket_id", "")
+                rep["bucket_chars"] = bucket.get("chars", 0)
+                return rep
+            except asyncio.TimeoutError:
+                return {"_status": "timeout", "_error": f"Bucket '{bucket.get('bucket_id')}' timed out after {AUDIT_CHUNK_TIMEOUT_S}s"}
+            except Exception as e:
+                return {"_status": "error", "_error": str(e)}
+
+        raw_bucket_results = await asyncio.gather(*[_run_bucket(b) for b in selected_buckets], return_exceptions=True)
+        slm_reports: list[Dict[str, Any]] = []
+        n_timed_out = 0
+        n_failed = 0
+        for res in raw_bucket_results:
+            if isinstance(res, dict) and res.get("_status") == "timeout":
+                n_timed_out += 1
+            elif isinstance(res, dict) and res.get("_status") == "error":
+                n_failed += 1
+            elif isinstance(res, dict):
+                slm_reports.append(res)
+            elif isinstance(res, Exception):
+                n_failed += 1
+
+        scl_base = {"global_legal_reasoning": "", "violations": [], "dpdp_trust_score": 100, "subtlety_score": 0}
+        scl_report = apply_statutory_compliance_layer(scl_base, full_policy, domain)
+        scl_tagged = dict(scl_report)
+        scl_tagged["source"] = "scl_regex"
+
+        merged = verify_and_merge_findings(
+            policy_text=full_policy,
+            domain=domain,
+            layer_reports=[stat_tagged, scl_tagged, *slm_reports],
+        )
+        n_succeeded = len(slm_reports)
+        truncated = len(selected_buckets) < total_buckets
+        partial_failure = (n_failed > 0 or n_timed_out > 0)
+        if not full_policy.strip():
+            ml_status = "incomplete"
+            merged["dpdp_trust_score"] = None
+            merged["subtlety_score"] = None
+        elif partial_failure:
+            ml_status = "incomplete"
+        elif truncated:
+            ml_status = "partial"
+        else:
+            ml_status = "complete"
+        merged["audit_status"] = ml_status
+        merged["chunks_total"] = total_buckets
+        merged["chunks_audited"] = len(selected_buckets)
+        merged["coverage_complete"] = (total_buckets > 0 and n_succeeded >= total_buckets)
+        merged["truncated"] = truncated
+        merged["coverage_pct"] = (
+            round(min(100.0, (n_succeeded / total_buckets) * 100.0), 1)
+            if total_buckets > 0 else 0.0
+        )
+        merged["coverage"].update({
+            "chunks_total": total_buckets,
+            "chunks_audited": len(selected_buckets),
+            "chunks_skipped": max(0, total_buckets - len(selected_buckets)),
+            "chunks_succeeded": n_succeeded,
+            "chunks_failed": n_failed,
+            "chunks_timed_out": n_timed_out,
+            "coverage_complete": merged["coverage_complete"],
+            "truncated": truncated,
+            "coverage_pct": merged["coverage_pct"],
+            "compute_profile": COMPUTE_PROFILE,
+            "pipeline_mode": "multi_layer",
+        })
+        return merged
+
     chunks = chunk_policy_text(clean_text, max_chunk_chars=chunk_size, overlap_sentences=overlap)
     max_eval_chunks = _audit_max_chunks_for_profile()
+    chunks_total = len(chunks)
 
-    if len(chunks) > max_eval_chunks:
-        print(f"⚠️  [Audit/Pipeline] {domain}: policy split into {len(chunks)} sections, "
+    def _attach_coverage(
+        report: Dict[str, Any],
+        audited_indices: list[int],
+        chunks_succeeded: int,
+        chunks_failed: int,
+        chunks_timed_out: int,
+        audit_status: str,
+        audit_error: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        chunks_audited = len(audited_indices)
+        coverage_complete = (chunks_total > 0 and chunks_succeeded >= chunks_total)
+        truncated = chunks_audited < chunks_total
+        effective_status = "partial" if (audit_status == "complete" and truncated) else audit_status
+        coverage_pct = (
+            round(min(100.0, (chunks_succeeded / chunks_total) * 100.0), 1)
+            if chunks_total > 0 else 0.0
+        )
+        updated = dict(report)
+        updated["audit_status"] = effective_status
+        if audit_error:
+            updated["audit_error"] = audit_error
+        updated["chunks_total"] = chunks_total
+        updated["chunks_audited"] = chunks_audited
+        updated["coverage_complete"] = coverage_complete
+        updated["truncated"] = truncated
+        updated["coverage_pct"] = coverage_pct
+        updated["coverage"] = {
+            "chunks_total": chunks_total,
+            "chunks_audited": chunks_audited,
+            "chunks_skipped": max(0, chunks_total - chunks_audited),
+            "chunks_succeeded": chunks_succeeded,
+            "chunks_failed": chunks_failed,
+            "chunks_timed_out": chunks_timed_out,
+            "audited_chunk_indices": list(audited_indices),
+            "coverage_complete": coverage_complete,
+            "truncated": truncated,
+            "coverage_pct": coverage_pct,
+            "compute_profile": COMPUTE_PROFILE,
+        }
+        return updated
+
+    if chunks_total == 0:
+        empty_report = {
+            "global_legal_reasoning": f"Audit of {domain} could not proceed: policy text was empty.",
+            "violations": [],
+            "dpdp_trust_score": None,
+            "subtlety_score": None,
+        }
+        return _attach_coverage(empty_report, [], 0, 0, 0, "incomplete", "Empty policy text")
+
+    if chunks_total > max_eval_chunks:
+        cap_env_suffix = (
+            "CPU" if COMPUTE_PROFILE == "cpu"
+            else ("HYBRID" if COMPUTE_PROFILE in ("hybrid", "gpu-offload") else "GPU")
+        )
+        print(f"⚠️  [Audit/Pipeline] {domain}: policy split into {chunks_total} sections, "
               f"exceeding the {max_eval_chunks}-section cap for the '{COMPUTE_PROFILE}' profile. "
               f"Evaluating the {max_eval_chunks} highest statutory-keyword-density sections; "
-              f"{len(chunks) - max_eval_chunks} section(s) will NOT be evaluated this pass. "
-              f"Raise SSENSE_AUDIT_MAX_CHUNKS_{'CPU' if COMPUTE_PROFILE == 'cpu' else 'GPU'} "
+              f"{chunks_total - max_eval_chunks} section(s) will NOT be evaluated this pass. "
+              f"Raise SSENSE_AUDIT_MAX_CHUNKS_{cap_env_suffix} "
               f"for full coverage of unusually long policies.")
         selected = select_operative_chunks(chunks, max_chunks=max_eval_chunks)
     else:
-        # Common case: full coverage, every section, in original document
-        # order — this is what makes the pipeline behave like "the model
-        # going through the whole document", not a sampled subset of it.
         selected = list(enumerate(chunks))
 
-    print(f"📊 [Audit/Pipeline] {domain}: {len(clean_text)} chars → {len(chunks)} section(s); evaluating {len(selected)} of them ({'full coverage' if len(selected) == len(chunks) else 'capped'})...")
+    selected_indices = [idx for idx, _ in selected]
+    if not selected:
+        no_sel_report = {
+            "global_legal_reasoning": f"Audit of {domain} selected 0 policy sections for inference.",
+            "violations": [],
+            "dpdp_trust_score": None,
+            "subtlety_score": None,
+        }
+        return _attach_coverage(no_sel_report, [], 0, 0, 0, "incomplete", "No chunks selected (max_chunks <= 0)")
+
+    print(f"📊 [Audit/Pipeline] {domain}: {len(clean_text)} chars → {chunks_total} section(s); evaluating {len(selected)} of them ({'full coverage' if len(selected) == chunks_total else 'capped'})...")
 
     semaphore = _get_audit_chunk_semaphore()
 
@@ -825,93 +1211,142 @@ async def _run_inference(domain: str, clean_text: str, raw_policy_for_scl: str =
                 await asyncio.sleep(0.02)
                 raw = await asyncio.wait_for(
                     llm_engine.generate_audit(
-                        request_id=req_id, prompt=prompt, schema=get_dpdp_schema(), max_tokens=384
+                        request_id=req_id,
+                        prompt=prompt,
+                        schema=get_dpdp_schema(),
+                        max_tokens=AUDIT_MAX_TOKENS,
                     ),
-                    timeout=45.0,
+                    timeout=AUDIT_CHUNK_TIMEOUT_S,
                 )
-            trimmed = raw.strip()
-            if not trimmed.startswith("{"):
-                trimmed = "{\n" + trimmed
-            return validate_and_repair_report(trimmed)
+            return validate_and_repair_report(raw)
         except asyncio.TimeoutError:
-            print(f"⏱️ [Audit/Pipeline] Chunk inference for {domain} reached 45s threshold on hybrid profile; transitioning to SCL.")
+            print(f"⏱️ [Audit/Pipeline] Chunk inference for {domain} timed out after {AUDIT_CHUNK_TIMEOUT_S}s.")
             return {
-                "global_legal_reasoning": f"Rapid automated DPDP compliance audit completed via Statutory Compliance Layer for {domain}.",
-                "violations": [],
-                "dpdp_trust_score": 75,
-                "subtlety_score": 10,
+                "_status": "timeout",
+                "_error": f"Chunk inference timed out after {AUDIT_CHUNK_TIMEOUT_S}s",
             }
         except Exception as e:
             print(f"⚠️ [Audit/Pipeline] Chunk inference error for {domain}: {e}")
             return {
-                "global_legal_reasoning": f"Audit of {domain} evaluated via statutory rules.",
-                "violations": [],
-                "dpdp_trust_score": 70,
-                "subtlety_score": 0,
+                "_status": "error",
+                "_error": str(e),
             }
 
-    # Every chunk runs independently and concurrently (bounded by the
-    # semaphore above so it can't crowd out chat). vLLM's own continuous
-    # batching handles the actual scheduling once admitted.
     # return_exceptions=True: a single chunk error doesn't cancel the other
-    # N-1 in-flight vLLM requests (default False would do that).
+    # N-1 in-flight requests.
     raw_results = await asyncio.gather(*[_run_one(text) for _, text in selected], return_exceptions=True)
-    chunk_reports = [r for r in raw_results if isinstance(r, dict)]
-    chunk_errors  = [r for r in raw_results if isinstance(r, Exception)]
-    if chunk_errors:
-        print(f"⚠️  [Audit/Pipeline] {domain}: {len(chunk_errors)} chunk(s) errored during generation "
-              f"(continuing with {len(chunk_reports)} successful result(s)): {chunk_errors[:2]}")
+
+    chunk_reports: list[Dict[str, Any]] = []
+    timeout_errors: list[str] = []
+    other_errors: list[str] = []
+    for r in raw_results:
+        if isinstance(r, dict) and r.get("_status") == "timeout":
+            timeout_errors.append(r.get("_error", "timeout"))
+        elif isinstance(r, dict) and r.get("_status") == "error":
+            other_errors.append(r.get("_error", "error"))
+        elif isinstance(r, dict):
+            chunk_reports.append(r)
+        elif isinstance(r, Exception):
+            other_errors.append(str(r))
+
+    n_succeeded = len(chunk_reports)
+    n_timed_out = len(timeout_errors)
+    n_failed = len(other_errors)
+    if n_failed or n_timed_out:
+        print(
+            f"⚠️  [Audit/Pipeline] {domain}: {n_succeeded} succeeded, "
+            f"{n_timed_out} timed out, {n_failed} errored."
+        )
 
     if not chunk_reports:
-        # Even if the model produced no usable JSON, run SCL on the raw text
-        # before giving up — explicit violations in policy text are still catchable.
-        bare_report = {
-            "global_legal_reasoning": f"Audit of {domain} could not process policy sections via model inference.",
+        # Honest failure: do NOT fabricate a trust score (e.g. 75/70/50).
+        if n_timed_out > 0 and n_failed == 0:
+            fail_status = "timeout"
+            fail_reason = f"All {n_timed_out} chunk(s) timed out after {AUDIT_CHUNK_TIMEOUT_S}s."
+        else:
+            fail_status = "error"
+            sample_err = (other_errors or timeout_errors or ["unknown error"])[0]
+            fail_reason = f"Inference failed ({n_timed_out} timeout(s), {n_failed} error(s)): {sample_err}"
+        bare_failure = {
+            "audit_status": fail_status,
+            "audit_error": fail_reason,
+            "global_legal_reasoning": (
+                f"Audit of {domain} did not complete ({fail_status}): {fail_reason} "
+                "No compliance score was assigned."
+            ),
             "violations": [],
-            "dpdp_trust_score": 50,
-            "subtlety_score": 0,
+            "dpdp_trust_score": None,
+            "subtlety_score": None,
         }
-        return apply_statutory_compliance_layer(bare_report, raw_policy_for_scl or clean_text, domain)
+        bare_failure = _attach_coverage(
+            bare_failure, selected_indices, n_succeeded, n_failed, n_timed_out, fail_status, fail_reason
+        )
+        # SCL still surfaces any explicit textual violations without fabricating a numeric score.
+        return apply_statutory_compliance_layer(bare_failure, raw_policy_for_scl or clean_text, domain)
+
+    partial_failure = (n_failed > 0 or n_timed_out > 0)
+    final_status = "incomplete" if partial_failure else "complete"
+    partial_err = (
+        f"Partial audit: {n_timed_out} chunk(s) timed out and {n_failed} chunk(s) errored."
+        if partial_failure else None
+    )
 
     # Keep only chunks that found something — "good portions are removed".
-    # A chunk counts as flagged if its score is below a clean 100 OR it
-    # listed any violation directly; checking both is a defensive
-    # cross-check in case the two fields are ever inconsistent in a given
-    # generation (they should always agree by construction of the schema,
-    # but the merge logic shouldn't silently trust that without checking).
     flagged_reports = [
         r for r in chunk_reports
-        if r.get("dpdp_trust_score", 100) < 100 or r.get("violations")
+        if (r.get("dpdp_trust_score") is not None and r.get("dpdp_trust_score") < 100)
+        or bool(r.get("violations"))
     ]
 
     print(f"📊 [Audit/Pipeline] {domain}: {len(flagged_reports)}/{len(chunk_reports)} "
           f"section(s) flagged (score < 100 and/or violations found); "
-          f"{'congregating their violations' if flagged_reports else 'policy is clean across all evaluated sections'}.")
+          f"{'congregating their violations' if flagged_reports else 'no violations in evaluated sections'}.")
 
     if not flagged_reports:
-        bare_clean = {
-            "global_legal_reasoning": (
-                f"Comprehensive multi-section forensic audit of {domain} under the DPDP Act 2023 "
-                "and DPDP Rules 2025 revealed no active statutory contradictions in any of the "
-                f"{len(chunk_reports)} operative policy sections evaluated."
-            ),
-            "violations": [],
-            "dpdp_trust_score": 100,
-            "subtlety_score": 0,
-        }
-        # Still run SCL — model may have missed explicit violations on the full text
+        if partial_failure:
+            bare_clean = {
+                "global_legal_reasoning": (
+                    f"Partial audit of {domain}: {n_succeeded} of {chunks_total} policy section(s) "
+                    f"completed with no violations found, while {n_timed_out} timed out and "
+                    f"{n_failed} failed. No compliance score was assigned."
+                ),
+                "violations": [],
+                "dpdp_trust_score": None,
+                "subtlety_score": None,
+            }
+        else:
+            bare_clean = {
+                "global_legal_reasoning": (
+                    f"Forensic audit of {domain} under the DPDP Act 2023 and DPDP Rules 2025 "
+                    f"revealed no active statutory contradictions across {len(chunk_reports)} "
+                    f"of {chunks_total} policy section(s) evaluated."
+                ),
+                "violations": [],
+                "dpdp_trust_score": 100,
+                "subtlety_score": 0,
+            }
+        bare_clean = _attach_coverage(
+            bare_clean, selected_indices, n_succeeded, n_failed, n_timed_out, final_status, partial_err
+        )
         return apply_statutory_compliance_layer(bare_clean, raw_policy_for_scl or clean_text, domain)
 
-    # Deterministic congregation of violations from ONLY the flagged
-    # sections — pure Python, no further model call. See
-    # recombine_audit_reports() for the dedup + severity-scoring logic.
+    # Deterministic congregation of violations from ONLY the flagged sections.
     model_report = recombine_audit_reports(flagged_reports, domain)
+    if partial_failure:
+        # Preserve surfaced violations from succeeded chunks without fabricating a complete score.
+        model_report["dpdp_trust_score"] = None
+        model_report["subtlety_score"] = None
+        model_report["global_legal_reasoning"] = (
+            f"Partial audit of {domain}: {n_succeeded} of {chunks_total} policy section(s) "
+            f"completed ({n_timed_out} timed out, {n_failed} failed); surfaced "
+            f"{len(model_report.get('violations', []))} violation(s) from completed sections. "
+            "No final compliance score was assigned."
+        )
+    model_report = _attach_coverage(
+        model_report, selected_indices, n_succeeded, n_failed, n_timed_out, final_status, partial_err
+    )
 
     # ── Statutory Compliance Layer (SCL) ────────────────────────────────────
-    # Apply deterministic regex-based post-processing to catch violations that
-    # the LoRA model missed due to attention limits on long/complex policy text.
-    # The SCL is lossless: it only ADDS missed violations with direct evidence;
-    # it never removes model-found violations. See audit_corrector.py.
     return apply_statutory_compliance_layer(model_report, raw_policy_for_scl or clean_text, domain)
 
 
@@ -938,27 +1373,59 @@ async def _admitted():
         memory_orchestrator.inference_queue.release()
 
 
+def _is_admin_request(request: Request) -> bool:
+    """Checks explicit admin token, admin API key, or gated loopback/test access."""
+    admin_token = os.getenv("SSENSE_ADMIN_TOKEN", "").strip()
+    req_token = request.headers.get("X-Ssense-Admin-Token", "").strip()
+    if admin_token and req_token and secrets.compare_digest(req_token, admin_token):
+        return True
+
+    api_key = request.headers.get("X-Ssense-API-Key", "").strip()
+    if api_key:
+        user = user_store.get_user_by_api_key(api_key)
+        if user and user.get("role") == "admin":
+            return True
+
+    client_ip = get_client_ip(request)
+    is_prod = os.getenv("SSENSE_ENV", "development").strip().lower() == "production"
+    if client_ip == "testclient" and not is_prod:
+        return True
+
+    allow_localhost = os.getenv("SSENSE_ALLOW_LOCALHOST_ADMIN", "false").strip().lower() in (
+        "1", "true", "yes", "on"
+    )
+    if allow_localhost and client_ip in ("127.0.0.1", "localhost", "::1"):
+        return True
+    return False
+
+
 # ── Health ─────────────────────────────────────────────────────────────────────
 @app.get("/health", tags=["Health"])
-async def health():
-    cache_stats = await audit_store.stats()
-    q = memory_orchestrator.inference_queue
-    payload = {
-        "status":               "online",
-        "backend":              getattr(llm_engine, "backend", "vllm"),
-        "compute_profile":      getattr(llm_engine, "compute_profile", COMPUTE_PROFILE),
-        "engine_ready":         llm_engine is not None,
-        "active_jobs":          q.in_flight,
-        "queue_waiting":        q.waiting,
-        "max_concurrent":       q.max_concurrent,
-        "max_queue":            q.max_waiting,
-        "rag_ready":            rag_engine.is_ready,
-        "audit_cache":          cache_stats,
-        "timestamp":            int(time.time()),
+async def health(request: Request):
+    engine_ready = llm_engine is not None
+    is_prod = os.getenv("SSENSE_ENV", "development").strip().lower() == "production"
+    payload: Dict[str, Any] = {
+        "status":       "online" if engine_ready else "degraded",
+        "engine_ready": engine_ready,
+        "timestamp":    int(time.time()),
     }
-    if hasattr(llm_engine, "partition_info") and llm_engine.partition_info:
-        payload["partition_info"] = llm_engine.partition_info
-    return payload
+    if not is_prod or _is_admin_request(request):
+        cache_stats = await audit_store.stats()
+        q = memory_orchestrator.inference_queue
+        payload.update({
+            "backend":         getattr(llm_engine, "backend", "vllm") if engine_ready else None,
+            "compute_profile": getattr(llm_engine, "compute_profile", COMPUTE_PROFILE),
+            "active_jobs":     q.in_flight,
+            "queue_waiting":   q.waiting,
+            "max_concurrent":  q.max_concurrent,
+            "max_queue":       q.max_waiting,
+            "rag_ready":       rag_engine.is_ready,
+            "audit_cache":     cache_stats,
+        })
+        if engine_ready and hasattr(llm_engine, "partition_info") and llm_engine.partition_info:
+            payload["partition_info"] = llm_engine.partition_info
+    status_code = 200 if engine_ready else 503
+    return JSONResponse(status_code=status_code, content=payload)
 
 
 _status_memo: Optional[Dict[str, Any]] = None
@@ -1232,25 +1699,7 @@ async def admin_list_users(request: Request):
     List all registered lab users, devices, active IPs, and usage stats.
     Protected by X-Ssense-Admin-Token or admin api_key.
     """
-    admin_token = os.getenv("SSENSE_ADMIN_TOKEN", "").strip()
-    req_token = request.headers.get("X-Ssense-Admin-Token", "").strip()
-    api_key = request.headers.get("X-Ssense-API-Key", "").strip()
-
-    is_admin = False
-    if admin_token and req_token and (req_token == admin_token):
-        is_admin = True
-    elif api_key:
-        user = await user_store.get_user_by_api_key(api_key)
-        if user and user.get("role") == "admin":
-            is_admin = True
-
-    if not is_admin:
-        # In non-production or if no admin token is set, allow localhost/loopback
-        client_ip = get_client_ip(request)
-        if client_ip in ("127.0.0.1", "localhost", "::1", "testclient"):
-            is_admin = True
-
-    if not is_admin:
+    if not _is_admin_request(request):
         raise HTTPException(
             status_code=403,
             detail="Admin authorization required (invalid X-Ssense-Admin-Token).",
@@ -1270,23 +1719,7 @@ async def admin_export_users(request: Request):
     Administrative user registry export endpoint.
     Returns complete database snapshot (users, devices, IP trails) in portable JSON format.
     """
-    admin_token = os.getenv("SSENSE_ADMIN_TOKEN", "").strip()
-    auth_header = request.headers.get("X-Ssense-Admin-Token", "").strip()
-    is_admin = False
-    if admin_token and auth_header and secrets.compare_digest(auth_header, admin_token):
-        is_admin = True
-    else:
-        api_key = request.headers.get("X-Ssense-API-Key", "").strip()
-        user = user_store.get_user_by_api_key(api_key)
-        if user and user.get("role") == "admin":
-            is_admin = True
-
-    if not is_admin:
-        client_ip = get_client_ip(request)
-        if client_ip in ("127.0.0.1", "localhost", "::1", "testclient"):
-            is_admin = True
-
-    if not is_admin:
+    if not _is_admin_request(request):
         raise HTTPException(
             status_code=403,
             detail="Admin authorization required (invalid X-Ssense-Admin-Token).",
@@ -1327,7 +1760,9 @@ async def audit_by_url(request: Request, body: AuditByUrlRequest):
         try:
             print(f"👥 [Audit/URL] Coalescing follower waiting on leader audit for {body.domain}...")
             coalesced_result = await asyncio.wait_for(lease_fut, timeout=180.0)
-            return JSONResponse(content=coalesced_result, headers=audit_headers)
+            c_status = coalesced_result.get("audit_status", "complete") if isinstance(coalesced_result, dict) else "complete"
+            http_status = 504 if c_status == "timeout" else (502 if c_status == "error" else 200)
+            return JSONResponse(status_code=http_status, content=coalesced_result, headers=audit_headers)
         except asyncio.CancelledError:
             raise
         except Exception as e:
@@ -1363,15 +1798,22 @@ async def audit_by_url(request: Request, body: AuditByUrlRequest):
             # !! Policy text is discarded here — never written to DB or returned !!
             del clean_text
 
-            chat_ctx   = translate_audit_for_prompt(report)
-            await memory_orchestrator.save_audit(
-                body.domain, fetch.policy_hash, report, chat_ctx, fetch.policy_url
+            audit_status = report.get("audit_status", "complete")
+            resp_data = _audit_response(
+                "inference",
+                report,
+                {"policy_url": fetch.policy_url, "cached_at": int(time.time()), "age_days": 0},
             )
-            resp_data = _audit_response("inference", report,
-                                        {"policy_url": fetch.policy_url, "cached_at": int(time.time()), "age_days": 0})
+            resp_data["audit_status"] = audit_status
+            if audit_status == "complete" and report.get("dpdp_trust_score") is not None:
+                chat_ctx = translate_audit_for_prompt(report)
+                await memory_orchestrator.save_audit(
+                    body.domain, fetch.policy_hash, report, chat_ctx, fetch.policy_url
+                )
+            http_status = 504 if audit_status == "timeout" else (502 if audit_status == "error" else 200)
             if is_leader:
                 await memory_orchestrator.complete_audit_lease(body.domain, result=resp_data)
-            return JSONResponse(content=resp_data, headers=audit_headers)
+            return JSONResponse(status_code=http_status, content=resp_data, headers=audit_headers)
     except BaseException as exc:
         if is_leader:
             await memory_orchestrator.complete_audit_lease(body.domain, error=exc)
@@ -1406,11 +1848,16 @@ async def audit_by_text(request: Request, body: AuditByTextRequest):
         raise HTTPException(503, "SLM engine is still initializing. Please wait a few moments.")
     async with _admitted():
         # Pass raw policy text to SCL for full-document regex scanning
-        report   = await _run_inference(body.domain, clean_text, raw_policy_for_scl=clean_text)
+        report = await _run_inference(body.domain, clean_text, raw_policy_for_scl=clean_text)
         del clean_text
-        chat_ctx = translate_audit_for_prompt(report)
-        await memory_orchestrator.save_audit(body.domain, policy_hash, report, chat_ctx)
-        return _audit_response("inference", report)
+        audit_status = report.get("audit_status", "complete")
+        resp_data = _audit_response("inference", report)
+        resp_data["audit_status"] = audit_status
+        if audit_status == "complete" and report.get("dpdp_trust_score") is not None:
+            chat_ctx = translate_audit_for_prompt(report)
+            await memory_orchestrator.save_audit(body.domain, policy_hash, report, chat_ctx)
+        http_status = 504 if audit_status == "timeout" else (502 if audit_status == "error" else 200)
+        return JSONResponse(status_code=http_status, content=resp_data)
 
 
 # ── Audit: GET cached ──────────────────────────────────────────────────────────
@@ -1512,6 +1959,7 @@ async def chat(request: Request, body: ChatRequest):
     # for the chatbot LoRA, which was trained on [STATUTORY CONTEXT] blocks.
     _rag_general_mode = False
     _general_context_str = ""
+    _general_hits: list[Dict[str, Any]] = []
     if not audited_contexts:
         # Only attempt RAG fallback if domain is empty/blank (true general query)
         # or if the user is explicitly asking about the DPDP Act/law in general
@@ -1532,6 +1980,7 @@ async def chat(request: Request, body: ChatRequest):
             if _gen_ctx and _gen_hits:
                 _rag_general_mode = True
                 _general_context_str = _gen_ctx
+                _general_hits = _gen_hits
                 print(f"📖 [Chat/General] RAG fallback activated for general DPDP query: \"{clean_prompt[:60]}\"")
 
     if not audited_contexts and not _rag_general_mode:
@@ -1614,9 +2063,8 @@ async def chat(request: Request, body: ChatRequest):
                 if _rag_general_mode:
                     sys_header = _SYS_THINKING if mode == "thinking" else _SYS_CONCISE
                     context_str = _general_context_str
-                    # Also retrieve fresh citations for the UI
-                    _, hits = await rag_engine.retrieve_context(clean_prompt, top_k=1, rerank_depth=10)
-                    citations = [h["metadata"] for h in hits]
+                    # Reuse RAG hits from the fallback probe to avoid duplicate retrieval.
+                    citations = [h["metadata"] for h in _general_hits]
                     general_domain = "dpdp-general"
                     general_history = await multi_user_session_manager.get_history(user_id, general_domain)
                     await broadcaster.emit("citations", citations)

@@ -1,0 +1,31 @@
+file_id,sector,company,company_size,char_count,is_scrape_artifact,artifact_note,audited_chars,coverage_pct,gold_full_types_n,gold_in_chunk_types_n,adapter_sec,adapter_in_tok,adapter_out_tok,adapter_valid_json_prefill,adapter_model_n,adapter_both_n,adapter_model_score,adapter_both_score,base_sec,base_in_tok,base_out_tok,base_valid_json_prefill,base_model_n,base_both_n,base_model_score,base_both_score,rules_only_n
+p001.txt,E-commerce,Flipkart,Large,22660,False,,2849,12.57,10,5,336.91,1846,46,True,0,0,100,100,219.47,1846,263,True,0,0,100,100,0
+p002.txt,E-commerce,Nykaa,Large,21633,False,,2565,11.86,10,1,317.41,1753,62,True,0,0,100,100,85.43,1753,103,True,0,0,100,100,0
+p003.txt,E-commerce (D2C),Chumbak,Small/Mid,13521,False,,2937,21.72,8,2,337.57,1864,59,True,0,0,100,100,54.45,1864,73,True,0,0,100,100,0
+p004.txt,E-commerce (D2C),Heads Up For Tails,Small/Mid,24655,False,,3144,12.75,7,1,335.6,1890,46,True,0,0,100,100,56.36,1890,75,True,0,0,100,100,0
+p005.txt,E-commerce (D2C),boAt Lifestyle,Mid,58722,False,,3112,5.3,8,0,342.03,1881,59,True,0,0,100,100,72.72,1881,96,True,0,0,100,100,0
+p006.txt,Fintech,Zerodha,Large,17083,False,,3082,18.04,7,2,342.57,1886,56,True,0,0,100,100,46.84,1886,61,True,0,0,100,100,0
+p007.txt,Fintech,Razorpay,Large,18064,False,,3019,16.71,6,0,338.73,1870,46,True,0,0,100,100,276.8,1870,375,True,0,0,100,100,0
+p008.txt,Fintech,Groww,Large,37232,True,Groww landing/TOC stub (no policy body),2934,7.88,0,0,480.81,1853,302,True,1,1,84,84,114.77,1853,153,True,0,0,100,100,0
+p009.txt,Fintech,Kuvera,Small/Mid,15304,False,,2955,19.31,7,0,349.63,1891,59,True,0,0,100,100,52.78,1891,70,True,0,0,100,100,0
+p010.txt,Fintech,Smallcase,Small/Mid,14701,True,smallcase HTTP 404 Not Found page,3168,21.55,0,0,340.07,1886,44,True,0,0,100,100,86.69,1886,118,True,0,0,100,100,0
+p011.txt,Health,Tata 1mg,Large,21546,False,,2599,12.06,8,2,333.27,1829,51,True,0,0,100,100,15.25,1829,20,True,0,0,100,100,0
+p012.txt,Health,Practo,Mid,53083,False,,3276,6.17,10,0,484.89,1951,282,True,0,0,100,100,73.23,1951,100,True,0,0,100,100,0
+p013.txt,Health,Portea Medical,Small/Mid,12716,False,,2987,23.49,8,3,328.75,1822,44,True,0,0,100,100,85.28,1822,116,True,0,0,100,100,0
+p014.txt,Health,BeatO,Small,28654,False,,3170,11.06,12,1,340.02,1879,46,True,0,0,100,100,66.19,1879,87,True,0,0,100,100,0
+p015.txt,Health/Fitness,cult.fit,Mid,21160,False,,3154,14.91,8,1,352.67,1930,50,True,0,0,100,100,60.81,1930,82,True,0,0,100,100,0
+p016.txt,Education,Unacademy,Large,54079,False,,3063,5.66,10,2,467.97,1874,274,True,0,0,100,100,72.84,1874,100,True,0,0,100,100,0
+p017.txt,Education (Public),NPTEL,Mid,18232,False,,3029,16.61,7,1,350.37,1949,43,True,0,1,100,90,58.32,1949,79,True,0,1,100,90,1
+p018.txt,Education,GeeksforGeeks,Mid,45608,False,,3088,6.77,9,1,438.75,1859,225,False,0,0,100,100,216.64,1859,290,True,0,0,100,100,0
+p019.txt,Education,NextLeap,Small,27286,False,,2501,9.17,9,1,442.14,1753,267,True,0,0,100,100,193.02,1753,267,True,0,0,100,100,0
+p020.txt,Social,ShareChat,Large,27002,False,,2942,10.9,12,4,481.54,1890,295,True,1,1,80,80,54.02,1890,73,True,0,0,100,100,0
+p021.txt,Social (global/India),Quora,Large,24232,False,,2819,11.63,10,1,333.67,1813,56,True,0,0,100,100,118.13,1813,158,True,0,0,100,100,0
+p022.txt,Social,Kutumb,Small/Mid,11360,False,,3091,27.21,8,3,332.62,1805,56,True,0,0,100,100,74.32,1805,102,True,0,0,100,100,0
+p023.txt,Social (global/India),Reddit,Large,51933,False,,2483,4.78,9,0,392.28,1750,182,True,1,1,85,85,49.94,1750,69,True,0,0,100,100,0
+p024.txt,Travel,ixigo,Mid,16628,False,,3098,18.63,8,2,347.81,1907,51,True,0,0,100,100,64.04,1907,86,True,0,0,100,100,0
+p025.txt,Travel,Yatra,Mid,32114,False,,3584,11.16,12,1,344.21,1981,20,True,0,1,100,90,71.58,1981,95,True,0,1,100,90,1
+p026.txt,Travel,Cleartrip,Mid,21745,False,,3149,14.48,12,5,342.99,1893,46,True,0,0,100,100,74.43,1893,101,True,0,0,100,100,0
+p027.txt,Travel,Thrillophilia,Small/Mid,29809,False,,3129,10.5,8,0,356.74,1932,62,True,0,0,100,100,128.11,1932,178,True,0,0,100,100,0
+p028.txt,Gaming,WinZO,Mid,17640,False,,3246,18.4,8,3,432.3,1927,198,False,0,0,100,100,88.74,1927,121,True,0,0,100,100,0
+p029.txt,Gaming,Nazara Technologies,Small/Mid,28468,False,,2989,10.5,13,5,536.06,1883,389,True,2,2,82,82,46.98,1883,61,True,0,0,100,100,0
+p030.txt,Gaming,SuperGaming,Small,19906,False,,3157,15.86,12,2,548.63,1909,403,True,2,2,82,82,67.54,1909,93,True,0,0,100,100,0

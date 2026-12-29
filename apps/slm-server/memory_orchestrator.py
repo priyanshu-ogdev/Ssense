@@ -91,6 +91,20 @@ class SlidingWindowRateLimiter:
         self._window  = window
         self._reqs:   Dict[str, deque] = {}
         self._lock    = asyncio.Lock()
+        self._last_evict = 0.0
+        self._evict_interval = max(30.0, min(300.0, window / 2.0))
+
+    def _evict_expired(self, now: float) -> None:
+        cutoff = now - self._window
+        stale_keys = []
+        for k, dq in self._reqs.items():
+            while dq and dq[0] < cutoff:
+                dq.popleft()
+            if not dq:
+                stale_keys.append(k)
+        for k in stale_keys:
+            self._reqs.pop(k, None)
+        self._last_evict = now
 
     async def check(self, identifier: str) -> Tuple[bool, int]:
         is_ltd, rem, _ = await self.check_with_reset(identifier)
@@ -99,6 +113,8 @@ class SlidingWindowRateLimiter:
     async def check_with_reset(self, identifier: str) -> Tuple[bool, int, int]:
         async with self._lock:
             now = time.time()
+            if (now - self._last_evict >= self._evict_interval) or len(self._reqs) > 4096:
+                self._evict_expired(now)
             dq  = self._reqs.setdefault(identifier, deque())
             while dq and dq[0] < now - self._window:
                 dq.popleft()
@@ -130,17 +146,25 @@ class StreamBroadcaster:
     subscribes late, including ones that subscribe after the leader has
     already finished (`is_done`).
     """
-    def __init__(self):
+    MAX_HISTORY = 2000
+
+    def __init__(self, max_history: int = MAX_HISTORY):
         self._subs:    List[asyncio.Queue] = []
-        self._history: List[Tuple[str, Any]] = []
+        self._history: deque = deque(maxlen=max(1, max_history))
         self.is_done   = False
 
     def subscribe(self) -> asyncio.Queue:
         q: asyncio.Queue = asyncio.Queue(maxsize=8000)
         for event, data in self._history:
-            q.put_nowait((event, data))
+            try:
+                q.put_nowait((event, data))
+            except asyncio.QueueFull:
+                break
         if self.is_done:
-            q.put_nowait(None)
+            try:
+                q.put_nowait(None)
+            except asyncio.QueueFull:
+                pass
         else:
             self._subs.append(q)
         return q
@@ -148,14 +172,18 @@ class StreamBroadcaster:
     async def emit(self, event: str, data: Any = None) -> None:
         self._history.append((event, data))
         for q in self._subs:
-            if not q.full():
+            try:
                 q.put_nowait((event, data))
+            except asyncio.QueueFull:
+                pass
 
     async def close(self) -> None:
         self.is_done = True
         for q in self._subs:
-            if not q.full():
+            try:
                 q.put_nowait(None)
+            except asyncio.QueueFull:
+                pass
         self._subs.clear()
 
 
@@ -232,12 +260,16 @@ class InferenceQueue:
             await asyncio.wait_for(self._sem.acquire(), timeout=self.max_queue_wait_seconds)
             acquired = True
         except asyncio.TimeoutError:
+            self._waiting = max(0, self._waiting - 1)
             raise QueueSaturatedError(self._waiting, self.max_concurrent, timed_out=True)
-        finally:
-            async with self._admit_lock:
-                self._waiting -= 1
-                if acquired:
-                    self._in_flight += 1
+        except BaseException:
+            self._waiting = max(0, self._waiting - 1)
+            if acquired:
+                self._sem.release()
+            raise
+        # Single-threaded asyncio: update counters atomically without awaiting.
+        self._waiting = max(0, self._waiting - 1)
+        self._in_flight += 1
 
     def release(self) -> None:
         self._in_flight = max(0, self._in_flight - 1)
@@ -321,8 +353,14 @@ class MemoryOrchestrator:
         # max_num_seqs (set per compute profile in engine.py); max_waiting
         # and the wait timeout are independently tunable for how much burst
         # you want to smooth vs. fail fast on.
+        env_max_concurrent = os.getenv("SSENSE_MAX_CONCURRENT_INFERENCE", "").strip()
+        if env_max_concurrent:
+            default_max_concurrent = max(1, int(env_max_concurrent))
+        else:
+            profile_env = os.getenv("SSENSE_COMPUTE_PROFILE", "auto").strip().lower()
+            default_max_concurrent = 32 if profile_env in ("gpu", "jetson") else 1
         self.inference_queue = InferenceQueue(
-            max_concurrent=int(os.getenv("SSENSE_MAX_CONCURRENT_INFERENCE", "32")),
+            max_concurrent=default_max_concurrent,
             max_waiting=int(os.getenv("SSENSE_MAX_QUEUE_DEPTH", "5000")),
             max_queue_wait_seconds=float(os.getenv("SSENSE_MAX_QUEUE_WAIT_SECONDS", "180")),
         )
@@ -456,15 +494,25 @@ class MemoryOrchestrator:
         policy_hash: Optional[str] = None,
         force_refresh: bool = False,
     ) -> Optional[Tuple[Dict[str, Any], Dict[str, Any]]]:
+        cache_key = f"audit:{self._normalise(domain)}"
         if not force_refresh:
-            hot = await self._audit_hot.get(f"audit:{self._normalise(domain)}")
+            hot = await self._audit_hot.get(cache_key)
             if hot is not None:
                 report, meta = hot
-                return report, {**meta, "source": "hot_cache"}
+                if policy_hash is None:
+                    return report, {**meta, "source": "hot_cache"}
+                stored_hash = meta.get("policy_hash")
+                if stored_hash and stored_hash == policy_hash:
+                    return report, {**meta, "source": "hot_cache:hash_match"}
+                # Missing or mismatching hash in hot entry: validate against persistent store.
 
         result = await audit_store.get(domain, policy_hash=policy_hash, force_refresh=force_refresh)
         if result and not force_refresh:
-            await self._audit_hot.set(f"audit:{self._normalise(domain)}", result)
+            report, meta = result
+            if policy_hash and str(meta.get("source", "")).endswith(":hash_match") and not meta.get("policy_hash"):
+                meta = {**meta, "policy_hash": policy_hash}
+                result = (report, meta)
+            await self._audit_hot.set(cache_key, result)
         return result
 
     async def save_audit(
@@ -477,8 +525,14 @@ class MemoryOrchestrator:
     ) -> None:
         await audit_store.set(domain, policy_hash, report, chat_context, policy_url)
         # Warm hot layer
-        meta = {"source": "persistent_cache", "cached_at": int(time.time()), "age_days": 0.0,
-                "policy_url": policy_url, "chat_context": chat_context}
+        meta = {
+            "source": "persistent_cache",
+            "cached_at": int(time.time()),
+            "age_days": 0.0,
+            "policy_hash": policy_hash,
+            "policy_url": policy_url,
+            "chat_context": chat_context,
+        }
         await self._audit_hot.set(f"audit:{self._normalise(domain)}", (report, meta))
         await self._context_hot.set(f"ctx:{self._normalise(domain)}", chat_context)
 

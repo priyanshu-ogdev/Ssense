@@ -58,9 +58,14 @@ def google_auth_configured() -> bool:
 
 
 def _skip_aud_check() -> bool:
-    # Development escape hatch only. Never enable in production: without an
+    # Development escape hatch only. Forbidden in production: without an
     # audience check, a token issued to any third-party app would be accepted.
-    return os.getenv("SSENSE_GOOGLE_SKIP_AUD_CHECK", "").strip().lower() in ("1", "true", "yes")
+    skip = os.getenv("SSENSE_GOOGLE_SKIP_AUD_CHECK", "").strip().lower() in ("1", "true", "yes")
+    if skip and os.getenv("SSENSE_ENV", "development").strip().lower() == "production":
+        raise RuntimeError(
+            "SSENSE_GOOGLE_SKIP_AUD_CHECK=true is forbidden when SSENSE_ENV=production."
+        )
+    return skip
 
 
 def require_google_auth() -> bool:
@@ -92,15 +97,28 @@ async def verify_google_token(
             raise GoogleAuthError("Could not reach Google to verify sign-in. Try again.", 503)
         if r.status_code != 200:
             raise GoogleAuthError("Google rejected this sign-in token.", 401)
-        info = r.json()
+        try:
+            info = r.json()
+        except (ValueError, KeyError):
+            raise GoogleAuthError("Google returned an invalid verification response.", 502)
+        if not isinstance(info, dict):
+            raise GoogleAuthError("Google returned an unexpected verification response.", 502)
 
-        aud = info.get("aud") or info.get("azp") or ""
         allowed = allowed_client_ids()
         if allowed:
-            if aud not in allowed and info.get("azp") not in allowed:
-                raise GoogleAuthError("Token was not issued for this application.", 401)
+            if token_type == "id_token":
+                if info.get("aud") not in allowed:
+                    raise GoogleAuthError("Token was not issued for this application.", 401)
+            else:
+                aud = info.get("aud") or info.get("azp") or ""
+                if aud not in allowed and info.get("azp") not in allowed:
+                    raise GoogleAuthError("Token was not issued for this application.", 401)
         elif not _skip_aud_check():
             raise GoogleAuthError("Google sign-in is not configured on this server.", 503)
+
+        sub = str(info.get("sub") or "").strip()
+        if not sub:
+            raise GoogleAuthError("Your Google account identifier is missing.", 401)
 
         email = (info.get("email") or "").strip().lower()
         verified = str(info.get("email_verified", "")).lower() == "true"
@@ -116,14 +134,15 @@ async def verify_google_token(
                 u = await client.get(USERINFO_URL, headers={"Authorization": f"Bearer {token}"})
                 if u.status_code == 200:
                     ui = u.json()
-                    name = name or (ui.get("name") or "").strip()
-                    picture = picture or ui.get("picture")
-            except httpx.HTTPError:
+                    if isinstance(ui, dict):
+                        name = name or (ui.get("name") or "").strip()
+                        picture = picture or ui.get("picture")
+            except (httpx.HTTPError, ValueError, KeyError):
                 pass  # profile fields are cosmetic
 
         return GoogleIdentity(
             email=email,
-            sub=str(info.get("sub") or ""),
+            sub=sub,
             name=name or email.split("@")[0].replace(".", " ").title(),
             picture=picture,
         )

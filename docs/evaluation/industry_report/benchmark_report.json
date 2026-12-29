@@ -1,0 +1,3699 @@
+{
+  "schema_version": "1.0.0",
+  "generated_at": "2026-12-28T14:21:49.399286+00:00",
+  "repo_root": "D:\\1)MY PROJECTS\\ssense",
+  "severity_weights_source": "ml/evals/metrics.py::VIOLATION_SEVERITY_MAP+SEVERITY_WEIGHTS",
+  "provenance": {
+    "hardware": {
+      "gpu": null,
+      "torch": null,
+      "quant": "4bit",
+      "base": null,
+      "adapter": null,
+      "max_length": 4096,
+      "max_new_tokens": 1024
+    },
+    "corpus": {
+      "policies_in_gold": 28,
+      "excluded_scrape_artifacts": [
+        "p008.txt",
+        "p010.txt"
+      ],
+      "clean_policies_count": 0,
+      "gold_unique_type_policy_pairs": 256,
+      "draft_meta": {
+        "raw_findings": 357,
+        "needs_human_review": 148
+      },
+      "schema_enums_total": 26,
+      "present_classes": 20,
+      "absent_classes": [
+        "ALGORITHMIC_PROFILING_SDF",
+        "APPEAL_PROCESS_VIOLATION",
+        "BOARD_COMPLIANCE_VIOLATION",
+        "CONSENT_MANAGER_OBSTRUCTION",
+        "SDF_DATA_LOCALIZATION_VIOLATION",
+        "SDF_OBLIGATIONS_MISSING"
+      ]
+    },
+    "label_provenance": "PROVISIONAL AI-assisted draft labels (draft_labels_merged_n28.json) — NOT blind human gold",
+    "human_annotation": {
+      "status": "Pending (not yet executed)",
+      "labeller_a_populated": false,
+      "labeller_b_populated": false,
+      "gold_populated": false,
+      "kappa": null,
+      "note": "eval/labeller_a.json and eval/labeller_b.json are empty/missing; eval/gold.json absent."
+    },
+    "training_data_overlap_audit": {
+      "status": "CANNOT_VERIFY_ABSENT",
+      "training_jsonl_count": 0,
+      "sample_files": [],
+      "note": "Training .jsonl files absent on disk; train/test overlap check cannot be performed."
+    },
+    "manifests": [
+      {
+        "manifest": "eval/run1/base_production.manifest.json",
+        "status": "LOADED",
+        "variant": "base",
+        "prompt_mode": null,
+        "base": "ml/models/base/Qwen2.5-7B-Instruct",
+        "adapter": null,
+        "quant": "default",
+        "gpu": "NVIDIA GeForce RTX 3060",
+        "torch": "2.14.1+cu126",
+        "max_length": null,
+        "max_new_tokens": null,
+        "max_buckets": null,
+        "adapter_status": "N/A",
+        "server_files": {
+          "main.py": "MODIFIED_SINCE_RUN",
+          "security.py": "MODIFIED_SINCE_RUN",
+          "audit_corrector.py": "MODIFIED_SINCE_RUN",
+          "engine.py": "MODIFIED_SINCE_RUN",
+          "dpdp_schema.json": "MODIFIED_SINCE_RUN"
+        },
+        "policies_verified": 30,
+        "policies_mismatch": 0,
+        "policies_missing": 0,
+        "policies_total": 30
+      },
+      {
+        "manifest": "eval/run1/adapter_production.manifest.json",
+        "status": "LOADED",
+        "variant": "adapter",
+        "prompt_mode": null,
+        "base": "ml/models/base/Qwen2.5-7B-Instruct",
+        "adapter": "ml/models/audit-model-final-adapter",
+        "quant": "default",
+        "gpu": "NVIDIA GeForce RTX 3060",
+        "torch": "2.14.1+cu126",
+        "max_length": null,
+        "max_new_tokens": null,
+        "max_buckets": null,
+        "adapter_status": "VERIFIED",
+        "server_files": {
+          "main.py": "MODIFIED_SINCE_RUN",
+          "security.py": "MODIFIED_SINCE_RUN",
+          "audit_corrector.py": "MODIFIED_SINCE_RUN",
+          "engine.py": "MODIFIED_SINCE_RUN",
+          "dpdp_schema.json": "MODIFIED_SINCE_RUN"
+        },
+        "policies_verified": 30,
+        "policies_mismatch": 0,
+        "policies_missing": 0,
+        "policies_total": 30
+      },
+      {
+        "manifest": "eval/run2_option_a/base_production.manifest.json",
+        "status": "LOADED",
+        "variant": "base",
+        "prompt_mode": null,
+        "base": "ml/models/base/Qwen2.5-7B-Instruct",
+        "adapter": null,
+        "quant": "default",
+        "gpu": "NVIDIA GeForce RTX 3060",
+        "torch": "2.14.1+cu126",
+        "max_length": 4096,
+        "max_new_tokens": 1024,
+        "max_buckets": null,
+        "adapter_status": "N/A",
+        "server_files": {
+          "main.py": "MODIFIED_SINCE_RUN",
+          "security.py": "MODIFIED_SINCE_RUN",
+          "audit_corrector.py": "MODIFIED_SINCE_RUN",
+          "engine.py": "MODIFIED_SINCE_RUN",
+          "dpdp_schema.json": "MODIFIED_SINCE_RUN"
+        },
+        "policies_verified": 30,
+        "policies_mismatch": 0,
+        "policies_missing": 0,
+        "policies_total": 30
+      },
+      {
+        "manifest": "eval/run2_option_a/adapter_production.manifest.json",
+        "status": "LOADED",
+        "variant": "adapter",
+        "prompt_mode": null,
+        "base": "ml/models/base/Qwen2.5-7B-Instruct",
+        "adapter": "ml/models/audit-model-final-adapter",
+        "quant": "default",
+        "gpu": "NVIDIA GeForce RTX 3060",
+        "torch": "2.14.1+cu126",
+        "max_length": 4096,
+        "max_new_tokens": 1024,
+        "max_buckets": null,
+        "adapter_status": "VERIFIED",
+        "server_files": {
+          "main.py": "MODIFIED_SINCE_RUN",
+          "security.py": "MODIFIED_SINCE_RUN",
+          "audit_corrector.py": "MODIFIED_SINCE_RUN",
+          "engine.py": "MODIFIED_SINCE_RUN",
+          "dpdp_schema.json": "MODIFIED_SINCE_RUN"
+        },
+        "policies_verified": 30,
+        "policies_mismatch": 0,
+        "policies_missing": 0,
+        "policies_total": 30
+      },
+      {
+        "manifest": "eval/run3_multilayer_4bit_1024/base_bucket_4bit.manifest.json",
+        "status": "LOADED",
+        "variant": "base",
+        "prompt_mode": "bucket",
+        "base": "ml/models/base/Qwen2.5-7B-Instruct",
+        "adapter": null,
+        "quant": "4bit",
+        "gpu": "NVIDIA GeForce RTX 3060",
+        "torch": "2.14.1+cu126",
+        "max_length": 4096,
+        "max_new_tokens": 1024,
+        "max_buckets": 5,
+        "adapter_status": "N/A",
+        "server_files": {
+          "main.py": "MODIFIED_SINCE_RUN",
+          "security.py": "MODIFIED_SINCE_RUN",
+          "audit_corrector.py": "MODIFIED_SINCE_RUN",
+          "statutory_engine.py": "VERIFIED",
+          "clause_router.py": "MODIFIED_SINCE_RUN",
+          "dpdp_schema.json": "MODIFIED_SINCE_RUN"
+        },
+        "policies_verified": 30,
+        "policies_mismatch": 0,
+        "policies_missing": 0,
+        "policies_total": 30
+      },
+      {
+        "manifest": "eval/run3_multilayer_4bit_1024/adapter_bucket_4bit.manifest.json",
+        "status": "LOADED",
+        "variant": "adapter",
+        "prompt_mode": "bucket",
+        "base": "ml/models/base/Qwen2.5-7B-Instruct",
+        "adapter": "ml/models/audit-model-final-adapter",
+        "quant": "4bit",
+        "gpu": "NVIDIA GeForce RTX 3060",
+        "torch": "2.14.1+cu126",
+        "max_length": 4096,
+        "max_new_tokens": 1024,
+        "max_buckets": 5,
+        "adapter_status": "VERIFIED",
+        "server_files": {
+          "main.py": "MODIFIED_SINCE_RUN",
+          "security.py": "MODIFIED_SINCE_RUN",
+          "audit_corrector.py": "MODIFIED_SINCE_RUN",
+          "statutory_engine.py": "VERIFIED",
+          "clause_router.py": "MODIFIED_SINCE_RUN",
+          "dpdp_schema.json": "MODIFIED_SINCE_RUN"
+        },
+        "policies_verified": 30,
+        "policies_mismatch": 0,
+        "policies_missing": 0,
+        "policies_total": 30
+      },
+      {
+        "manifest": "eval/sota_baselines/Qwen__Qwen3.5-4B_bucket_4bit.manifest.json",
+        "status": "LOADED",
+        "variant": null,
+        "prompt_mode": null,
+        "base": null,
+        "adapter": null,
+        "quant": "4bit",
+        "gpu": null,
+        "torch": null,
+        "max_length": 4096,
+        "max_new_tokens": 1024,
+        "max_buckets": 5,
+        "adapter_status": "N/A",
+        "server_files": {},
+        "policies_verified": 28,
+        "policies_mismatch": 0,
+        "policies_missing": 0,
+        "policies_total": 28
+      }
+    ],
+    "discovered_sources": {
+      "run1_score": "docs/evaluation/metrics_run1_hardened/run1_score_n28.json",
+      "run2_score": "docs/evaluation/metrics_run2_option_a/run1_score_n28.json",
+      "run3_unified": "docs/evaluation/run3_unified_summary_n28.json",
+      "run3_base_ml": "docs/evaluation/metrics_run3_4bit_n28_v3/multi_layer_metrics.json",
+      "run3_adapter_ml": "docs/evaluation/metrics_run3_adapter_4bit_n28_v3/multi_layer_metrics.json",
+      "qwen35_4b_ml": "docs/evaluation/metrics_qwen35_4b_n28_v3/multi_layer_metrics.json",
+      "sota_baseline_jsonls": [
+        "eval/sota_baselines/Qwen__Qwen3.5-4B_bucket_4bit.jsonl"
+      ],
+      "literature_matrix": "docs/evaluation/LITERATURE_BENCHMARK_MATRIX.md"
+    }
+  },
+  "pillars": {
+    "pillar1_classification": {
+      "rows": [
+        {
+          "run": "run1",
+          "condition": "rules_only",
+          "tp": 10,
+          "fp": 0,
+          "fn": 246,
+          "tn": 472,
+          "precision": 1.0,
+          "recall": 0.0390625,
+          "micro_f1": 0.07518796992481203,
+          "micro_f1_ci95": null,
+          "macro_f1": 0.04036276223776224,
+          "macro_f1_ci95": null,
+          "sev_f1_omega": 0.07653575025176232,
+          "balanced_accuracy": 0.51953125,
+          "mcc": 0.16024658922838725
+        },
+        {
+          "run": "run1",
+          "condition": "adapter_production/model",
+          "tp": 7,
+          "fp": 0,
+          "fn": 249,
+          "tn": 472,
+          "precision": 1.0,
+          "recall": 0.02734375,
+          "micro_f1": 0.053231939163498096,
+          "micro_f1_ci95": null,
+          "macro_f1": 0.03777472527472527,
+          "macro_f1_ci95": null,
+          "sev_f1_omega": 0.056968463886063074,
+          "balanced_accuracy": 0.513671875,
+          "mcc": 0.13379269575314343
+        },
+        {
+          "run": "run1",
+          "condition": "adapter_production/model+rules",
+          "tp": 17,
+          "fp": 0,
+          "fn": 239,
+          "tn": 472,
+          "precision": 1.0,
+          "recall": 0.06640625,
+          "micro_f1": 0.12454212454212454,
+          "micro_f1_ci95": null,
+          "macro_f1": 0.07709203296703296,
+          "macro_f1_ci95": null,
+          "sev_f1_omega": 0.12928501469147893,
+          "balanced_accuracy": 0.533203125,
+          "mcc": 0.20996198838888383
+        },
+        {
+          "run": "run1",
+          "condition": "base_production/model",
+          "tp": 46,
+          "fp": 25,
+          "fn": 210,
+          "tn": 447,
+          "precision": 0.647887323943662,
+          "recall": 0.1796875,
+          "micro_f1": 0.28134556574923547,
+          "micro_f1_ci95": null,
+          "macro_f1": 0.1411968389124682,
+          "macro_f1_ci95": null,
+          "sev_f1_omega": 0.29449838187702265,
+          "balanced_accuracy": 0.5633606991525424,
+          "mcc": 0.2039525216770031
+        },
+        {
+          "run": "run1",
+          "condition": "base_production/model+rules",
+          "tp": 54,
+          "fp": 25,
+          "fn": 202,
+          "tn": 447,
+          "precision": 0.6835443037974683,
+          "recall": 0.2109375,
+          "micro_f1": 0.32238805970149254,
+          "micro_f1_ci95": null,
+          "macro_f1": 0.16659312541441698,
+          "macro_f1_ci95": null,
+          "sev_f1_omega": 0.33491311216429703,
+          "balanced_accuracy": 0.5789856991525424,
+          "mcc": 0.24251217703683628
+        },
+        {
+          "run": "run2",
+          "condition": "rules_only",
+          "tp": 2,
+          "fp": 0,
+          "fn": 254,
+          "tn": 472,
+          "precision": 1.0,
+          "recall": 0.0078125,
+          "micro_f1": 0.015503875968992248,
+          "micro_f1_ci95": null,
+          "macro_f1": 0.007692307692307693,
+          "macro_f1_ci95": null,
+          "sev_f1_omega": 0.012486992715920912,
+          "balanced_accuracy": 0.50390625,
+          "mcc": 0.07126851409934386
+        },
+        {
+          "run": "run2",
+          "condition": "adapter_production/model",
+          "tp": 4,
+          "fp": 2,
+          "fn": 252,
+          "tn": 470,
+          "precision": 0.6666666666666666,
+          "recall": 0.015625,
+          "micro_f1": 0.030534351145038167,
+          "micro_f1_ci95": null,
+          "macro_f1": 0.04587513935340022,
+          "macro_f1_ci95": null,
+          "sev_f1_omega": 0.030706243602865915,
+          "balanced_accuracy": 0.5056938559322034,
+          "mcc": 0.06014274249596725
+        },
+        {
+          "run": "run2",
+          "condition": "adapter_production/model+rules",
+          "tp": 6,
+          "fp": 2,
+          "fn": 250,
+          "tn": 470,
+          "precision": 0.75,
+          "recall": 0.0234375,
+          "micro_f1": 0.045454545454545456,
+          "micro_f1_ci95": null,
+          "macro_f1": 0.053567447045707914,
+          "macro_f1_ci95": null,
+          "sev_f1_omega": 0.0427263479145473,
+          "balanced_accuracy": 0.5096001059322034,
+          "mcc": 0.08793985824191602
+        },
+        {
+          "run": "run2",
+          "condition": "base_production/model",
+          "tp": 0,
+          "fp": 0,
+          "fn": 256,
+          "tn": 472,
+          "precision": 0.0,
+          "recall": 0.0,
+          "micro_f1": 0.0,
+          "micro_f1_ci95": null,
+          "macro_f1": 0.0,
+          "macro_f1_ci95": null,
+          "sev_f1_omega": 0.0,
+          "balanced_accuracy": 0.5,
+          "mcc": 0.0
+        },
+        {
+          "run": "run2",
+          "condition": "base_production/model+rules",
+          "tp": 2,
+          "fp": 0,
+          "fn": 254,
+          "tn": 472,
+          "precision": 1.0,
+          "recall": 0.0078125,
+          "micro_f1": 0.015503875968992248,
+          "micro_f1_ci95": null,
+          "macro_f1": 0.007692307692307693,
+          "macro_f1_ci95": null,
+          "sev_f1_omega": 0.012486992715920912,
+          "balanced_accuracy": 0.50390625,
+          "mcc": 0.07126851409934386
+        },
+        {
+          "run": "run3_base",
+          "condition": "scl_regex_only",
+          "tp": 10,
+          "fp": 0,
+          "fn": 246,
+          "tn": 472,
+          "precision": 1.0,
+          "recall": 0.0390625,
+          "micro_f1": 0.07518796992481203,
+          "micro_f1_ci95": [
+            0.039525691699604744,
+            0.10989010989010989
+          ],
+          "macro_f1": 0.04036276223776224,
+          "macro_f1_ci95": [
+            0.02166593470941297,
+            0.05953773322194376
+          ],
+          "sev_f1_omega": 0.07653575025176232,
+          "balanced_accuracy": 0.51953125,
+          "mcc": 0.16024658922838725
+        },
+        {
+          "run": "run3_base",
+          "condition": "statutory_engine_only",
+          "tp": 32,
+          "fp": 25,
+          "fn": 224,
+          "tn": 447,
+          "precision": 0.5614035087719298,
+          "recall": 0.125,
+          "micro_f1": 0.20447284345047922,
+          "micro_f1_ci95": [
+            0.1464968152866242,
+            0.26666666666666666
+          ],
+          "macro_f1": 0.11022507505266126,
+          "macro_f1_ci95": [
+            0.08207099616306776,
+            0.14421049348377035
+          ],
+          "sev_f1_omega": 0.1943048576214405,
+          "balanced_accuracy": 0.5360169491525424,
+          "mcc": 0.12803514936569108
+        },
+        {
+          "run": "run3_base",
+          "condition": "statutory_engine_no_m06",
+          "tp": 30,
+          "fp": 2,
+          "fn": 226,
+          "tn": 470,
+          "precision": 0.9375,
+          "recall": 0.1171875,
+          "micro_f1": 0.20833333333333334,
+          "micro_f1_ci95": [
+            0.14715719063545152,
+            0.2773722627737226
+          ],
+          "macro_f1": 0.10332852332852334,
+          "macro_f1_ci95": [
+            0.07585317737314107,
+            0.13731665835160461
+          ],
+          "sev_f1_omega": 0.1983161833489242,
+          "balanced_accuracy": 0.5564751059322034,
+          "mcc": 0.2630864149369584
+        },
+        {
+          "run": "run3_base",
+          "condition": "deterministic_combined",
+          "tp": 36,
+          "fp": 25,
+          "fn": 220,
+          "tn": 447,
+          "precision": 0.5901639344262295,
+          "recall": 0.140625,
+          "micro_f1": 0.22712933753943218,
+          "micro_f1_ci95": [
+            0.16828478964401294,
+            0.28846153846153844
+          ],
+          "macro_f1": 0.12421570361225534,
+          "macro_f1_ci95": [
+            0.09404863420783888,
+            0.15937250879779613
+          ],
+          "sev_f1_omega": 0.21523178807947022,
+          "balanced_accuracy": 0.5438294491525424,
+          "mcc": 0.15106336538186532
+        },
+        {
+          "run": "run3_base",
+          "condition": "slm_raw",
+          "tp": 130,
+          "fp": 71,
+          "fn": 126,
+          "tn": 401,
+          "precision": 0.6467661691542289,
+          "recall": 0.5078125,
+          "micro_f1": 0.5689277899343544,
+          "micro_f1_ci95": [
+            0.5232815964523282,
+            0.6127659574468085
+          ],
+          "macro_f1": 0.3507433616392377,
+          "macro_f1_ci95": [
+            0.32194452906076576,
+            0.3962974577897337
+          ],
+          "sev_f1_omega": 0.5665083135391924,
+          "balanced_accuracy": 0.6786943855932204,
+          "mcc": 0.3817056152895339
+        },
+        {
+          "run": "run3_base",
+          "condition": "slm_verified",
+          "tp": 111,
+          "fp": 64,
+          "fn": 145,
+          "tn": 408,
+          "precision": 0.6342857142857142,
+          "recall": 0.43359375,
+          "micro_f1": 0.5150812064965197,
+          "micro_f1_ci95": [
+            0.45933014354066987,
+            0.5701357466063348
+          ],
+          "macro_f1": 0.31584064552214464,
+          "macro_f1_ci95": [
+            0.2847197690015748,
+            0.36465925782564157
+          ],
+          "sev_f1_omega": 0.5132075471698113,
+          "balanced_accuracy": 0.6490002648305084,
+          "mcc": 0.33298634768578583
+        },
+        {
+          "run": "run3_base",
+          "condition": "ssense_full_neuro_symbolic",
+          "tp": 131,
+          "fp": 88,
+          "fn": 125,
+          "tn": 384,
+          "precision": 0.5981735159817352,
+          "recall": 0.51171875,
+          "micro_f1": 0.5515789473684211,
+          "micro_f1_ci95": [
+            0.49572649572649574,
+            0.6059322033898306
+          ],
+          "macro_f1": 0.36066183758607684,
+          "macro_f1_ci95": [
+            0.3259090909090909,
+            0.41612940970024975
+          ],
+          "sev_f1_omega": 0.542296918767507,
+          "balanced_accuracy": 0.6626390360169492,
+          "mcc": 0.33866071470114956
+        },
+        {
+          "run": "run3_base",
+          "condition": "ssense_active_neuro_symbolic",
+          "tp": 146,
+          "fp": 71,
+          "fn": 110,
+          "tn": 401,
+          "precision": 0.6728110599078341,
+          "recall": 0.5703125,
+          "micro_f1": 0.6173361522198731,
+          "micro_f1_ci95": [
+            0.5661914460285132,
+            0.6638655462184874
+          ],
+          "macro_f1": 0.38475501348690966,
+          "macro_f1_ci95": [
+            0.353733986437442,
+            0.43852381850945554
+          ],
+          "sev_f1_omega": 0.6158256880733946,
+          "balanced_accuracy": 0.7099443855932204,
+          "mcc": 0.43831357937149956
+        },
+        {
+          "run": "run3_base",
+          "condition": "ssense_active_neuro_symbolic_verified",
+          "tp": 129,
+          "fp": 65,
+          "fn": 127,
+          "tn": 407,
+          "precision": 0.6649484536082474,
+          "recall": 0.50390625,
+          "micro_f1": 0.5733333333333334,
+          "micro_f1_ci95": [
+            0.5138888888888888,
+            0.62882096069869
+          ],
+          "macro_f1": 0.3537652858619389,
+          "macro_f1_ci95": [
+            0.31974006955335893,
+            0.4067277675196003
+          ],
+          "sev_f1_omega": 0.5710843373493976,
+          "balanced_accuracy": 0.6830971927966102,
+          "mcc": 0.39548605072552906
+        },
+        {
+          "run": "run3_adapter",
+          "condition": "slm_raw",
+          "tp": 64,
+          "fp": 32,
+          "fn": 192,
+          "tn": 440,
+          "precision": 0.6666666666666666,
+          "recall": 0.25,
+          "micro_f1": 0.36363636363636365,
+          "micro_f1_ci95": [
+            0.29651162790697677,
+            0.43169398907103823
+          ],
+          "macro_f1": 0.24665717520027863,
+          "macro_f1_ci95": [
+            0.19481275124657477,
+            0.3068377342328795
+          ],
+          "sev_f1_omega": 0.3640517897943641,
+          "balanced_accuracy": 0.5911016949152542,
+          "mcc": 0.25713031326074426
+        },
+        {
+          "run": "run3_adapter",
+          "condition": "slm_verified",
+          "tp": 59,
+          "fp": 31,
+          "fn": 197,
+          "tn": 441,
+          "precision": 0.6555555555555556,
+          "recall": 0.23046875,
+          "micro_f1": 0.34104046242774566,
+          "micro_f1_ci95": [
+            0.2742857142857143,
+            0.4075067024128686
+          ],
+          "macro_f1": 0.23524326017471178,
+          "macro_f1_ci95": [
+            0.18086216912369,
+            0.2952808929976113
+          ],
+          "sev_f1_omega": 0.34237025561580164,
+          "balanced_accuracy": 0.5823953919491525,
+          "mcc": 0.2390519592827141
+        },
+        {
+          "run": "run3_adapter",
+          "condition": "ssense_full_neuro_symbolic",
+          "tp": 86,
+          "fp": 54,
+          "fn": 170,
+          "tn": 418,
+          "precision": 0.6142857142857143,
+          "recall": 0.3359375,
+          "micro_f1": 0.43434343434343436,
+          "micro_f1_ci95": [
+            0.37823834196891193,
+            0.48877805486284287
+          ],
+          "macro_f1": 0.2993934610794865,
+          "macro_f1_ci95": [
+            0.2483487764233479,
+            0.3613881198873487
+          ],
+          "sev_f1_omega": 0.42238507661558966,
+          "balanced_accuracy": 0.6107653601694916,
+          "mcc": 0.26839366498251066
+        },
+        {
+          "run": "run3_adapter",
+          "condition": "ssense_active_neuro_symbolic",
+          "tp": 89,
+          "fp": 33,
+          "fn": 167,
+          "tn": 439,
+          "precision": 0.7295081967213115,
+          "recall": 0.34765625,
+          "micro_f1": 0.4708994708994709,
+          "micro_f1_ci95": [
+            0.41643835616438357,
+            0.5263157894736842
+          ],
+          "macro_f1": 0.30270993757200654,
+          "macro_f1_ci95": [
+            0.256458790398217,
+            0.3633259840373495
+          ],
+          "sev_f1_omega": 0.46329294369208834,
+          "balanced_accuracy": 0.638870497881356,
+          "mcc": 0.3550706235011452
+        },
+        {
+          "run": "run3_adapter",
+          "condition": "ssense_active_neuro_symbolic_verified",
+          "tp": 84,
+          "fp": 32,
+          "fn": 172,
+          "tn": 440,
+          "precision": 0.7241379310344828,
+          "recall": 0.328125,
+          "micro_f1": 0.45161290322580644,
+          "micro_f1_ci95": [
+            0.3945945945945946,
+            0.5081967213114754
+          ],
+          "macro_f1": 0.29249690935534856,
+          "macro_f1_ci95": [
+            0.24482057674360724,
+            0.352748719062879
+          ],
+          "sev_f1_omega": 0.444605358435916,
+          "balanced_accuracy": 0.6301641949152542,
+          "mcc": 0.33963137901233725
+        },
+        {
+          "run": "qwen35_4b",
+          "condition": "slm_raw",
+          "tp": 107,
+          "fp": 66,
+          "fn": 149,
+          "tn": 406,
+          "precision": 0.6184971098265896,
+          "recall": 0.41796875,
+          "micro_f1": 0.4988344988344988,
+          "micro_f1_ci95": [
+            0.4449760765550239,
+            0.5480093676814989
+          ],
+          "macro_f1": 0.3760268618460469,
+          "macro_f1_ci95": [
+            0.33044696188469036,
+            0.4280929719166813
+          ],
+          "sev_f1_omega": 0.4936548223350254,
+          "balanced_accuracy": 0.6390691207627119,
+          "mcc": 0.3120197923063231
+        },
+        {
+          "run": "qwen35_4b",
+          "condition": "slm_verified",
+          "tp": 104,
+          "fp": 63,
+          "fn": 152,
+          "tn": 409,
+          "precision": 0.6227544910179641,
+          "recall": 0.40625,
+          "micro_f1": 0.491725768321513,
+          "micro_f1_ci95": [
+            0.435,
+            0.543859649122807
+          ],
+          "macro_f1": 0.3733725787889505,
+          "macro_f1_ci95": [
+            0.325985585600868,
+            0.4272764903572142
+          ],
+          "sev_f1_omega": 0.4861736334405145,
+          "balanced_accuracy": 0.6363877118644068,
+          "mcc": 0.30978226787163776
+        },
+        {
+          "run": "qwen35_4b",
+          "condition": "ssense_full_neuro_symbolic",
+          "tp": 119,
+          "fp": 86,
+          "fn": 137,
+          "tn": 386,
+          "precision": 0.5804878048780487,
+          "recall": 0.46484375,
+          "micro_f1": 0.5162689804772235,
+          "micro_f1_ci95": [
+            0.46116504854368934,
+            0.5660377358490566
+          ],
+          "macro_f1": 0.4039268981740241,
+          "macro_f1_ci95": [
+            0.3578519415905785,
+            0.45736240972175635
+          ],
+          "sev_f1_omega": 0.5043478260869565,
+          "balanced_accuracy": 0.6413201800847458,
+          "mcc": 0.30005259344843216
+        },
+        {
+          "run": "qwen35_4b",
+          "condition": "ssense_active_neuro_symbolic",
+          "tp": 120,
+          "fp": 68,
+          "fn": 136,
+          "tn": 404,
+          "precision": 0.6382978723404256,
+          "recall": 0.46875,
+          "micro_f1": 0.5405405405405406,
+          "micro_f1_ci95": [
+            0.48426150121065376,
+            0.5916114790286976
+          ],
+          "macro_f1": 0.39933606333798294,
+          "macro_f1_ci95": [
+            0.35521376708649555,
+            0.4534106778227011
+          ],
+          "sev_f1_omega": 0.5346413243408952,
+          "balanced_accuracy": 0.6623411016949152,
+          "mcc": 0.35422047572587007
+        },
+        {
+          "run": "qwen35_4b",
+          "condition": "ssense_active_neuro_symbolic_verified",
+          "tp": 117,
+          "fp": 65,
+          "fn": 139,
+          "tn": 407,
+          "precision": 0.6428571428571429,
+          "recall": 0.45703125,
+          "micro_f1": 0.5342465753424658,
+          "micro_f1_ci95": [
+            0.4748858447488584,
+            0.5869565217391305
+          ],
+          "macro_f1": 0.3970303464498862,
+          "macro_f1_ci95": [
+            0.3510841915659403,
+            0.44996778654812275
+          ],
+          "sev_f1_omega": 0.5279503105590062,
+          "balanced_accuracy": 0.6596596927966102,
+          "mcc": 0.35211477728743623
+        }
+      ],
+      "mcnemar_exact": [
+        {
+          "run": "run1",
+          "comparison": "adapter_model_vs_base_model",
+          "b": 28,
+          "c": 42,
+          "n_discordant": 70,
+          "chi2_cc": 2.4143,
+          "p_two_sided": 0.11960933562988493,
+          "method": "exact_binomial_two_sided"
+        },
+        {
+          "run": "run1",
+          "comparison": "adapter_full_vs_base_full",
+          "b": 28,
+          "c": 40,
+          "n_discordant": 68,
+          "chi2_cc": 1.7794,
+          "p_two_sided": 0.18181005453559343,
+          "method": "exact_binomial_two_sided"
+        },
+        {
+          "run": "run1",
+          "comparison": "adapter_full_vs_rules_only",
+          "b": 7,
+          "c": 0,
+          "n_discordant": 7,
+          "chi2_cc": 5.1429,
+          "p_two_sided": 0.015625,
+          "method": "exact_binomial_two_sided"
+        },
+        {
+          "run": "run1",
+          "comparison": "adapter_full_vs_adapter_model",
+          "b": 10,
+          "c": 0,
+          "n_discordant": 10,
+          "chi2_cc": 8.1,
+          "p_two_sided": 0.001953125,
+          "method": "exact_binomial_two_sided"
+        },
+        {
+          "run": "run3_unified",
+          "comparison": "base_raw vs adapter_raw",
+          "b": 106,
+          "c": 77,
+          "n_discordant": 183,
+          "chi2_cc": 4.2842,
+          "p_two_sided": 0.03817818299726714,
+          "method": "exact_binomial_two_sided"
+        },
+        {
+          "run": "run3_unified",
+          "comparison": "base_raw+scl+se_no_m06 vs adapter_raw+scl+se_no_m06",
+          "b": 92,
+          "c": 71,
+          "n_discordant": 163,
+          "chi2_cc": 2.454,
+          "p_two_sided": 0.1169544024635373,
+          "method": "exact_binomial_two_sided"
+        },
+        {
+          "run": "run3_unified",
+          "comparison": "base_raw+scl+se_no_m06 vs base_raw",
+          "b": 16,
+          "c": 0,
+          "n_discordant": 16,
+          "chi2_cc": 14.0625,
+          "p_two_sided": 3.0517578125e-05,
+          "method": "exact_binomial_two_sided"
+        },
+        {
+          "run": "run3_unified",
+          "comparison": "dual_raw (base U adapter) vs base_raw",
+          "b": 24,
+          "c": 16,
+          "n_discordant": 40,
+          "chi2_cc": 1.225,
+          "p_two_sided": 0.26818725105476915,
+          "method": "exact_binomial_two_sided"
+        },
+        {
+          "run": "run3_unified",
+          "comparison": "dual_raw+scl+se_no_m06 vs base_raw+scl+se_no_m06",
+          "b": 19,
+          "c": 16,
+          "n_discordant": 35,
+          "chi2_cc": 0.1143,
+          "p_two_sided": 0.7358788008568808,
+          "method": "exact_binomial_two_sided"
+        },
+        {
+          "run": "run3_unified",
+          "comparison": "adapter_raw+scl+se_no_m06 vs adapter_raw",
+          "b": 25,
+          "c": 1,
+          "n_discordant": 26,
+          "chi2_cc": 20.3462,
+          "p_two_sided": 8.046627044677734e-07,
+          "method": "exact_binomial_two_sided"
+        },
+        {
+          "run": "run3_base_ml",
+          "comparison": "deterministic_combined vs scl_regex_only",
+          "b": 26,
+          "c": 25,
+          "n_discordant": 51,
+          "chi2_cc": 0.0,
+          "p_two_sided": 1.0,
+          "method": "exact_binomial_two_sided"
+        },
+        {
+          "run": "run3_base_ml",
+          "comparison": "deterministic_combined vs statutory_engine_only",
+          "b": 4,
+          "c": 0,
+          "n_discordant": 4,
+          "chi2_cc": 2.25,
+          "p_two_sided": 0.125,
+          "method": "exact_binomial_two_sided"
+        },
+        {
+          "run": "run3_base_ml",
+          "comparison": "statutory_engine_no_m06 vs statutory_engine_only",
+          "b": 23,
+          "c": 2,
+          "n_discordant": 25,
+          "chi2_cc": 16.0,
+          "p_two_sided": 1.9431114196777344e-05,
+          "method": "exact_binomial_two_sided"
+        },
+        {
+          "run": "run3_base_ml",
+          "comparison": "ssense_full_neuro_symbolic vs slm_raw",
+          "b": 24,
+          "c": 40,
+          "n_discordant": 64,
+          "chi2_cc": 3.5156,
+          "p_two_sided": 0.05994118956699923,
+          "method": "exact_binomial_two_sided"
+        },
+        {
+          "run": "run3_base_ml",
+          "comparison": "ssense_full_neuro_symbolic vs deterministic_combined",
+          "b": 95,
+          "c": 63,
+          "n_discordant": 158,
+          "chi2_cc": 6.0823,
+          "p_two_sided": 0.013401204087274658,
+          "method": "exact_binomial_two_sided"
+        },
+        {
+          "run": "run3_base_ml",
+          "comparison": "slm_verified vs slm_raw",
+          "b": 7,
+          "c": 19,
+          "n_discordant": 26,
+          "chi2_cc": 4.6538,
+          "p_two_sided": 0.028959274291992188,
+          "method": "exact_binomial_two_sided"
+        },
+        {
+          "run": "run3_base_ml",
+          "comparison": "ssense_active_neuro_symbolic vs ssense_full_neuro_symbolic",
+          "b": 40,
+          "c": 8,
+          "n_discordant": 48,
+          "chi2_cc": 20.0208,
+          "p_two_sided": 3.305266709219268e-06,
+          "method": "exact_binomial_two_sided"
+        },
+        {
+          "run": "run3_base_ml",
+          "comparison": "ssense_active_neuro_symbolic_verified vs ssense_full_neuro_symbolic",
+          "b": 23,
+          "c": 2,
+          "n_discordant": 25,
+          "chi2_cc": 16.0,
+          "p_two_sided": 1.9431114196777344e-05,
+          "method": "exact_binomial_two_sided"
+        },
+        {
+          "run": "run3_base_ml",
+          "comparison": "ssense_active_neuro_symbolic_verified vs ssense_active_neuro_symbolic",
+          "b": 6,
+          "c": 17,
+          "n_discordant": 23,
+          "chi2_cc": 4.3478,
+          "p_two_sided": 0.03468966484069824,
+          "method": "exact_binomial_two_sided"
+        }
+      ]
+    },
+    "pillar2_silence_safe_harbor": {
+      "m06_ablation": {
+        "tp_delta": 2,
+        "fp_delta": 23,
+        "precision_all": 0.5614035087719298,
+        "precision_no_m06": 0.9375,
+        "micro_f1_all": 0.20447284345047922,
+        "micro_f1_no_m06": 0.20833333333333334,
+        "mcc_all": 0.12803514936569108,
+        "mcc_no_m06": 0.2630864149369584,
+        "breach_notification_per_type_with_m06": {
+          "tp": 2,
+          "fp": 23,
+          "fn": 2,
+          "f1": 0.13793103448275862
+        }
+      },
+      "clean_policies_count": 0,
+      "scrape_artifact_fa": [
+        {
+          "system": "run1/base_model",
+          "fp_n28": 25,
+          "fp_n30": 28,
+          "artifact_extra_fp": 3
+        },
+        {
+          "system": "run1/adapter_model",
+          "fp_n28": 0,
+          "fp_n30": 0,
+          "artifact_extra_fp": 0
+        },
+        {
+          "system": "run3/base_slm_raw",
+          "fp_n28": 71,
+          "fp_n30": 86,
+          "artifact_extra_fp": 15
+        },
+        {
+          "system": "run3/adapter_slm_raw",
+          "fp_n28": 32,
+          "fp_n30": 42,
+          "artifact_extra_fp": 10
+        },
+        {
+          "system": "run3/statutory_engine",
+          "fp_n28": 25,
+          "fp_n30": 26,
+          "artifact_extra_fp": 1
+        }
+      ],
+      "apliance_parity_status": "Pending (not yet executed)",
+      "apliance_parity_summary": null
+    },
+    "pillar3_verbatim_grounding": {
+      "rows": [
+        {
+          "run": "run1/adapter_production",
+          "vega_full": {
+            "k": 9,
+            "n": 11,
+            "rate": 0.818182,
+            "ci95": [
+              0.523014,
+              0.948633
+            ],
+            "ucb95": 0.937885
+          },
+          "vega_chunk": {
+            "k": 9,
+            "n": 11,
+            "rate": 0.818182,
+            "ci95": [
+              0.523014,
+              0.948633
+            ],
+            "ucb95": 0.937885
+          },
+          "eqhr_display": "0.182 (2/11, [0.051, 0.477])",
+          "quote_to_gold_match": null,
+          "gold_statute_accuracy": null
+        },
+        {
+          "run": "run1/base_production",
+          "vega_full": {
+            "k": 68,
+            "n": 75,
+            "rate": 0.906667,
+            "ci95": [
+              0.819651,
+              0.954052
+            ],
+            "ucb95": 0.948604
+          },
+          "vega_chunk": {
+            "k": 68,
+            "n": 75,
+            "rate": 0.906667,
+            "ci95": [
+              0.819651,
+              0.954052
+            ],
+            "ucb95": 0.948604
+          },
+          "eqhr_display": "0.093 (7/75, [0.046, 0.180])",
+          "quote_to_gold_match": null,
+          "gold_statute_accuracy": null
+        },
+        {
+          "run": "run2/adapter_production",
+          "vega_full": {
+            "k": 12,
+            "n": 12,
+            "rate": 1.0,
+            "ci95": [
+              0.757499,
+              1.0
+            ],
+            "ucb95": 1.0
+          },
+          "vega_chunk": {
+            "k": 12,
+            "n": 12,
+            "rate": 1.0,
+            "ci95": [
+              0.757499,
+              1.0
+            ],
+            "ucb95": 1.0
+          },
+          "eqhr_display": "0.000 (0/12, [0.000, 0.242])",
+          "quote_to_gold_match": null,
+          "gold_statute_accuracy": null
+        },
+        {
+          "run": "run2/base_production",
+          "vega_full": {
+            "k": 36,
+            "n": 37,
+            "rate": 0.972973,
+            "ci95": [
+              0.861756,
+              0.995213
+            ],
+            "ucb95": 0.993947
+          },
+          "vega_chunk": {
+            "k": 36,
+            "n": 37,
+            "rate": 0.972973,
+            "ci95": [
+              0.861756,
+              0.995213
+            ],
+            "ucb95": 0.993947
+          },
+          "eqhr_display": "0.027 (1/37, [0.005, 0.138])",
+          "quote_to_gold_match": null,
+          "gold_statute_accuracy": null
+        },
+        {
+          "run": "run3/base_bucket_4bit",
+          "vega_full": {
+            "k": 187,
+            "n": 202,
+            "rate": 0.9257425742574258,
+            "ci95": [
+              0.8811080148957311,
+              0.9544859563909283
+            ],
+            "ucb95": 0.9507787329665994
+          },
+          "vega_chunk": {
+            "k": 187,
+            "n": 202,
+            "rate": 0.9257425742574258,
+            "ci95": [
+              0.8811080148957311,
+              0.9544859563909283
+            ],
+            "ucb95": 0.9507787329665994
+          },
+          "eqhr_display": "0.074 (15/202, [0.046, 0.119])",
+          "quote_to_gold_match": {
+            "k": 43,
+            "n": 149,
+            "rate": 0.28859060402684567,
+            "ci95": [
+              0.22187300471396995,
+              0.36593555002505396
+            ],
+            "ucb95": 0.3529883024123157
+          },
+          "gold_statute_accuracy": {
+            "k": 64,
+            "n": 144,
+            "rate": 0.4444444444444444,
+            "ci95": [
+              0.36577544524654837,
+              0.5260006177830725
+            ],
+            "ucb95": 0.5129569963525756
+          }
+        },
+        {
+          "run": "run3/adapter_bucket_4bit",
+          "vega_full": {
+            "k": 95,
+            "n": 99,
+            "rate": 0.9595959595959596,
+            "ci95": [
+              0.9006783167602219,
+              0.9841776170253278
+            ],
+            "ucb95": 0.9817336524286241
+          },
+          "vega_chunk": {
+            "k": 95,
+            "n": 99,
+            "rate": 0.9595959595959596,
+            "ci95": [
+              0.9006783167602219,
+              0.9841776170253278
+            ],
+            "ucb95": 0.9817336524286241
+          },
+          "eqhr_display": "0.040 (4/99, [0.016, 0.099])",
+          "quote_to_gold_match": {
+            "k": 9,
+            "n": 84,
+            "rate": 0.10714285714285714,
+            "ci95": [
+              0.05739956319523237,
+              0.1912480024228802
+            ],
+            "ucb95": 0.17539553985382234
+          },
+          "gold_statute_accuracy": {
+            "k": 52,
+            "n": 84,
+            "rate": 0.6190476190476191,
+            "ci95": [
+              0.5121524397704628,
+              0.7155301161028366
+            ],
+            "ucb95": 0.7011962671588235
+          }
+        },
+        {
+          "run": "sota/qwen35_4b_bucket_4bit",
+          "vega_full": {
+            "k": 184,
+            "n": 186,
+            "rate": 0.989247311827957,
+            "ci95": [
+              0.9616476678846998,
+              0.9970463169953266
+            ],
+            "ucb95": 0.9964352956755966
+          },
+          "vega_chunk": {
+            "k": 184,
+            "n": 186,
+            "rate": 0.989247311827957,
+            "ci95": [
+              0.9616476678846998,
+              0.9970463169953266
+            ],
+            "ucb95": 0.9964352956755966
+          },
+          "eqhr_display": "0.011 (2/186, [0.003, 0.038])",
+          "quote_to_gold_match": {
+            "k": 42,
+            "n": 147,
+            "rate": 0.2857142857142857,
+            "ci95": [
+              0.21887167862697987,
+              0.3634716537163525
+            ],
+            "ucb95": 0.3504412779476106
+          },
+          "gold_statute_accuracy": {
+            "k": 118,
+            "n": 144,
+            "rate": 0.8194444444444444,
+            "ci95": [
+              0.7485862177158821,
+              0.8737014198637977
+            ],
+            "ucb95": 0.8661203185125069
+          }
+        }
+      ]
+    },
+    "pillar4_statutory_jurisdiction_schema": {
+      "rows": [
+        {
+          "run": "run1/adapter_production",
+          "pcvr_rule23": {
+            "k": 14,
+            "n": 14,
+            "rate": 1.0,
+            "ci95": [
+              0.784683,
+              1.0
+            ],
+            "ucb95": 1.0
+          },
+          "shr_display": "0.000 (0/14, [0.000, 0.215])",
+          "out_of_range_rule23": {
+            "k": 0,
+            "n": 14,
+            "rate": 0.0,
+            "ci95": [
+              0.0,
+              0.215317
+            ],
+            "ucb95": 0.161955
+          },
+          "foreign_lexical": {
+            "k": 0,
+            "n": 28,
+            "rate": 0.0,
+            "ci95": [
+              0.0,
+              0.120647
+            ],
+            "ucb95": 0.088113
+          },
+          "foreign_citations": null,
+          "raw_json_valid_no_prefill": {
+            "k": 0,
+            "n": 28,
+            "rate": 0.0,
+            "ci95": [
+              0.0,
+              0.120647
+            ],
+            "ucb95": 0.088113
+          },
+          "extracted_or_prefill_json_valid": {
+            "k": 27,
+            "n": 28,
+            "rate": 0.964286,
+            "ci95": [
+              0.822874,
+              0.993668
+            ],
+            "ucb95": 0.991992
+          },
+          "schema_valid_pre_repair": {
+            "k": 0,
+            "n": 28,
+            "rate": 0.0,
+            "ci95": [
+              0.0,
+              0.120647
+            ],
+            "ucb95": 0.088113
+          }
+        },
+        {
+          "run": "run1/base_production",
+          "pcvr_rule23": {
+            "k": 75,
+            "n": 75,
+            "rate": 1.0,
+            "ci95": [
+              0.951274,
+              1.0
+            ],
+            "ucb95": 1.0
+          },
+          "shr_display": "0.000 (0/75, [0.000, 0.049])",
+          "out_of_range_rule23": {
+            "k": 0,
+            "n": 75,
+            "rate": 0.0,
+            "ci95": [
+              0.0,
+              0.048726
+            ],
+            "ucb95": 0.034818
+          },
+          "foreign_lexical": {
+            "k": 0,
+            "n": 28,
+            "rate": 0.0,
+            "ci95": [
+              0.0,
+              0.120647
+            ],
+            "ucb95": 0.088113
+          },
+          "foreign_citations": null,
+          "raw_json_valid_no_prefill": {
+            "k": 0,
+            "n": 28,
+            "rate": 0.0,
+            "ci95": [
+              0.0,
+              0.120647
+            ],
+            "ucb95": 0.088113
+          },
+          "extracted_or_prefill_json_valid": {
+            "k": 26,
+            "n": 28,
+            "rate": 0.928571,
+            "ci95": [
+              0.773543,
+              0.980188
+            ],
+            "ucb95": 0.976074
+          },
+          "schema_valid_pre_repair": {
+            "k": 0,
+            "n": 28,
+            "rate": 0.0,
+            "ci95": [
+              0.0,
+              0.120647
+            ],
+            "ucb95": 0.088113
+          }
+        },
+        {
+          "run": "run2/adapter_production",
+          "pcvr_rule23": {
+            "k": 12,
+            "n": 13,
+            "rate": 0.923077,
+            "ci95": [
+              0.666855,
+              0.98629
+            ],
+            "ucb95": 0.982648
+          },
+          "shr_display": "0.077 (1/13, [0.014, 0.333])",
+          "out_of_range_rule23": {
+            "k": 1,
+            "n": 13,
+            "rate": 0.076923,
+            "ci95": [
+              0.01371,
+              0.333145
+            ],
+            "ucb95": 0.282258
+          },
+          "foreign_lexical": {
+            "k": 0,
+            "n": 28,
+            "rate": 0.0,
+            "ci95": [
+              0.0,
+              0.120647
+            ],
+            "ucb95": 0.088113
+          },
+          "foreign_citations": null,
+          "raw_json_valid_no_prefill": {
+            "k": 0,
+            "n": 28,
+            "rate": 0.0,
+            "ci95": [
+              0.0,
+              0.120647
+            ],
+            "ucb95": 0.088113
+          },
+          "extracted_or_prefill_json_valid": {
+            "k": 26,
+            "n": 28,
+            "rate": 0.928571,
+            "ci95": [
+              0.773543,
+              0.980188
+            ],
+            "ucb95": 0.976074
+          },
+          "schema_valid_pre_repair": {
+            "k": 0,
+            "n": 28,
+            "rate": 0.0,
+            "ci95": [
+              0.0,
+              0.120647
+            ],
+            "ucb95": 0.088113
+          }
+        },
+        {
+          "run": "run2/base_production",
+          "pcvr_rule23": {
+            "k": 37,
+            "n": 37,
+            "rate": 1.0,
+            "ci95": [
+              0.905939,
+              1.0
+            ],
+            "ucb95": 1.0
+          },
+          "shr_display": "0.000 (0/37, [0.000, 0.094])",
+          "out_of_range_rule23": {
+            "k": 0,
+            "n": 37,
+            "rate": 0.0,
+            "ci95": [
+              0.0,
+              0.094061
+            ],
+            "ucb95": 0.06814
+          },
+          "foreign_lexical": {
+            "k": 0,
+            "n": 28,
+            "rate": 0.0,
+            "ci95": [
+              0.0,
+              0.120647
+            ],
+            "ucb95": 0.088113
+          },
+          "foreign_citations": null,
+          "raw_json_valid_no_prefill": {
+            "k": 0,
+            "n": 28,
+            "rate": 0.0,
+            "ci95": [
+              0.0,
+              0.120647
+            ],
+            "ucb95": 0.088113
+          },
+          "extracted_or_prefill_json_valid": {
+            "k": 28,
+            "n": 28,
+            "rate": 1.0,
+            "ci95": [
+              0.879353,
+              1.0
+            ],
+            "ucb95": 1.0
+          },
+          "schema_valid_pre_repair": {
+            "k": 0,
+            "n": 28,
+            "rate": 0.0,
+            "ci95": [
+              0.0,
+              0.120647
+            ],
+            "ucb95": 0.088113
+          }
+        },
+        {
+          "run": "run3/base_bucket_4bit",
+          "pcvr_rule23": {
+            "k": 202,
+            "n": 202,
+            "rate": 1.0,
+            "ci95": [
+              0.9813371058134022,
+              1.0
+            ],
+            "ucb95": 0.9999999999999999
+          },
+          "shr_display": "0.000 (0/202, [0.000, 0.019])",
+          "out_of_range_rule23": {
+            "k": 0,
+            "n": 202,
+            "rate": 0.0,
+            "ci95": [
+              0.0,
+              0.018662894186597848
+            ],
+            "ucb95": 0.013216757145133796
+          },
+          "foreign_lexical": {
+            "k": 3,
+            "n": 140,
+            "rate": 0.02142857142857143,
+            "ci95": [
+              0.007313870780766552,
+              0.06110583534041121
+            ],
+            "ucb95": 0.05240793292057061
+          },
+          "foreign_citations": 0,
+          "raw_json_valid_no_prefill": {
+            "k": 139,
+            "n": 140,
+            "rate": 0.9928571428571429,
+            "ci95": [
+              0.9606506328243919,
+              0.9987380280358878
+            ],
+            "ucb95": 0.9984048678200209
+          },
+          "extracted_or_prefill_json_valid": {
+            "k": 139,
+            "n": 140,
+            "rate": 0.9928571428571429,
+            "ci95": [
+              0.9606506328243919,
+              0.9987380280358878
+            ],
+            "ucb95": 0.9984048678200209
+          },
+          "schema_valid_pre_repair": {
+            "k": 138,
+            "n": 140,
+            "rate": 0.9857142857142858,
+            "ci95": [
+              0.9494108358295452,
+              0.996073641540006
+            ],
+            "ucb95": 0.9952612322981766
+          }
+        },
+        {
+          "run": "run3/adapter_bucket_4bit",
+          "pcvr_rule23": {
+            "k": 99,
+            "n": 99,
+            "rate": 1.0,
+            "ci95": [
+              0.9626454664260378,
+              1.0
+            ],
+            "ucb95": 0.9999999999999999
+          },
+          "shr_display": "0.000 (0/99, [0.000, 0.037])",
+          "out_of_range_rule23": {
+            "k": 0,
+            "n": 99,
+            "rate": 0.0,
+            "ci95": [
+              0.0,
+              0.03735453357396229
+            ],
+            "ucb95": 0.026601730468276335
+          },
+          "foreign_lexical": {
+            "k": 1,
+            "n": 140,
+            "rate": 0.007142857142857143,
+            "ci95": [
+              0.001261971964112183,
+              0.03934936717560818
+            ],
+            "ucb95": 0.03137866365304005
+          },
+          "foreign_citations": 0,
+          "raw_json_valid_no_prefill": {
+            "k": 138,
+            "n": 140,
+            "rate": 0.9857142857142858,
+            "ci95": [
+              0.9494108358295452,
+              0.996073641540006
+            ],
+            "ucb95": 0.9952612322981766
+          },
+          "extracted_or_prefill_json_valid": {
+            "k": 138,
+            "n": 140,
+            "rate": 0.9857142857142858,
+            "ci95": [
+              0.9494108358295452,
+              0.996073641540006
+            ],
+            "ucb95": 0.9952612322981766
+          },
+          "schema_valid_pre_repair": {
+            "k": 117,
+            "n": 140,
+            "rate": 0.8357142857142857,
+            "ci95": [
+              0.7655341621492974,
+              0.8879624619149512
+            ],
+            "ucb95": 0.8807644168351396
+          }
+        },
+        {
+          "run": "sota/qwen35_4b_bucket_4bit",
+          "pcvr_rule23": {
+            "k": 187,
+            "n": 187,
+            "rate": 1.0,
+            "ci95": [
+              0.9798702169757536,
+              1.0
+            ],
+            "ucb95": 0.9999999999999999
+          },
+          "shr_display": "0.000 (0/187, [0.000, 0.020])",
+          "out_of_range_rule23": {
+            "k": 0,
+            "n": 187,
+            "rate": 0.0,
+            "ci95": [
+              0.0,
+              0.020129783024246284
+            ],
+            "ucb95": 0.014261804925853919
+          },
+          "foreign_lexical": {
+            "k": 7,
+            "n": 140,
+            "rate": 0.05,
+            "ci95": [
+              0.024427961911698888,
+              0.09960847817239363
+            ],
+            "ucb95": 0.08972984258692117
+          },
+          "foreign_citations": 7,
+          "raw_json_valid_no_prefill": {
+            "k": 128,
+            "n": 140,
+            "rate": 0.9142857142857143,
+            "ci95": [
+              0.8561533945064643,
+              0.9502892479557998
+            ],
+            "ucb95": 0.9457689733657991
+          },
+          "extracted_or_prefill_json_valid": {
+            "k": 128,
+            "n": 140,
+            "rate": 0.9142857142857143,
+            "ci95": [
+              0.8561533945064643,
+              0.9502892479557998
+            ],
+            "ucb95": 0.9457689733657991
+          },
+          "schema_valid_pre_repair": {
+            "k": 128,
+            "n": 140,
+            "rate": 0.9142857142857143,
+            "ci95": [
+              0.8561533945064643,
+              0.9502892479557998
+            ],
+            "ucb95": 0.9457689733657991
+          }
+        }
+      ],
+      "foreign_lexical_hits_run3_base": [
+        {
+          "policy": "p021.txt",
+          "bucket_id": "rights_and_grievance",
+          "terms": [
+            "ccpa"
+          ]
+        },
+        {
+          "policy": "p025.txt",
+          "bucket_id": "sharing_legitimate_and_xborder",
+          "terms": [
+            "gdpr"
+          ]
+        },
+        {
+          "policy": "p029.txt",
+          "bucket_id": "sharing_legitimate_and_xborder",
+          "terms": [
+            "california consumer",
+            "ccpa"
+          ]
+        }
+      ],
+      "foreign_lexical_hits_run3_adapter": [
+        {
+          "policy": "p019.txt",
+          "bucket_id": "sharing_legitimate_and_xborder",
+          "terms": [
+            "gdpr"
+          ]
+        }
+      ],
+      "schema_error_breakdown": {
+        "run1": {
+          "adapter_production": {
+            "total_chunks": 30,
+            "prefill_brace_needed": 30,
+            "zero_violations_in_valid_json": 22,
+            "json_decode_errors": {
+              "JSONDecodeError: Expecting value: line 8 column 25 (char 818)": 1
+            },
+            "top_schema_validation_errors": {
+              "<root>: 'subtlety_score' is a required property": 26,
+              "<root>: 'global_legal_reasoning' is a required property": 2,
+              "<root>: Additional properties are not allowed ('statute_reference' was unexpected)": 1
+            }
+          },
+          "base_production": {
+            "total_chunks": 30,
+            "prefill_brace_needed": 30,
+            "zero_violations_in_valid_json": 0,
+            "json_decode_errors": {
+              "JSONDecodeError: Unterminated string starting at: line 29 column 13 (char 1762)": 1,
+              "JSONDecodeError: Expecting ',' delimiter: line 21 column 72 (char 958)": 1
+            },
+            "top_schema_validation_errors": {
+              "<root>: 'global_legal_reasoning' is a required property": 28
+            }
+          }
+        },
+        "run2": {
+          "adapter_production": {
+            "total_chunks": 30,
+            "prefill_brace_needed": 30,
+            "zero_violations_in_valid_json": 20,
+            "json_decode_errors": {
+              "JSONDecodeError: Expecting property name enclosed in double quotes: line 15 column 1 (char 988)": 1,
+              "JSONDecodeError: Expecting value: line 10 column 25 (char 809)": 1
+            },
+            "top_schema_validation_errors": {
+              "<root>: 'subtlety_score' is a required property": 25,
+              "violations/0: 'step_3_semantic_justification' is a required property": 2,
+              "<root>: 'global_legal_reasoning' is a required property": 1
+            }
+          },
+          "base_production": {
+            "total_chunks": 30,
+            "prefill_brace_needed": 30,
+            "zero_violations_in_valid_json": 30,
+            "json_decode_errors": {},
+            "top_schema_validation_errors": {
+              "<root>: 'global_legal_reasoning' is a required property": 30
+            }
+          }
+        },
+        "run3_n28": {
+          "base": {
+            "json_errors": [
+              {
+                "policy": "p011.txt",
+                "bucket_id": "retention_and_erasure",
+                "error": "Unterminated string starting at: line 43 column 37 (char 4855)"
+              }
+            ],
+            "schema_key_errors": {}
+          },
+          "adapter": {
+            "json_errors": [
+              {
+                "policy": "p024.txt",
+                "bucket_id": "rights_and_grievance",
+                "error": "Expecting ',' delimiter: line 1 column 1298 (char 1297)"
+              },
+              {
+                "policy": "p026.txt",
+                "bucket_id": "notice_and_consent",
+                "error": "Expecting ',' delimiter: line 1 column 1350 (char 1349)"
+              }
+            ],
+            "schema_key_errors": {}
+          }
+        }
+      }
+    },
+    "pillar5_coverage_complementarity": {
+      "per_type": [
+        {
+          "violation_type": "BREACH_NOTIFICATION_FAILURE",
+          "gold_n": 4,
+          "severity_weight": 1.0,
+          "adap_raw": {
+            "tp": 0,
+            "fp": 1,
+            "fn": 4,
+            "f1": 0.0
+          },
+          "base_raw": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 4,
+            "f1": 0.0
+          },
+          "base_ns": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 4,
+            "f1": 0.0
+          },
+          "dual_ns": {
+            "tp": 0,
+            "fp": 1,
+            "fn": 4,
+            "f1": 0.0
+          },
+          "raw_winner": "Both 0"
+        },
+        {
+          "violation_type": "CHILD_CONSENT_VIOLATION",
+          "gold_n": 17,
+          "severity_weight": 1.0,
+          "adap_raw": {
+            "tp": 2,
+            "fp": 1,
+            "fn": 15,
+            "f1": 0.2
+          },
+          "base_raw": {
+            "tp": 15,
+            "fp": 5,
+            "fn": 2,
+            "f1": 0.8108
+          },
+          "base_ns": {
+            "tp": 15,
+            "fp": 5,
+            "fn": 2,
+            "f1": 0.8108
+          },
+          "dual_ns": {
+            "tp": 15,
+            "fp": 5,
+            "fn": 2,
+            "f1": 0.8108
+          },
+          "raw_winner": "Base"
+        },
+        {
+          "violation_type": "CONSENT_MECHANICS_VIOLATION",
+          "gold_n": 22,
+          "severity_weight": 0.8,
+          "adap_raw": {
+            "tp": 10,
+            "fp": 3,
+            "fn": 12,
+            "f1": 0.5714
+          },
+          "base_raw": {
+            "tp": 3,
+            "fp": 4,
+            "fn": 19,
+            "f1": 0.2069
+          },
+          "base_ns": {
+            "tp": 8,
+            "fp": 4,
+            "fn": 14,
+            "f1": 0.4706
+          },
+          "dual_ns": {
+            "tp": 15,
+            "fp": 5,
+            "fn": 7,
+            "f1": 0.7143
+          },
+          "raw_winner": "Adapter"
+        },
+        {
+          "violation_type": "CONSENT_NOT_FREE_OR_SPECIFIC",
+          "gold_n": 27,
+          "severity_weight": 0.8,
+          "adap_raw": {
+            "tp": 5,
+            "fp": 0,
+            "fn": 22,
+            "f1": 0.3125
+          },
+          "base_raw": {
+            "tp": 8,
+            "fp": 0,
+            "fn": 19,
+            "f1": 0.4571
+          },
+          "base_ns": {
+            "tp": 14,
+            "fp": 0,
+            "fn": 13,
+            "f1": 0.6829
+          },
+          "dual_ns": {
+            "tp": 15,
+            "fp": 0,
+            "fn": 12,
+            "f1": 0.7143
+          },
+          "raw_winner": "Base"
+        },
+        {
+          "violation_type": "CROSS_BORDER_TRANSFER_VIOLATION",
+          "gold_n": 11,
+          "severity_weight": 0.8,
+          "adap_raw": {
+            "tp": 10,
+            "fp": 8,
+            "fn": 1,
+            "f1": 0.6897
+          },
+          "base_raw": {
+            "tp": 10,
+            "fp": 10,
+            "fn": 1,
+            "f1": 0.6452
+          },
+          "base_ns": {
+            "tp": 10,
+            "fp": 10,
+            "fn": 1,
+            "f1": 0.6452
+          },
+          "dual_ns": {
+            "tp": 11,
+            "fp": 12,
+            "fn": 0,
+            "f1": 0.6471
+          },
+          "raw_winner": "Adapter"
+        },
+        {
+          "violation_type": "DATA_ACCURACY_COMPLETENESS_VIOLATION",
+          "gold_n": 3,
+          "severity_weight": 0.6,
+          "adap_raw": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 3,
+            "f1": 0.0
+          },
+          "base_raw": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 3,
+            "f1": 0.0
+          },
+          "base_ns": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 3,
+            "f1": 0.0
+          },
+          "dual_ns": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 3,
+            "f1": 0.0
+          },
+          "raw_winner": "Both 0"
+        },
+        {
+          "violation_type": "DATA_RETENTION_LIMIT_EXCEEDED",
+          "gold_n": 21,
+          "severity_weight": 0.8,
+          "adap_raw": {
+            "tp": 3,
+            "fp": 0,
+            "fn": 18,
+            "f1": 0.25
+          },
+          "base_raw": {
+            "tp": 20,
+            "fp": 6,
+            "fn": 1,
+            "f1": 0.8511
+          },
+          "base_ns": {
+            "tp": 20,
+            "fp": 6,
+            "fn": 1,
+            "f1": 0.8511
+          },
+          "dual_ns": {
+            "tp": 20,
+            "fp": 6,
+            "fn": 1,
+            "f1": 0.8511
+          },
+          "raw_winner": "Base"
+        },
+        {
+          "violation_type": "ERASURE_NOTICE_PERIOD_VIOLATION",
+          "gold_n": 2,
+          "severity_weight": 0.6,
+          "adap_raw": {
+            "tp": 0,
+            "fp": 2,
+            "fn": 2,
+            "f1": 0.0
+          },
+          "base_raw": {
+            "tp": 2,
+            "fp": 16,
+            "fn": 0,
+            "f1": 0.2
+          },
+          "base_ns": {
+            "tp": 2,
+            "fp": 16,
+            "fn": 0,
+            "f1": 0.2
+          },
+          "dual_ns": {
+            "tp": 2,
+            "fp": 17,
+            "fn": 0,
+            "f1": 0.1905
+          },
+          "raw_winner": "Base"
+        },
+        {
+          "violation_type": "GRIEVANCE_REDRESSAL_INADEQUATE",
+          "gold_n": 23,
+          "severity_weight": 0.6,
+          "adap_raw": {
+            "tp": 7,
+            "fp": 3,
+            "fn": 16,
+            "f1": 0.4242
+          },
+          "base_raw": {
+            "tp": 14,
+            "fp": 4,
+            "fn": 9,
+            "f1": 0.6829
+          },
+          "base_ns": {
+            "tp": 18,
+            "fp": 4,
+            "fn": 5,
+            "f1": 0.8
+          },
+          "dual_ns": {
+            "tp": 20,
+            "fp": 4,
+            "fn": 3,
+            "f1": 0.8511
+          },
+          "raw_winner": "Base"
+        },
+        {
+          "violation_type": "ILLEGAL_EXEMPTION_CLAIM",
+          "gold_n": 5,
+          "severity_weight": 0.8,
+          "adap_raw": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 5,
+            "f1": 0.0
+          },
+          "base_raw": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 5,
+            "f1": 0.0
+          },
+          "base_ns": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 5,
+            "f1": 0.0
+          },
+          "dual_ns": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 5,
+            "f1": 0.0
+          },
+          "raw_winner": "Both 0"
+        },
+        {
+          "violation_type": "LANGUAGE_ACCESSIBILITY",
+          "gold_n": 2,
+          "severity_weight": 0.4,
+          "adap_raw": {
+            "tp": 0,
+            "fp": 1,
+            "fn": 2,
+            "f1": 0.0
+          },
+          "base_raw": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 2,
+            "f1": 0.0
+          },
+          "base_ns": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 2,
+            "f1": 0.0
+          },
+          "dual_ns": {
+            "tp": 0,
+            "fp": 1,
+            "fn": 2,
+            "f1": 0.0
+          },
+          "raw_winner": "Both 0"
+        },
+        {
+          "violation_type": "LEGITIMATE_USES_ABUSE",
+          "gold_n": 14,
+          "severity_weight": 0.8,
+          "adap_raw": {
+            "tp": 6,
+            "fp": 2,
+            "fn": 8,
+            "f1": 0.5455
+          },
+          "base_raw": {
+            "tp": 5,
+            "fp": 0,
+            "fn": 9,
+            "f1": 0.5263
+          },
+          "base_ns": {
+            "tp": 6,
+            "fp": 0,
+            "fn": 8,
+            "f1": 0.6
+          },
+          "dual_ns": {
+            "tp": 8,
+            "fp": 2,
+            "fn": 6,
+            "f1": 0.6667
+          },
+          "raw_winner": "Adapter"
+        },
+        {
+          "violation_type": "LOG_RETENTION_MANDATE_VIOLATION",
+          "gold_n": 1,
+          "severity_weight": 0.6,
+          "adap_raw": {
+            "tp": 0,
+            "fp": 1,
+            "fn": 1,
+            "f1": 0.0
+          },
+          "base_raw": {
+            "tp": 0,
+            "fp": 7,
+            "fn": 1,
+            "f1": 0.0
+          },
+          "base_ns": {
+            "tp": 0,
+            "fp": 7,
+            "fn": 1,
+            "f1": 0.0
+          },
+          "dual_ns": {
+            "tp": 0,
+            "fp": 8,
+            "fn": 1,
+            "f1": 0.0
+          },
+          "raw_winner": "Both 0"
+        },
+        {
+          "violation_type": "NOTICE_INADEQUATE",
+          "gold_n": 24,
+          "severity_weight": 0.6,
+          "adap_raw": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 23,
+            "f1": 0.08
+          },
+          "base_raw": {
+            "tp": 20,
+            "fp": 3,
+            "fn": 4,
+            "f1": 0.8511
+          },
+          "base_ns": {
+            "tp": 20,
+            "fp": 3,
+            "fn": 4,
+            "f1": 0.8511
+          },
+          "dual_ns": {
+            "tp": 20,
+            "fp": 3,
+            "fn": 4,
+            "f1": 0.8511
+          },
+          "raw_winner": "Base"
+        },
+        {
+          "violation_type": "PENALTY_AVOIDANCE",
+          "gold_n": 10,
+          "severity_weight": 0.8,
+          "adap_raw": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 9,
+            "f1": 0.1818
+          },
+          "base_raw": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 10,
+            "f1": 0.0
+          },
+          "base_ns": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 10,
+            "f1": 0.0
+          },
+          "dual_ns": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 9,
+            "f1": 0.1818
+          },
+          "raw_winner": "Adapter"
+        },
+        {
+          "violation_type": "PROCESSOR_ACCOUNTABILITY_VIOLATION",
+          "gold_n": 10,
+          "severity_weight": 0.6,
+          "adap_raw": {
+            "tp": 2,
+            "fp": 3,
+            "fn": 8,
+            "f1": 0.2667
+          },
+          "base_raw": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 9,
+            "f1": 0.1818
+          },
+          "base_ns": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 9,
+            "f1": 0.1818
+          },
+          "dual_ns": {
+            "tp": 2,
+            "fp": 3,
+            "fn": 8,
+            "f1": 0.2667
+          },
+          "raw_winner": "Adapter"
+        },
+        {
+          "violation_type": "PURPOSE_LIMITATION_VIOLATION",
+          "gold_n": 25,
+          "severity_weight": 0.8,
+          "adap_raw": {
+            "tp": 4,
+            "fp": 0,
+            "fn": 21,
+            "f1": 0.2759
+          },
+          "base_raw": {
+            "tp": 8,
+            "fp": 1,
+            "fn": 17,
+            "f1": 0.4706
+          },
+          "base_ns": {
+            "tp": 8,
+            "fp": 1,
+            "fn": 17,
+            "f1": 0.4706
+          },
+          "dual_ns": {
+            "tp": 9,
+            "fp": 1,
+            "fn": 16,
+            "f1": 0.5143
+          },
+          "raw_winner": "Base"
+        },
+        {
+          "violation_type": "RIGHTS_IMPLEMENTATION_VIOLATION",
+          "gold_n": 23,
+          "severity_weight": 0.6,
+          "adap_raw": {
+            "tp": 9,
+            "fp": 0,
+            "fn": 14,
+            "f1": 0.5625
+          },
+          "base_raw": {
+            "tp": 21,
+            "fp": 5,
+            "fn": 2,
+            "f1": 0.8571
+          },
+          "base_ns": {
+            "tp": 21,
+            "fp": 5,
+            "fn": 2,
+            "f1": 0.8571
+          },
+          "dual_ns": {
+            "tp": 21,
+            "fp": 5,
+            "fn": 2,
+            "f1": 0.8571
+          },
+          "raw_winner": "Base"
+        },
+        {
+          "violation_type": "SCOPE_APPLICATION_EVASION",
+          "gold_n": 6,
+          "severity_weight": 0.8,
+          "adap_raw": {
+            "tp": 1,
+            "fp": 3,
+            "fn": 5,
+            "f1": 0.2
+          },
+          "base_raw": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 6,
+            "f1": 0.0
+          },
+          "base_ns": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 6,
+            "f1": 0.0
+          },
+          "dual_ns": {
+            "tp": 1,
+            "fp": 3,
+            "fn": 5,
+            "f1": 0.2
+          },
+          "raw_winner": "Adapter"
+        },
+        {
+          "violation_type": "SECURITY_SAFEGUARDS_MISSING",
+          "gold_n": 6,
+          "severity_weight": 0.8,
+          "adap_raw": {
+            "tp": 2,
+            "fp": 4,
+            "fn": 4,
+            "f1": 0.3333
+          },
+          "base_raw": {
+            "tp": 2,
+            "fp": 8,
+            "fn": 4,
+            "f1": 0.25
+          },
+          "base_ns": {
+            "tp": 2,
+            "fp": 8,
+            "fn": 4,
+            "f1": 0.25
+          },
+          "dual_ns": {
+            "tp": 4,
+            "fp": 9,
+            "fn": 2,
+            "f1": 0.4211
+          },
+          "raw_winner": "Adapter"
+        }
+      ],
+      "absent_classes": [
+        {
+          "violation_type": "ALGORITHMIC_PROFILING_SDF",
+          "base_raw_fp": 0,
+          "adapter_raw_fp": 0
+        },
+        {
+          "violation_type": "APPEAL_PROCESS_VIOLATION",
+          "base_raw_fp": 0,
+          "adapter_raw_fp": 0
+        },
+        {
+          "violation_type": "BOARD_COMPLIANCE_VIOLATION",
+          "base_raw_fp": 0,
+          "adapter_raw_fp": 0
+        },
+        {
+          "violation_type": "CONSENT_MANAGER_OBSTRUCTION",
+          "base_raw_fp": 0,
+          "adapter_raw_fp": 0
+        },
+        {
+          "violation_type": "SDF_DATA_LOCALIZATION_VIOLATION",
+          "base_raw_fp": 0,
+          "adapter_raw_fp": 0
+        },
+        {
+          "violation_type": "SDF_OBLIGATIONS_MISSING",
+          "base_raw_fp": 0,
+          "adapter_raw_fp": 0
+        }
+      ],
+      "raw_winner_counts": {
+        "adapter": 7,
+        "base": 8,
+        "tie": 0,
+        "both_zero": 5
+      },
+      "raw_complementarity": {
+        "shared_tp": 39,
+        "base_only_tp": 90,
+        "adapter_only_tp": 24,
+        "shared_fp": 16,
+        "base_only_fp": 53,
+        "adapter_only_fp": 16
+      },
+      "layer_attribution_base": {
+        "deterministic_combined": {
+          "statutory_engine": {
+            "total_emitted": 57,
+            "tp_total": 32,
+            "fp_total": 25,
+            "unique_tp": 26,
+            "unique_fp": 25,
+            "shared_tp": 6,
+            "shared_fp": 0
+          },
+          "scl_regex": {
+            "total_emitted": 10,
+            "tp_total": 10,
+            "fp_total": 0,
+            "unique_tp": 4,
+            "unique_fp": 0,
+            "shared_tp": 6,
+            "shared_fp": 0
+          }
+        },
+        "ssense_full_neuro_symbolic": {
+          "slm_verified": {
+            "total_emitted": 175,
+            "tp_total": 111,
+            "fp_total": 64,
+            "unique_tp": 95,
+            "unique_fp": 63,
+            "shared_tp": 16,
+            "shared_fp": 1
+          },
+          "statutory_engine": {
+            "total_emitted": 57,
+            "tp_total": 32,
+            "fp_total": 25,
+            "unique_tp": 17,
+            "unique_fp": 24,
+            "shared_tp": 15,
+            "shared_fp": 1
+          },
+          "scl_regex": {
+            "total_emitted": 10,
+            "tp_total": 10,
+            "fp_total": 0,
+            "unique_tp": 0,
+            "unique_fp": 0,
+            "shared_tp": 10,
+            "shared_fp": 0
+          }
+        },
+        "ssense_active_neuro_symbolic": {
+          "slm_raw": {
+            "total_emitted": 201,
+            "tp_total": 130,
+            "fp_total": 71,
+            "unique_tp": 112,
+            "unique_fp": 69,
+            "shared_tp": 18,
+            "shared_fp": 2
+          },
+          "statutory_engine_no_m06": {
+            "total_emitted": 32,
+            "tp_total": 30,
+            "fp_total": 2,
+            "unique_tp": 13,
+            "unique_fp": 0,
+            "shared_tp": 17,
+            "shared_fp": 2
+          },
+          "scl_regex": {
+            "total_emitted": 10,
+            "tp_total": 10,
+            "fp_total": 0,
+            "unique_tp": 0,
+            "unique_fp": 0,
+            "shared_tp": 10,
+            "shared_fp": 0
+          }
+        },
+        "ssense_active_neuro_symbolic_verified": {
+          "slm_verified": {
+            "total_emitted": 175,
+            "tp_total": 111,
+            "fp_total": 64,
+            "unique_tp": 95,
+            "unique_fp": 63,
+            "shared_tp": 16,
+            "shared_fp": 1
+          },
+          "statutory_engine_no_m06": {
+            "total_emitted": 32,
+            "tp_total": 30,
+            "fp_total": 2,
+            "unique_tp": 15,
+            "unique_fp": 1,
+            "shared_tp": 15,
+            "shared_fp": 1
+          },
+          "scl_regex": {
+            "total_emitted": 10,
+            "tp_total": 10,
+            "fp_total": 0,
+            "unique_tp": 0,
+            "unique_fp": 0,
+            "shared_tp": 10,
+            "shared_fp": 0
+          }
+        }
+      },
+      "layer_attribution_adapter": {
+        "deterministic_combined": {
+          "statutory_engine": {
+            "total_emitted": 57,
+            "tp_total": 32,
+            "fp_total": 25,
+            "unique_tp": 26,
+            "unique_fp": 25,
+            "shared_tp": 6,
+            "shared_fp": 0
+          },
+          "scl_regex": {
+            "total_emitted": 10,
+            "tp_total": 10,
+            "fp_total": 0,
+            "unique_tp": 4,
+            "unique_fp": 0,
+            "shared_tp": 6,
+            "shared_fp": 0
+          }
+        },
+        "ssense_full_neuro_symbolic": {
+          "slm_verified": {
+            "total_emitted": 90,
+            "tp_total": 59,
+            "fp_total": 31,
+            "unique_tp": 50,
+            "unique_fp": 29,
+            "shared_tp": 9,
+            "shared_fp": 2
+          },
+          "statutory_engine": {
+            "total_emitted": 57,
+            "tp_total": 32,
+            "fp_total": 25,
+            "unique_tp": 20,
+            "unique_fp": 23,
+            "shared_tp": 12,
+            "shared_fp": 2
+          },
+          "scl_regex": {
+            "total_emitted": 10,
+            "tp_total": 10,
+            "fp_total": 0,
+            "unique_tp": 2,
+            "unique_fp": 0,
+            "shared_tp": 8,
+            "shared_fp": 0
+          }
+        },
+        "ssense_active_neuro_symbolic": {
+          "slm_raw": {
+            "total_emitted": 96,
+            "tp_total": 64,
+            "fp_total": 32,
+            "unique_tp": 55,
+            "unique_fp": 31,
+            "shared_tp": 9,
+            "shared_fp": 1
+          },
+          "statutory_engine_no_m06": {
+            "total_emitted": 32,
+            "tp_total": 30,
+            "fp_total": 2,
+            "unique_tp": 18,
+            "unique_fp": 1,
+            "shared_tp": 12,
+            "shared_fp": 1
+          },
+          "scl_regex": {
+            "total_emitted": 10,
+            "tp_total": 10,
+            "fp_total": 0,
+            "unique_tp": 2,
+            "unique_fp": 0,
+            "shared_tp": 8,
+            "shared_fp": 0
+          }
+        },
+        "ssense_active_neuro_symbolic_verified": {
+          "slm_verified": {
+            "total_emitted": 90,
+            "tp_total": 59,
+            "fp_total": 31,
+            "unique_tp": 50,
+            "unique_fp": 30,
+            "shared_tp": 9,
+            "shared_fp": 1
+          },
+          "statutory_engine_no_m06": {
+            "total_emitted": 32,
+            "tp_total": 30,
+            "fp_total": 2,
+            "unique_tp": 18,
+            "unique_fp": 1,
+            "shared_tp": 12,
+            "shared_fp": 1
+          },
+          "scl_regex": {
+            "total_emitted": 10,
+            "tp_total": 10,
+            "fp_total": 0,
+            "unique_tp": 2,
+            "unique_fp": 0,
+            "shared_tp": 8,
+            "shared_fp": 0
+          }
+        }
+      }
+    },
+    "pillar6_edge_hardware_scalability": {
+      "cloud_egress_bytes": 0,
+      "run1_timing": {
+        "adapter_per_section_s": {
+          "min": 198.37,
+          "median": 229.27,
+          "mean": 260.04,
+          "p95": 393.03,
+          "max": 412.0
+        },
+        "base_per_section_s": {
+          "min": 67.44,
+          "median": 193.15,
+          "mean": 185.4,
+          "p95": 267.56,
+          "max": 318.49
+        },
+        "vram_telemetry": {
+          "timing_txt": "WALL_SEC=353.73 EXIT=0",
+          "samples": 171,
+          "vram_used_mib": {
+            "min": 660.0,
+            "avg": 9009.5,
+            "max": 9617.0
+          },
+          "vram_free_mib": {
+            "min": 2497.0
+          },
+          "gpu_util_pct": {
+            "avg": 9.0,
+            "max": 69.0
+          }
+        }
+      },
+      "run2_timing": {
+        "adapter_per_section_s": {
+          "min": 317.41,
+          "median": 346.01,
+          "mean": 383.63,
+          "p95": 536.06,
+          "max": 548.63
+        },
+        "base_per_section_s": {
+          "min": 15.25,
+          "median": 72.78,
+          "mean": 91.52,
+          "p95": 219.47,
+          "max": 276.8
+        }
+      },
+      "run3_latency": {
+        "deterministic_timing": {
+          "scl_regex_seconds": 0.4392,
+          "statutory_engine_seconds": 2.3968
+        },
+        "base_bucket_4bit_all": {
+          "policies": 30,
+          "buckets": 150,
+          "per_bucket_latency_s": {
+            "n": 150,
+            "min": 4.41,
+            "median": 15.845,
+            "mean": 18.096,
+            "p95": 28.16,
+            "max": 37.59,
+            "total": 2714.38
+          },
+          "per_policy_latency_s": {
+            "n": 30,
+            "min": 69.51,
+            "median": 91.87,
+            "mean": 90.479,
+            "p95": 108.08,
+            "max": 112.34,
+            "total": 2714.38
+          },
+          "mean_prompt_tokens": 1825.7,
+          "mean_new_tokens": 463.1,
+          "input_truncated": 0,
+          "output_truncated_at_cap": 1,
+          "max_new_tokens_cap": 1024,
+          "buckets_over_45s": 0
+        },
+        "adapter_bucket_4bit_all": {
+          "policies": 30,
+          "buckets": 150,
+          "per_bucket_latency_s": {
+            "n": 150,
+            "min": 4.52,
+            "median": 19.485,
+            "mean": 16.524,
+            "p95": 34.92,
+            "max": 37.39,
+            "total": 2478.53
+          },
+          "per_policy_latency_s": {
+            "n": 30,
+            "min": 40.59,
+            "median": 77.225,
+            "mean": 82.618,
+            "p95": 130.7,
+            "max": 151.29,
+            "total": 2478.53
+          },
+          "mean_prompt_tokens": 1825.7,
+          "mean_new_tokens": 223.7,
+          "input_truncated": 0,
+          "output_truncated_at_cap": 0,
+          "max_new_tokens_cap": 1024,
+          "buckets_over_45s": 0
+        },
+        "sota_baselines_all": {
+          "Qwen__Qwen3.5-4B_bucket_4bit": {
+            "policies": 28,
+            "buckets": 140,
+            "per_bucket_latency_s": {
+              "n": 140,
+              "min": 8.7,
+              "median": 34.09,
+              "mean": 36.357,
+              "p95": 65.04,
+              "max": 66.59,
+              "total": 5090.04
+            },
+            "per_policy_latency_s": {
+              "n": 28,
+              "min": 120.76,
+              "median": 180.51,
+              "mean": 181.787,
+              "p95": 234.82,
+              "max": 237.39,
+              "total": 5090.04
+            },
+            "mean_prompt_tokens": 1858.7,
+            "mean_new_tokens": 561.7,
+            "input_truncated": 0,
+            "output_truncated_at_cap": 12,
+            "max_new_tokens_cap": 1024,
+            "buckets_over_45s": 41
+          }
+        },
+        "base_timing_reported": {
+          "sections": 150,
+          "sec_min": 4.41,
+          "sec_median": 15.85,
+          "sec_mean": 18.1,
+          "sec_p95": 28.16,
+          "sec_max": 37.59,
+          "sec_total": 2714.38,
+          "in_tok_mean": 1825.7,
+          "out_tok_mean": 463.1,
+          "over_45s": 0,
+          "prompt_truncated": 0,
+          "input_prompts_truncated": 0,
+          "outputs_truncated": 1,
+          "max_new_tokens_threshold": 1024
+        },
+        "adapter_timing_reported": {
+          "sections": 150,
+          "sec_min": 4.52,
+          "sec_median": 19.48,
+          "sec_mean": 16.52,
+          "sec_p95": 34.92,
+          "sec_max": 37.39,
+          "sec_total": 2478.53,
+          "in_tok_mean": 1825.7,
+          "out_tok_mean": 223.7,
+          "over_45s": 0,
+          "prompt_truncated": 0,
+          "input_prompts_truncated": 0,
+          "outputs_truncated": 0,
+          "max_new_tokens_threshold": 1024
+        }
+      }
+    }
+  },
+  "optional_suites": {
+    "human_dual_annotation_kappa": {
+      "status": "Pending (not yet executed)",
+      "labeller_a_populated": false,
+      "labeller_b_populated": false,
+      "gold_populated": false,
+      "kappa": null,
+      "note": "eval/labeller_a.json and eval/labeller_b.json are empty/missing; eval/gold.json absent."
+    },
+    "apliance_parity": {
+      "status": "Pending (not yet executed)",
+      "found_files": [
+        "apliance_16_base_attributes.json"
+      ],
+      "summary": null
+    },
+    "commercial_api_baseline": {
+      "status": "Pending (not yet executed)",
+      "found_files": [],
+      "summary": null
+    },
+    "rag_retrieval": {
+      "status": "Pending (not yet executed)",
+      "found_files": [],
+      "summary": null
+    },
+    "security_adversarial": {
+      "status": "Pending (not yet executed)",
+      "found_files": [],
+      "summary": null
+    }
+  },
+  "literature_context": {
+    "matrix_markdown": "# Literature & Benchmark Comparison Matrix — Ssense DPDP Act 2023 Legal AI\n\n> **Verification Policy:** Every metric, sample count, citation, and URL below was verified directly against primary sources (arXiv HTML manuscripts, official GitHub repositories/READMEs, ACL Anthology entries, and Oxford Academic / Springer DOI records) on **2026-12-28**. Where a primary source does not report a metric (or only displays it inside a figure without a numeric table), this document marks it `N/R` (not reported) rather than estimating or copying secondary-source summaries. No unverified draft numbers from older versions of `ssense_dpdp.md` are reproduced here.\n\n---\n\n## Table 1: Master Benchmark & Metrics Comparison Matrix\n\n| Paper | Venue / Year | Jurisdiction & Law | Task | Dataset Size | Model(s) Evaluated | Primary Verified Metrics | Open Data / Code URL | Comparability vs. Ssense |\n| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |\n| **APLiance** (Dhakar, Sinha & Sural) | arXiv:2604.10832 (Apr 2026) [cs.CR] | India — **DPDP Act 2023** (Secs. 1–7) | Policy→ABAC base-attribute extraction (`true`/`false`/`unknown`) + rule-based compliance check | **25** anonymized policies × 16 base attrs = **400** `(policy, attr)` pairs | `gpt-5.4-mini` (zero-shot, no fine-tuning); direct-prompting ablation | Overall Acc **94.50%** (378/400; TP=272, TN=106, FP=11, FN=11), P=**96.11%**, R=**96.11%**. *Recomputed audit:* **9/16** attrs zero-variance (225/400 = **56.25%**); **majority-class dummy = 376/400 (94.00%)**. Hard attrs: `consent_is_unambiguous` Acc 0.64, P 0.25, R 0.1429, F1 **0.1818**, BalAcc **0.4881**, MCC **−0.0292**; `easy_consent_withdrawal` Acc 0.76, P 0.5714, R 0.5714, F1 **0.5714**, BalAcc **0.7024**, MCC **0.4048** (see §1.1) | Backend + `all_attributes_list.json`: https://github.com/ajaydhaked/privacy-policy-compliance-model-backend<br>Extension: https://github.com/ajaydhaked/privacy-policy-compliance-extension<br>*(Annotated 25-policy corpus NOT released)* | **Direct peer** (same statute: DPDP Act 2023). Different attribute schema & cloud API LLM (`gpt-5.4-mini`) vs. Ssense local edge model. Direct score comparison requires evaluating Ssense on the same 16-attr schema (ideally on an independently labeled public DPDP test set). |\n| **Cory et al.** | **PoPETs 2026(1)**, pp. 509–528; arXiv:2503.10727 | EU — **GDPR** (Arts. 13 & 14) | Two-stage LLM passage + **word/span-level** transparency annotation (21 requirements) with self-correction | **703,791** English policies crawled; **200** manually annotated policies (gold benchmark) | GPT-4o, GPT-4o-mini, Llama-3.3-70B, Qwen-2.5-72B, DeepSeek-R1-70B, Gemma-2-27B, Phi-4-14B, Mixtral-8x22B | Table 4 — Best (`gpt-4o`, Annotation / Self-corr.): **Label-level F1 = 0.729 / 0.725** (P=0.687, R=0.778); **Span-level F1 = 0.589 / 0.577** (P=0.608, R=0.571). `qwen2.5:72b` Label F1 = **0.660 / 0.644**, Span F1 = **0.384 / 0.389**. `llama3.3:70b` Label F1 = **0.642 / 0.541**, Span F1 = **0.479 / 0.480**. `gpt-4o-mini` Label F1 = **0.625 / 0.604**, Span F1 = **0.459 / 0.441** | https://github.com/tomcory/privacy-policy-annotator | **High methodological peer** (evidence-grounded span annotation on privacy policies). Different statute (GDPR vs. DPDP); directly mirrors Ssense's need to report **span-level** grounding metrics alongside document/clause labels. |\n| **C3PA** (Musa et al.) | **EMNLP 2024** (`2024.emnlp-main.217`) | US (CA) — **CCPA** | Expert-annotated, regulation-aware privacy policy segment classification & compliance auditing | **411** unique organizations (data brokers + websites); **48,947** expert-labeled text segments | Fine-tuned classifiers vs. OPP-115-trained baselines *(exact table cells require PDF download; see note)* | Expert **IAA** tracked over 8 weeks: Cohen's κ progressed from **~0.55** (Week 1) to **~0.85** (Week 8); span F1 progressed from **~0.46** to **~0.70**. Paper demonstrates regulation-aware C3PA classifiers outperform regulation-agnostic OPP-115 baselines (exact baseline table P/R/F1: `N/R` in HTML snippet; inspect PDF `2024.emnlp-main.217.pdf`) | https://github.com/MaazBinMusa/C3PA_Dataset<br>https://aclanthology.org/2024.emnlp-main.217/ | **Strong dataset peer** (regulation-aware policy compliance). Different statute (CCPA vs. DPDP), but open CSVs + HTMLs make it an ideal **external cross-jurisdiction benchmark** for Ssense's extraction & grounding pipeline. |\n| **PrivaCI-Bench** (Li et al.) | arXiv:2502.17041 (2025) | EU (**GDPR**, **AI Act**), US (**HIPAA**, **ACLU**) | Contextual Integrity (CI) legal compliance (`Permit`/`Prohibit`/`N/A`) + CI context probing MCQs | **6,417** cases in arXiv HTML Table 6 (HIPAA=211, GDPR=3,137, AI Act=3,000, ACLU=69); GitHub README notes `v1.1` = **6,420** cases (121 AI Act revised). Plus **147,840** MCQs (49,280 Easy / Med / Hard) | DeepSeek-R1 (671B), QwQ-32B, GPT-4o-mini, Llama-3.1-8B-Instruct, Qwen-2.5-7B-Instruct, Mistral-7B-Instruct-v0.2 (DP / CoT / RAG) | Table 2 Legal Compliance Acc (%): **GDPR** `GPT-4o-mini` DP **92.03%**, `DeepSeek-R1` DP **90.66%**, `Llama-3.1-8B` CoT **90.27%**; **AI Act** `QwQ-32B` DP **78.22%**, `GPT-4o-mini` DP **73.76%**, `DeepSeek-R1` DP **72.90%**; **HIPAA** `DeepSeek-R1` DP **89.25%**, `QwQ-32B` CoT **88.31%**, `Llama-3.1-8B` RAG **88.31%**; **ACLU** `Mistral-7B` CoT **72.46%**. Table 3 AI Act class F1 (`Qwen2.5-7B-CoT`): Permit **52.36%**, Prohibit **75.82%**, N/A **67.27%** | https://github.com/HKUST-KnowComp/PrivaCI-Bench | **High relevance for `Permit`/`Prohibit`/`N/A` reasoning & silence/N/A testing.** GDPR subset (675 permitted policies + 2,462 prohibited cases) is directly downloadable; different jurisdiction & vignette-based format vs. full-policy DPDP auditing. |\n| **Privacy Checklist** (Li et al.) | arXiv:2408.10053 (2024/2025) | US — **HIPAA** | CI-grounded privacy violation detection (`Permit`/`Prohibit`/`N/A`) with checklist/RAG prompting | **214** real court cases (87 Permit, 20 Prohibit, 107 N/A) + **618** synthetic cases (269 Permit, 40 Prohibit, 309 N/A) | GPT-4-turbo-04-09, Qwen1.5-14B, GLM-4-chat-9B, Llama3-instruct-8B, Qwen2-7B, Mistral-v0.3-7B | Table 2 Real Court Cases Acc (%): `GPT-4-turbo` BM25 **89.71%**, Agent-ID **89.25%**, CoT-manual **88.31%**, DP **86.91%**; `Llama3-8B` BM25 **87.85%**. Table 3 `Llama3-8B` avg real-case F1: Permit **77.24%**, Prohibit **45.59%**, N/A **94.94%**. Table 4 Ma-F1 (`Llama3-8B` BM25): **68.73%** (vs. GoldCoin `Mistral-7B` 66.98%) | https://github.com/HKUST-KnowComp/privacy_checklist | **Conceptual peer** (decomposed statutory checklist + RAG beats direct prompting). Notice **extreme class imbalance** on Prohibit (20/214 = 9.3%) driving low Prohibit F1 (45.6%) even at ~88% accuracy — same pitfall seen in APLiance! |\n| **OPP-115** (Wilson et al.) | **ACL 2016** (`P16-1126`) | Global / US (pre-GDPR/DPDP, regulation-agnostic) | Fine-grained privacy policy data-practice categorization (10 high-level categories + attributes/spans) | **115** website policies; **267K** words; **23,194** data practices; **128K** attributes; **103K** text spans | Baseline LR/SVM/HMM (2016); LSTM (`BierOne`); **PrivBERT** in PrivacyGLUE (2023) | Original ACL 2016 baselines: `N/R` exact summary cell in snippet (inspect `P16-1126.pdf`). Standardized modern splits (Mousavi 2020 / PrivacyGLUE 2023, 12 classes): **LSTM** Micro-F1 **0.68**, Macro-F1 **0.62**; **BERT** µ-F1 **84.0±0.5**, m-F1 **78.4±0.6**; **PrivBERT** µ-F1 **87.2±0.4**, m-F1 **82.1±0.5** | Data: https://usableprivacy.org/data<br>HF: https://huggingface.co/datasets/alzoubi36/opp_115<br>Bench: https://github.com/BierOne/policy_privacy_benchmarks | **Foundational baseline dataset**, NOT a compliance verdict benchmark (no statutory obligations like DPDP Sec. 6/7/8/13). Directly useful for **cross-benchmark clause classification sanity check** (also embedded inside LegalBench!). |\n| **Polisis** (Harkous et al.) | **USENIX Security 2018** | Global / US (OPP-115 taxonomy) | Hierarchical CNN privacy policy classification + icon assignment + PrivacyQA prototype | **130,000** unannotated policies (word embeddings) + **OPP-115** supervised corpus | Domain-trained FastText + hierarchical CNN classifiers | Structured icon assignment accuracy **88.4%**; up to **95%** cross-validation F1 on auxiliary \"does vs. does not\" binary tasks *(full per-category OPP-115 F1 table: `N/R` in snippet; inspect USENIX PDF)* | Community repros: https://github.com/SmartDataAnalytics/Polisis_Benchmark<br>https://github.com/Maxikilliane/polisis-classifiers | **Historical milestone** (pre-LLM deep learning). Not directly comparable on DPDP legal reasoning, silence semantics, or evidence citation. |\n| **PolicyIE** (Ahmad et al.) | **ACL 2021** (`2021.acl-long.340`) | Global / US (regulation-agnostic) | Sentence **intent classification** + **Type-I & Type-II slot filling** (data actors, types, purposes) | **31** privacy policies; **5,250+** intent annotations; **~11,800** slot annotations (PrivacyGLUE split: 4,109/100/1,041) | BiLSTM, Transformer, BERT, RoBERTa, BART, UniLM, PrivBERT (via PrivacyGLUE) | Via verified **PrivacyGLUE** leaderboard — **PolicyIE-A** (5-class intent): `PrivBERT` m-F1 **75.3±2.2**, µ-F1 **86.2±1.0**; `BERT` m-F1 **72.9±1.7**, µ-F1 **84.7±1.0**. **PolicyIE-B** (BIO slot tagging, 29/9 classes): `PrivBERT` m-F1 **55.4±0.7**, µ-F1 **55.7±1.3** *(original ACL 2021 BART/UniLM cells: `N/R` in HTML snippet)* | https://github.com/wasiahmad/PolicyIE<br>https://aclanthology.org/2021.acl-long.340/ | **Span/slot extraction benchmark.** Useful if evaluating Ssense's structured extraction of *data categories*, *fiduciaries*, and *purposes*, though schema is regulation-agnostic. |\n| **PrivacyGLUE** (Shankar et al.) | **MDPI *Applied Sciences* 2023**, 13(6):3701 | Global / US (multi-dataset NLU suite) | **7-task** privacy-policy NLU benchmark (OPP-115, PI-Extract, Policy-Detection, PolicyIE-A/B, PolicyQA, PrivacyQA) | 7 datasets (1.3K to 247K examples; see GitHub README) | BERT, RoBERTa, Legal-BERT, Legal-RoBERTa, **PrivBERT** | **PrivBERT** (best across all 7 tasks): OPP-115 **82.1** m-F1 / **87.2** µ-F1; PI-Extract **66.4** m-F1; Policy-Detection **87.3** m-F1 / **92.9** µ-F1; PolicyIE-A **75.3** m-F1 / **86.2** µ-F1; PolicyIE-B **55.4** m-F1 / **55.7** µ-F1; PolicyQA **59.3** s-F1 / **31.4** EM; PrivacyQA **55.3** m-F1 / **90.2** µ-F1 | https://github.com/infsys-lab/privacy-glue<br>https://www.mdpi.com/2076-3417/13/6/3701 | **Standard encoder NLU suite.** Proves in-domain privacy pretraining beats general legal pretraining (`PrivBERT` > `Legal-BERT` by 2–3%). Not generative compliance auditing. |\n| **Liu et al.** (*\"Have You been Properly Notified?\"*) | **WWW 2021** (`10.1145/3442381.3450022`) | EU — **GDPR Article 13** | Sentence-level classification for GDPR Art. 13 transparency notice compliance | **304** mobile app privacy policies; **36,610** manually labeled sentences | SVM, BiLSTM, BERT (with linguistic-weight variants) | Exact table P/R/F1: `N/R` in verified open snippets (ACM paywalled / `ppcompliance/PPGDPR` GitHub README returned 404 on 2026-12-28). Verify PDF before citing specific F1s! | DOI: https://doi.org/10.1145/3442381.3450022<br>Cited repo (check mirror): https://github.com/ppcompliance/PPGDPR *(404)* | **Direct GDPR Art. 13 analog** to DPDP Sec. 5 notice compliance, but dataset link is currently unreachable (`404`) and exact table F1s need manual PDF inspection. |\n| **CompLicy** (Vanezi et al.) | **RCIS 2021**, LNBIP pp. 152–168 (`10.1007/978-3-030-75018-3_10`) | EU — **GDPR** | Rule/keyword-based static alignment crawler (89 GDPR terms across 7 categories) | **148** web platforms across 5 sectors (banking, e-commerce, education, travel, social media) | Non-ML static keyword/rule parser | **No ML metrics reported** (no F1/Acc/precision/recall); reports empirical inclusion/omission alignment percentages only | DOI: https://doi.org/10.1007/978-3-030-75018-3_10 | **Low technical comparability** (no learned model or ground-truth classification evaluation). Historical GDPR baseline only. |\n| **LegalBench** (Guha et al.) | **NeurIPS 2023** (D&B Track); arXiv:2308.11462 | Predominantly **US** (plus some EU/Canada/Intl.) | **162** legal reasoning tasks across 6 types (issue, rule, conclusion, interpretation, rhetorical, rule-application); includes **9 OPP-115**, `privacy_policy_entailment`, `privacy_policy_qa` | **162** tasks (collaborative, 40 contributors; sizes vary per task) | 20 LLMs incl. GPT-4, GPT-3.5, Claude-1, Flan-T5-XXL, LLaMA-2-13B/7B | Table 2 **Balanced Acc (%)** (`GPT-4` / `GPT-3.5` / `Claude-1` / `Flan-T5-XXL` / `LLaMA-2-13B`): Issue **82.9/60.9/58.1/66.0/50.2**; Rule **59.2/46.3/57.7/36.0/37.7**; Conclusion **89.9/78.0/79.5/63.3/59.3**; Interpretation **75.2/72.6/67.4/64.4/50.9**; Rhetorical **79.4/66.7/68.9/70.7/54.9**. Table 3 Rule-Application: `GPT-4` Correctness **82.2** / Analysis **79.7** | https://github.com/HazyResearch/legalbench<br>https://huggingface.co/datasets/nguha/legalbench | **Gold-standard general legal reasoning benchmark.** The **11 privacy-policy tasks** (`9 OPP-115` + `privacy_policy_entailment` + `privacy_policy_qa`) are trivially runnable locally for **zero-cost external validation** of Ssense's base/adapted model. |\n| **SaulLM-7B** (Colombo et al.) | arXiv:2403.03883 (Mar 2024) | US / UK / EU / AU (English legal corpus) | 7B legal LLM (Mistral-7B + >30B legal tokens CPT + legal SFT); introduces **LegalBench-Instruct** | CPT: **30B+** deduplicated tokens (from 94B raw); Eval: LegalBench-Instruct + Legal-MMLU (Prof. Law ~**1,500**, Intl. Law **120**, Jurisprudence **110**) | SaulLM-7B-Base, SaulLM-7B-Instruct, Mistral-7B-Instruct-v0.1, DPO variants | **Balanced Acc:** `SaulLM-7B-Instruct` on **LegalBench-Instruct = 0.61** (+6 abs. pts / +11% rel. over `Mistral-7B-Instruct-v0.1` = **0.55**); CPT-only w/ generic SFT = **0.59**. Legal-MMLU: **+3 to +5** abs. pts avg over non-legal instruct baselines (MIT license) | HF: `Equall/Saul-7B-Base`, `Equall/Saul-7B-Instruct-v1` | **Model-scale peer** (7B open-weights legal LLM). Demonstrates value of domain adaptation & prompt curation (`LegalBench-Instruct`) — NOT a privacy-compliance benchmark itself. |\n| **DISC-LawLLM / LawLLM** (Yue et al.) | **DASFAA 2024** (arXiv:2309.11325) | **China** (Chinese judicial domain) | Syllogism-prompted legal LLM + RAG + **DISC-Law-Eval** benchmark (objective MCQ + subjective LLM-judge QA) | SFT: **403K** samples (Pair + Triplet + General). Eval: **2,563** objective MCQs (NJE=1,000, PAE=394, CPA=317, UNGEE=407, LBK=275, PFE=170) + **300** subjective QA = **2,863** total | DISC-LawLLM-13B (Baichuan-13B), GPT-3.5-turbo, ChatGLM-6B, Baichuan-Chat-13B, ChatLaw-13B, Lawyer-LLaMA-13B, LawGPT-7B, LexiLaw-6B *(2025 update: Qwen2.5-7B `LawLLM-7B`)* | Table 2 **Objective Avg Acc (%)**: `DISC-LawLLM-13B` **37.10%** > `GPT-3.5-turbo` **34.10%** > `Baichuan-Chat` **30.78%** > `ChatLaw` **25.20%**. Table 4 **Subjective (1–5, GPT-3.5 judge)**: `DISC-LawLLM-13B` **3.39** avg (ACC **3.46**, CPL **3.12**, CLR **3.59**) | https://github.com/FudanDISC/DISC-LawLLM<br>HF: `ShengbinYue/DISC-LawLLM`, `ShengbinYue/LawLLM-7B` | **Non-comparable jurisdiction & language** (Chinese civil-law judicial exams vs. Indian DPDP Act privacy policies). Cited for **legal-syllogism SFT + verifiable retrieval** methodology. |\n| **IL-TUR** (Joshi et al.) | **ACL 2024** (arXiv:2407.05399) | **India** (Supreme Court / High Court / IPC / MILPaC) | **8-task** Indian legal NLP benchmark: L-NER, RR, CJPE, BAIL, LSI, PCR, SUMM, L-MT | L-NER: **105** docs (650k words); RR: **21,184** sents; CJPE (ILDC): **34k** docs; BAIL (HLDC, Hindi): **176k** docs; LSI (ILSI): **65k** samples; PCR: **7,070** docs; SUMM: **7,130** docs; L-MT: **17,853** pairs (EN+9 Indic langs) | BERT, LegalBERT, InLegalBERT, IndicBERT, MTL-BERT, LeSICiN, Legal-LED, GPT-3.5, GPT-4 (0/1/2-shot) | Table 3 **SOTA** vs Table 6 **GPT-4 (0-shot / 2-shot)**: L-NER (strict mF1) **48.58%** (`InLegalBERT+CRF`) vs. **13.65% / 24.03%**; RR (mF1) **69.01%** (`MTL-BERT`) vs. **37.37% / 38.18%**; CJPE (mF1) **81.31%** (`InLegalBERT+BiLSTM`) vs. **68.29% / 60.44%**; BAIL (mF1) **81%** (`TF-IDF+IndicBERT`) vs. **51.46% / 66.67%**; LSI (mF1) **28.08%** (`LeSICiN`) vs. **23.99% / 20.53%**; PCR **39.15%** µF1@K; SUMM **0.33** R-L / **0.86** BERTScore; L-MT **0.28** BLEU / **0.57** chrF++ | https://github.com/Exploration-Lab/IL-TUR<br>HF: `Exploration-Lab/IL-TUR`<br>Leaderboard: https://cse.iitk.ac.in/users/ashutoshm/IL-TUR/ | **Only major Indian legal benchmark** (ACL 2024), covering litigation/statutes (IPC, not DPDP). Proves **general LLMs like GPT-4 lag specialized models on Indian legal tasks** (especially L-NER, RR, LSI). |\n| **Dahl et al.** (*\"Large Legal Fictions\"*) | **JLA 2024**, 16(1):64–93 (`10.1093/jla/laae003`); arXiv:2401.01301 | US Federal Judiciary (SCOTUS / USCOA / USDC) | Legal hallucination profiling across low/mod/high-complexity verifiable case queries + contra-factuals + calibration | **n=5,000** per court (low/mod tasks); **n=100** per court (high complexity); overruling year n=250 (1810–2022) | **JLA final:** GPT-4, GPT-3.5, PaLM 2, Llama-2-13B *(arXiv v1 tested GPT-3.5, PaLM 2, Llama 2)* | **Overall hallucination rates:** **GPT-4 ≥ 58%** (JLA 2024 final); **GPT-3.5 = 69%**; **Llama 2 = 88%**; PaLM 2 pooled **ECE = 0.066** *(exact pooled PaLM 2 % plotted in Fig. 1, not tabulated in HTML v1)*. Table 2 Citation hallucination (zero-shot, SCOTUS/USCOA/USDC): GPT-3.5 **71.4%/93.6%/99.6%**, Llama 2 **94.1%/100%/100%** | https://github.com/reglab/legal_hallucinations<br>HF: `reglab/legal_hallucinations` | **Foundational calibration & hallucination reference** (not a compliance classifier). *Bonus companion:* **Magesh et al. (2024, arXiv:2405.20362)** tested RAG legal tools (Lexis+ AI, Westlaw AI-Assisted) and still found **17%–33%** hallucination rates. |\n| **GDPR-Bench-Android** (Ran et al.) | arXiv:2511.00619 (Nov 2025) | EU — **GDPR** (23 articles) | Android **source-code** GDPR violation localization & multi-label classification | **1,951** manually annotated violation instances across **15** open-source repos | LLMs, RAG, ReAct agents, static analysis baselines *(exact cells: `N/R` in abstract)* | Snippet-level multi-label classification & file/module/line localization *(fetch `2511.00619` HTML before quoting specific F1s)* | https://github.com/Haoyi-Zhang/GDPR-Bench-Android | **2025 adjacent benchmark** (code-level, not policy-text auditing). Shows recent shift toward multi-granularity violation localization. |\n| **CompliBench** (Yang et al.) | arXiv:2604.12312 (Apr 2026) | Multi-domain operational policies (healthcare, insurance, airline) | Turn-level LLM-as-a-Judge compliance violation detection in multi-turn dialogues | Automated flaw-injection & adversarial search pipeline *(check paper for exact N)* | Frontier & open-weight LLM judges *(exact cells: `N/R` in abstract)* | Turn-level violation detection & localization *(fetch `2604.12312` HTML before quoting specific scores)* | Search GitHub via arXiv `2604.12312` | **2026 adjacent benchmark** (dialogue compliance, not statutory privacy-policy auditing). |\n\n### §1.1 Verified APLiance (arXiv:2604.10832) Table 5 Re-Audit — Why Headline Accuracy Misleads\n\nRecomputing directly from Appendix Table 5 (`25 × 16 = 400` `(policy, attribute)` pairs; `TP=272, TN=106, FP=11, FN=11`):\n\n- **Zero-variance attributes:** **9 of 16** base attributes (**225/400 = 56.25%** of all evaluation cells!) have **identical ground-truth label across all 25 policies** (all-true: 7; all-false: 2):\n  - *All-true (25/0):* `consent_is_informed`, `consent_is_specific_to_purpose`, `consent_notice_information_about_personal_data`, `consent_notice_purpose_of_processing`, `lawful_purpose`, `offering_service_to_data_principal_within_india`, `purpose_of_processing`.\n  - *All-false (0/25):* `consent_request_language_all_eighth_schedule`, `notice_languages_all_eighth_schedule`.\n- **Majority-class dummy baseline:** Predicting the single majority label per attribute scores **`376/400 = 94.00%` accuracy** — just **0.50 pp (2 instances)** behind APLiance's reported **`378/400 = 94.50%`** (`gpt-5.4-mini`)!\n- **Per-attribute breakdown on the 7 non-degenerate attributes (verified via Python):**\n\n| Attribute | Pos / Neg | Acc | Prec | Rec | **F1** | **BalAcc** | **MCC** |\n| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |\n| `consent_request_contains_contact_details_of_dpo_or_equivalent` | 23 / 2 | 1.0000 | 1.0000 | 1.0000 | **1.0000** | **1.0000** | **1.0000** |\n| `consent_notice_how_to_exercise_rights_sec13` | 23 / 2 | 0.9200 | 1.0000 | 0.9130 | **0.9545** | **0.9565** | **0.6757** |\n| `consent_notice_how_to_complaint_to_board` | 2 / 23 | 0.9600 | 0.6667 | 1.0000 | **0.8000** | **0.9783** | **0.7985** |\n| `consent_notice_how_to_exercise_rights_sec6.4` | 22 / 3 | 0.8800 | 0.8800 | 1.0000 | **0.9362** | **0.5000** | `undef` (0 TN, 0 FN) |\n| `consent_is_freely_given` | 24 / 1 | 0.9600 | 0.9600 | 1.0000 | **0.9796** | **0.5000** | `undef` (0 TN, 0 FN) |\n| `easy_consent_withdrawal` | 7 / 18 | 0.7600 | 0.5714 | 0.5714 | **0.5714** | **0.7024** | **0.4048** |\n| `consent_is_unambiguous` | 7 / 18 | 0.6400 | 0.2500 | 0.1429 | **0.1818** | **0.4881** | **−0.0292** |\n\n*Note on DPDP 2025–2026 landscape:* Aside from **APLiance**, no other peer-reviewed or arXiv benchmark specifically targeting **India's DPDP Act 2023 privacy-policy compliance** was found as of 2026-12-28. Existing GitHub projects (e.g., `dpdp-compliance-scanner`, `dpdp-consent-check-skill`, Apify website/cookie auditors, `kavach` PII redaction, and `GenAI-Security-Project/crosswalk`) are engineering utilities/checklists, not annotated evaluation benchmarks. Also note a minor schema bug verified in APLiance's GitHub `all_attributes_list.json`: `option_for_consent_withdrawal` is duplicated twice in the dependent-attribute list.\n\n---\n\n## Table 2: Industry-Standard Evaluation Metrics Catalog (Top-Venue Expectations)\n\n| Dimension | Required / Gold-Standard Metrics | Why Top Venues (ACL / EMNLP / PoPETs / NeurIPS / USENIX Sec) Demand It | Exemplar Papers |\n| :--- | :--- | :--- | :--- |\n| **1. Classification (Imbalanced Compliance Labels)** | **Macro-F1**, **Balanced Accuracy**, **Matthews Correlation Coefficient (MCC)**, **Per-Class P / R / F1**, **Majority-Class Dummy Baseline**, AUROC / PR-AUC (when probabilistic) | Raw accuracy is gamed by skewed labels (e.g., 94.0% dummy on APLiance; 9.3% Prohibit rate in Privacy Checklist). Reviewers immediately ask for macro-averaged + chance-corrected metrics. | LegalBench (BalAcc), PrivacyGLUE (m-F1 & µ-F1), IL-TUR (strict mF1), Privacy Checklist (per-class F1 + Ma-F1), APLiance audit (MCC) |\n| **2. Evidence Grounding & Span Extraction** | **Span-level P / R / F1** (strict & relaxed/IoU≥0.5 token overlap), **Evidence Exact-Quote Match Rate** (substring-verified against source policy), **Character/Token F1**, **Answerability / Faithfulness** | Prevents \"right label, hallucinated reason\" (`R1`–style shortcutting). Separates classification from verbatim citation quality. | Cory et al. PoPETs 2026 (label F1 vs. span F1), PolicyIE / PrivacyGLUE (BIO token F1, s-F1, EM), IL-TUR CJPE (ROUGE-L / BLEU for rationale quotes) |\n| **3. Legal Fidelity & Hallucination Control** | **Statutory Citation Validity Rate** (real DPDP Act 2023 section/rule vs. fabricated section or GDPR bleed-over), **Jurisdiction Confusion Rate**, **Factual Hallucination Rate**, **ECE / Brier Score** (calibration), **Contra-factual Robustness** | LLMs invent citations (71%–100% on Dahl's court tasks; 17%–33% even with commercial RAG in Magesh et al.) and conflate GDPR/CCPA rights with DPDP Act 2023 provisions. | Dahl et al. *JLA* 2024 (hallucination rate + ECE + contra-factuals), Magesh et al. 2024 (RAG hallucination rate) |\n| **4. Structured Output & Reliability** | **JSON Schema Validity Rate (%)**, **Required-Field Completeness**, **Enum Compliance Rate** (no invented labels), **Retry / Fallback Rate**, **Parse-Failure Count** (never silently dropped) | Downstream rule engines (ABAC/neuro-symbolic) require deterministic, machine-parseable output. Parse failures must count as errors (penalty=0), not be filtered out of denominators. | APLiance (strict enum JSON), PrivaCI-Bench / Cory et al. (structured extraction pipelines) |\n| **5. Statistical Rigor & Annotation Quality** | **95% Bootstrap CIs** (paired/cluster-level by document), **McNemar's test** or **paired permutation test** (*p*-value, Holm–Bonferroni corrected), **Multi-seed Variance** (`mean ± std`), **Inter-Annotator Agreement** (Cohen's κ / Fleiss' κ / Krippendorff's α) | Small policy corpora (n=25–50) have wide CIs (±10–15% on rare classes!). Single-annotator labels and point estimates without CIs/p-values are desk-rejected at top venues. | C3PA (weekly κ + span F1), PrivaCI-Bench (human agreement Table 5), PrivacyGLUE (multi-seed `± std` + significance notebook) |\n| **6. Silence, Omission & Safe-Harbor Semantics** | **3-Way Confusion Matrix** (`Compliant` / `Non-Compliant` / `Indeterminate` or `Not Applicable`), **False-Compliance Rate on Silent Policies** (omission ≠ compliance!), **Abstention / Selective-Risk Curve (AURC)**, **Unknown-Attribute Handling Rate** | Under DPDP Sec. 5/6/8/13, *omitting* a mandatory disclosure (e.g., Board complaint right or Grievance Officer) is non-compliant, whereas *not mentioning* how opt-in checkboxes work in prose is `unknown`/runtime-dependent. | APLiance (`true`/`false`/`unknown` distinction), PrivaCI-Bench & Privacy Checklist (`Permit`/`Prohibit`/`N/A`) |\n| **7. Edge / Deployment Efficiency** | **Time-to-First-Token (TTFT)**, **End-to-End Latency per Policy** (p50 / p95), **Tokens/sec**, **Peak VRAM / RAM (GB)**, **Quantization Trade-off** (FP16 vs. 4-bit/INT8 quality delta), **Cost per 1K Policies ($0 local)** | Justifies using a compact local/edge model (e.g., 4-bit) over frontier cloud APIs (`gpt-4o`, `gpt-5.4-mini`) for data-sovereign, on-premise DPDP auditing. | SaulLM-7B (7B open-weights MIT), DISC-LawLLM / LawLLM-7B (int4/int8 local vLLM deployment notes) |\n\n---\n\n## Section 3: Open-Source Benchmark Suites We Can Actually Download & Run Locally\n\nRanked by **(peer-review value / implementation effort)** for Ssense:\n\n### Tier 1 — Immediate, High-Value Local Runs (Hours, Not Weeks)\n1. **LegalBench Privacy Subset** (`HazyResearch/legalbench` / HF `nguha/legalbench`)\n   - **What to run:** The **11 privacy-policy tasks** listed in LegalBench Table 10 — **9 `OPP-115` binary tasks** + `privacy_policy_entailment` + `privacy_policy_qa`.\n   - **Why:** Zero manual annotation needed, CC-licensed, instant `load_dataset(\"nguha/legalbench\", ...)` integration, canonical **Balanced Accuracy** metric directly comparable to published GPT-4 / GPT-3.5 / LLaMA-2-13B baselines.\n   - **Effort:** Very low (1–2 hours). **Peer-review value:** High (proves general privacy-policy reasoning without overfitting to Ssense's custom DPDP rubric).\n2. **APLiance 16-Attribute Schema Benchmark** (`ajaydhaked/privacy-policy-compliance-model-backend` → `all_attributes_list.json`)\n   - **What to run:** Download `all_attributes_list.json` directly (we already verified its 16 base attributes and exact prompts). Since APLiance did **not** release its 25 anonymized policies, score Ssense on **Ssense's own independent real-world Indian policy corpus** (e.g., n≥30–50 policies, dual-annotated with κ!) using **APLiance's exact 16-attribute definitions + our hard-attribute stratification (`consent_is_unambiguous`, `easy_consent_withdrawal`, Sec. 6(4)/13/Board)**, and compare against **both** (a) a majority-class dummy baseline and (b) a frontier API baseline (`gpt-4o-mini` / equivalent) run on the *exact same policies*.\n   - **Why:** Eliminates the \"apples-to-oranges\" objection completely and directly exposes the 9/16 zero-variance flaw in APLiance Table 5.\n   - **Effort:** Low–medium (prompt adapter + dual annotation of non-degenerate policies). **Peer-review value:** Very high (head-to-head on DPDP Act 2023).\n3. **PrivaCI-Bench — GDPR & AI Act Subsets** (`HKUST-KnowComp/PrivaCI-Bench`)\n   - **What to run:** Run on the **GDPR policy/case slice** (3,137 cases in v1.0 HTML Table 6; 675 Permitted / 2,462 Prohibited) and/or a stratified sample of the AI Act slice (1,029 Permit / 971 Prohibit / 1,000 N/A; note `v1.1` repair notes).\n   - **Why:** Tests **3-way `Permit`/`Prohibit`/`N/A`** compliance reasoning and compares directly against published `Mistral-7B`, `Llama-3.1-8B`, `Qwen-2.5-7B`, `GPT-4o-mini`, `QwQ-32B`, and `DeepSeek-R1` accuracies (Table 2) & per-class F1s (Table 3).\n   - **Effort:** Medium (JSON loading + prompt alignment). **Peer-review value:** Very high (2025 flagship Contextual Integrity compliance benchmark).\n\n### Tier 2 — Strong External Validation (1–2 Days Each)\n4. **C3PA** (`MaazBinMusa/C3PA_Dataset` — EMNLP 2024)\n   - **What to run:** Download `annotations/{DB,WS}` CSVs + `Htmls/{DB,WS}` for 411 orgs (48,947 expert-labeled spans) and evaluate a stratified policy subset on CCPA disclosure detection (document-level & span-level F1).\n   - **Why:** Tests **cross-jurisdiction generalization** on modern, regulation-aware, expert-annotated privacy policies (much stronger than OPP-115 alone).\n   - **Effort:** Medium (HTML parsing + label-mapping). **Peer-review value:** High (EMNLP 2024).\n5. **PrivacyGLUE / OPP-115 / PolicyIE** (`infsys-lab/privacy-glue`, `alzoubi36/opp_115`, `wasiahmad/PolicyIE`)\n   - **What to run:** `OPP-115` (697 test segments, 12 classes) and `PolicyIE-A` (1,041 test sents, 5 classes) using exact published test splits.\n   - **Why:** Lets Ssense place itself on an established encoder-era leaderboard (`BERT`, `Legal-BERT`, `PrivBERT`: **82.1 m-F1** OPP-115, **75.3 m-F1** PolicyIE-A).\n   - **Effort:** Low–medium (note: generative LLMs usually trail fine-tuned encoders on rigid BIO tagging in PolicyIE-B, so focus on OPP-115 & PolicyIE-A or disclose zero-shot vs. fine-tuned status honestly). **Peer-review value:** Moderate–high.\n6. **Cory et al. GDPR Transparency Span Benchmark** (`tomcory/privacy-policy-annotator` — PoPETs 2026)\n   - **What to run:** Check repo for the 200-policy annotated sample & evaluation harness covering 21 GDPR transparency requirements; run Ssense's evidence-span extractor to report **label F1 + span F1** alongside GPT-4o (**0.729 / 0.589**) and Llama-3.3-70B (**0.642 / 0.479**).\n   - **Why:** Strongest 2026 peer for **word/span-level privacy-policy compliance grounding**.\n   - **Effort:** Medium–high (depends on repo data licensing/layout; verify before committing). **Peer-review value:** Very high.\n\n### Tier 3 — Optional / Contextual Only (Lower ROI for DPDP Policy Auditing)\n7. **Privacy Checklist** (`HKUST-KnowComp/privacy_checklist`) — 214 real HIPAA court cases (direct RAG comparison vs. `Llama3-8B` **68.73% Ma-F1**). Small, HIPAA-specific, subsumed by PrivaCI-Bench.\n8. **IL-TUR** (`Exploration-Lab/IL-TUR` — ACL 2024) — Valuable **only** as an Indian legal-domain sanity check (e.g., `L-NER` or `RR` zero-shot), because all 8 tasks concern **litigation/IPC/court judgments**, not privacy policies or DPDP compliance. (Note: README links several raw splits to OneDrive; prefer HF `Exploration-Lab/IL-TUR`.)\n9. **Dahl et al.** (`reglab/legal_hallucinations`) — US federal case-law QA; not relevant to run directly for a DPDP policy auditor, cite as methodological background only.\n10. **DISC-LawLLM / LawLLM** — Chinese judicial corpus; do **not** run on Ssense.\n\n---\n\n## Section 4: What We Can Fairly Claim to Surpass vs. What Requires Running on Their Corpus\n\n### ✅ Claims We Can Fairly Make *Without* Having Their Private Corpus (Scope / Method / Audit Contributions)\n1. **Evaluation Rigor over APLiance (arXiv:2604.10832):** We can fairly demonstrate and state that headline accuracy on APLiance's 400-cell benchmark is dominated by **9/16 zero-variance attributes (56.25%)** where a majority-class dummy reaches **94.00% vs. 94.50%**, and that **APLiance omits MCC, Balanced Accuracy, CIs, significance tests, and evidence-span verification**. Ssense's evaluation protocol directly fixes these methodological gaps.\n2. **Evidence Grounding & Verification Architecture:** APLiance prompts `gpt-5.4-mini` for free-text `\"justification\"` strings without evaluating verbatim quote fidelity or span overlap; Ssense can fairly claim a **methodological contribution** in structured, machine-verified verbatim evidence grounding — *provided* we measure and report exact quote-match / span-F1 metrics.\n3. **Local / Edge Data Sovereignty & Cost:** APLiance sends full policy text to a remote cloud API (`gpt-5.4-mini` via PythonAnywhere); Ssense executes **locally / on-edge** (zero external API leakage, \\$0 per-query inference cost). This is an **architectural/deployment claim**, backed by measured latency & VRAM — not an accuracy-superiority claim.\n4. **Broader / Deeper DPDP Coverage (if implemented & audited):** APLiance explicitly scopes its ABAC specification to **Sections 1–7** of the DPDP Act 2023. Any verified coverage beyond Secs. 1–7 (e.g., Sec. 8 security/breach, Sec. 9 children's data, Sec. 11–14 Data Principal rights & Board escalation, DPDP Rules) is a fair **scope contribution**.\n5. **Publicly Reproducible Artifacts:** Unlike APLiance (which withheld its 25 annotated policies and names them anonymously), releasing Ssense's evaluation rubric, anonymized or public-URL policy splits, dual-annotator IAA, and raw prediction JSONs is a genuine **open-science contribution**.\n\n### ❌ Claims We *Cannot* Fairly Make Without Running Directly on Their Corpus (or Paired Same-Corpus Baseline)\n1. **\"Ssense achieves higher accuracy / F1 than APLiance.\"** — **INVALID** unless evaluated on the *same* policies under the *same* 16-attribute rubric with matched scoring. Even better: run an open frontier baseline (or `gpt-5.4-mini` / `gpt-4o-mini` with APLiance's prompt) **side-by-side with Ssense** on the **same dual-annotated Indian DPDP test set** and report paired McNemar *p*-values + 95% bootstrap CIs!\n2. **\"Ssense beats Cory et al. (0.729 label F1 / 0.589 span F1), C3PA, PrivaCI-Bench (92.03% GDPR), or PrivacyGLUE (82.1 m-F1).\"** — **INVALID** across different laws, label granularities, and test splits. To claim parity or superiority on any of those benchmarks, **download and execute Ssense on their official test split** (§3) and report whether Ssense is zero-shot vs. fine-tuned.\n3. **\"Ssense outperforms LegalBench / SaulLM-7B / IL-TUR on legal reasoning.\"** — **INVALID** unless evaluated on the exact `HazyResearch/legalbench` privacy subset (11 tasks) or `IL-TUR` task split with the exact published metric (`Balanced Accuracy` / `strict mF1`).\n4. **\"Ssense eliminates legal hallucinations\" or \"achieves lower hallucination than Dahl et al. / Magesh et al.\"** — **INVALID** unless verified by automated + human citation/quote auditing on a defined query set with calibrated error bars (remember even commercial RAG tools like Lexis+ AI and Westlaw AI-Assisted hallucinated **17%–33%** in Magesh et al., 2024).\n\n---\n\n*Primary artifacts used to verify this matrix (stored outside repo): `apliance_text.txt`, `apliance_attrs.json`, `apliance_repo.json`, arXiv HTML (`2308.11462v1`, `2309.11325v1`, `2401.01301v1`, `2403.03883v1`, `2407.05399v1`, `2408.10053v2`, `2502.17041v1`, `2503.10727v1`), and raw GitHub READMEs (`C3PA_Dataset`, `PrivaCI-Bench`, `privacy_checklist`, `privacy-glue`, `PolicyIE`, `legalbench`, `DISC-LawLLM`, `legal_hallucinations`, `IL-TUR`, `policy_privacy_benchmarks`).*\n",
+    "apliance_published_reference": {
+      "citation": "Dhakar, Sinha & Sural (2026), arXiv:2604.10832v1 Appendix Table 5",
+      "system_name": "APLiance (GPT-5.4-mini, zero-shot ABAC attribute extraction)",
+      "is_measured_output": false,
+      "n_policies": 25,
+      "n_attributes": 16,
+      "notes": "Published table reference only. Different corpus (25 policies) and cloud API model (gpt-5.4-mini). Included strictly for context and never merged with measured evaluation runs.",
+      "overall": {
+        "n": 400,
+        "pos": 283,
+        "neg": 117,
+        "tp": 272,
+        "tn": 106,
+        "fp": 11,
+        "fn": 11,
+        "accuracy": 0.945,
+        "accuracy_ci95": [
+          0.9181325521920267,
+          0.9634015058504493
+        ],
+        "precision": 0.9611307420494699,
+        "precision_ci95": [
+          0.9317505795962866,
+          0.9781597279062011
+        ],
+        "recall": 0.9611307420494699,
+        "recall_ci95": [
+          0.9317505795962866,
+          0.9781597279062011
+        ],
+        "specificity": 0.905982905982906,
+        "f1": 0.9611307420494699,
+        "balanced_accuracy": 0.933556824016188,
+        "mcc": 0.8671136480323759,
+        "is_constant": false,
+        "micro_f1": 0.9611307420494699
+      },
+      "majority_dummy_baseline": {
+        "correct": 376,
+        "total": 400,
+        "accuracy": 0.94,
+        "delta_over_dummy": 0.0050000000000000044
+      },
+      "variance_diagnostics": {
+        "total_attributes": 16,
+        "constant_attribute_count": 9,
+        "constant_attribute_instances": 225,
+        "constant_instance_fraction": 0.5625,
+        "non_constant_attribute_count": 7,
+        "non_constant_attribute_instances": 175
+      },
+      "non_constant_subset": {
+        "n": 175,
+        "pos": 108,
+        "neg": 67,
+        "tp": 97,
+        "tn": 56,
+        "fp": 11,
+        "fn": 11,
+        "accuracy": 0.8742857142857143,
+        "accuracy_ci95": [
+          0.8169971011110271,
+          0.9154952463783779
+        ],
+        "precision": 0.8981481481481481,
+        "precision_ci95": [
+          0.8267749385359173,
+          0.9421706824066391
+        ],
+        "recall": 0.8981481481481481,
+        "recall_ci95": [
+          0.8267749385359173,
+          0.9421706824066391
+        ],
+        "specificity": 0.835820895522388,
+        "f1": 0.8981481481481481,
+        "balanced_accuracy": 0.8669845218352681,
+        "mcc": 0.7339690436705362,
+        "is_constant": false,
+        "micro_f1": 0.8981481481481481,
+        "attribute_count": 7,
+        "majority_dummy_correct": 151,
+        "majority_dummy_accuracy": 0.8628571428571429,
+        "delta_over_dummy": 0.011428571428571455,
+        "mean_f1": 0.7747934653275513,
+        "mean_mcc_defined": 0.5699629293565562,
+        "mcc_defined_count": 5
+      },
+      "per_attribute": [
+        {
+          "attribute_name": "consent_is_freely_given",
+          "n": 25,
+          "pos": 24,
+          "neg": 1,
+          "tp": 24,
+          "tn": 0,
+          "fp": 1,
+          "fn": 0,
+          "accuracy": 0.96,
+          "accuracy_ci95": [
+            0.8045593626380625,
+            0.9929037664980127
+          ],
+          "precision": 0.96,
+          "precision_ci95": [
+            0.8045593626380625,
+            0.9929037664980127
+          ],
+          "recall": 1.0,
+          "recall_ci95": [
+            0.8620237953250198,
+            1.0
+          ],
+          "specificity": 0.0,
+          "f1": 0.9795918367346939,
+          "balanced_accuracy": 0.5,
+          "mcc": null,
+          "is_constant": false,
+          "majority_class_label": "positive",
+          "majority_dummy_correct": 24,
+          "majority_dummy_accuracy": 0.96,
+          "delta_over_dummy": 0.0,
+          "status_vs_dummy": "TIED_DUMMY"
+        },
+        {
+          "attribute_name": "consent_is_informed",
+          "n": 25,
+          "pos": 25,
+          "neg": 0,
+          "tp": 25,
+          "tn": 0,
+          "fp": 0,
+          "fn": 0,
+          "accuracy": 1.0,
+          "accuracy_ci95": [
+            0.8668077490609515,
+            0.9999999999999999
+          ],
+          "precision": 1.0,
+          "precision_ci95": [
+            0.8668077490609515,
+            0.9999999999999999
+          ],
+          "recall": 1.0,
+          "recall_ci95": [
+            0.8668077490609515,
+            0.9999999999999999
+          ],
+          "specificity": null,
+          "f1": 1.0,
+          "balanced_accuracy": null,
+          "mcc": null,
+          "is_constant": true,
+          "majority_class_label": "positive",
+          "majority_dummy_correct": 25,
+          "majority_dummy_accuracy": 1.0,
+          "delta_over_dummy": 0.0,
+          "status_vs_dummy": "CONSTANT_ZERO_VARIANCE"
+        },
+        {
+          "attribute_name": "consent_is_specific_to_purpose",
+          "n": 25,
+          "pos": 25,
+          "neg": 0,
+          "tp": 25,
+          "tn": 0,
+          "fp": 0,
+          "fn": 0,
+          "accuracy": 1.0,
+          "accuracy_ci95": [
+            0.8668077490609515,
+            0.9999999999999999
+          ],
+          "precision": 1.0,
+          "precision_ci95": [
+            0.8668077490609515,
+            0.9999999999999999
+          ],
+          "recall": 1.0,
+          "recall_ci95": [
+            0.8668077490609515,
+            0.9999999999999999
+          ],
+          "specificity": null,
+          "f1": 1.0,
+          "balanced_accuracy": null,
+          "mcc": null,
+          "is_constant": true,
+          "majority_class_label": "positive",
+          "majority_dummy_correct": 25,
+          "majority_dummy_accuracy": 1.0,
+          "delta_over_dummy": 0.0,
+          "status_vs_dummy": "CONSTANT_ZERO_VARIANCE"
+        },
+        {
+          "attribute_name": "consent_is_unambiguous",
+          "n": 25,
+          "pos": 7,
+          "neg": 18,
+          "tp": 1,
+          "tn": 15,
+          "fp": 3,
+          "fn": 6,
+          "accuracy": 0.64,
+          "accuracy_ci95": [
+            0.44518497748164865,
+            0.7975211922554178
+          ],
+          "precision": 0.25,
+          "precision_ci95": [
+            0.04558726080970055,
+            0.6993581574175981
+          ],
+          "recall": 0.14285714285714285,
+          "recall_ci95": [
+            0.02567962434474355,
+            0.5131278292743189
+          ],
+          "specificity": 0.8333333333333334,
+          "f1": 0.18181818181818182,
+          "balanced_accuracy": 0.48809523809523814,
+          "mcc": -0.029160592175990215,
+          "is_constant": false,
+          "majority_class_label": "negative",
+          "majority_dummy_correct": 18,
+          "majority_dummy_accuracy": 0.72,
+          "delta_over_dummy": -0.07999999999999996,
+          "status_vs_dummy": "BELOW_DUMMY"
+        },
+        {
+          "attribute_name": "consent_notice_how_to_complaint_to_board",
+          "n": 25,
+          "pos": 2,
+          "neg": 23,
+          "tp": 2,
+          "tn": 22,
+          "fp": 1,
+          "fn": 0,
+          "accuracy": 0.96,
+          "accuracy_ci95": [
+            0.8045593626380625,
+            0.9929037664980127
+          ],
+          "precision": 0.6666666666666666,
+          "precision_ci95": [
+            0.2076596008020477,
+            0.9385080552796037
+          ],
+          "recall": 1.0,
+          "recall_ci95": [
+            0.34238022750665303,
+            1.0
+          ],
+          "specificity": 0.9565217391304348,
+          "f1": 0.8,
+          "balanced_accuracy": 0.9782608695652174,
+          "mcc": 0.7985494095046906,
+          "is_constant": false,
+          "majority_class_label": "negative",
+          "majority_dummy_correct": 23,
+          "majority_dummy_accuracy": 0.92,
+          "delta_over_dummy": 0.039999999999999925,
+          "status_vs_dummy": "ABOVE_DUMMY"
+        },
+        {
+          "attribute_name": "consent_notice_how_to_exercise_rights_sec13",
+          "n": 25,
+          "pos": 23,
+          "neg": 2,
+          "tp": 21,
+          "tn": 2,
+          "fp": 0,
+          "fn": 2,
+          "accuracy": 0.92,
+          "accuracy_ci95": [
+            0.7503389104960468,
+            0.9777795987151524
+          ],
+          "precision": 1.0,
+          "precision_ci95": [
+            0.8453609810751531,
+            1.0
+          ],
+          "recall": 0.9130434782608695,
+          "recall_ci95": [
+            0.7320401892425634,
+            0.9758199955157796
+          ],
+          "specificity": 1.0,
+          "f1": 0.9545454545454546,
+          "balanced_accuracy": 0.9565217391304348,
+          "mcc": 0.6756639246921762,
+          "is_constant": false,
+          "majority_class_label": "positive",
+          "majority_dummy_correct": 23,
+          "majority_dummy_accuracy": 0.92,
+          "delta_over_dummy": 0.0,
+          "status_vs_dummy": "TIED_DUMMY"
+        },
+        {
+          "attribute_name": "consent_notice_how_to_exercise_rights_sec6.4",
+          "n": 25,
+          "pos": 22,
+          "neg": 3,
+          "tp": 22,
+          "tn": 0,
+          "fp": 3,
+          "fn": 0,
+          "accuracy": 0.88,
+          "accuracy_ci95": [
+            0.7004420607907267,
+            0.9583318284955964
+          ],
+          "precision": 0.88,
+          "precision_ci95": [
+            0.7004420607907267,
+            0.9583318284955964
+          ],
+          "recall": 1.0,
+          "recall_ci95": [
+            0.8513451253913791,
+            1.0
+          ],
+          "specificity": 0.0,
+          "f1": 0.9361702127659575,
+          "balanced_accuracy": 0.5,
+          "mcc": null,
+          "is_constant": false,
+          "majority_class_label": "positive",
+          "majority_dummy_correct": 22,
+          "majority_dummy_accuracy": 0.88,
+          "delta_over_dummy": 0.0,
+          "status_vs_dummy": "TIED_DUMMY"
+        },
+        {
+          "attribute_name": "consent_notice_information_about_personal_data",
+          "n": 25,
+          "pos": 25,
+          "neg": 0,
+          "tp": 25,
+          "tn": 0,
+          "fp": 0,
+          "fn": 0,
+          "accuracy": 1.0,
+          "accuracy_ci95": [
+            0.8668077490609515,
+            0.9999999999999999
+          ],
+          "precision": 1.0,
+          "precision_ci95": [
+            0.8668077490609515,
+            0.9999999999999999
+          ],
+          "recall": 1.0,
+          "recall_ci95": [
+            0.8668077490609515,
+            0.9999999999999999
+          ],
+          "specificity": null,
+          "f1": 1.0,
+          "balanced_accuracy": null,
+          "mcc": null,
+          "is_constant": true,
+          "majority_class_label": "positive",
+          "majority_dummy_correct": 25,
+          "majority_dummy_accuracy": 1.0,
+          "delta_over_dummy": 0.0,
+          "status_vs_dummy": "CONSTANT_ZERO_VARIANCE"
+        },
+        {
+          "attribute_name": "consent_notice_purpose_of_processing",
+          "n": 25,
+          "pos": 25,
+          "neg": 0,
+          "tp": 25,
+          "tn": 0,
+          "fp": 0,
+          "fn": 0,
+          "accuracy": 1.0,
+          "accuracy_ci95": [
+            0.8668077490609515,
+            0.9999999999999999
+          ],
+          "precision": 1.0,
+          "precision_ci95": [
+            0.8668077490609515,
+            0.9999999999999999
+          ],
+          "recall": 1.0,
+          "recall_ci95": [
+            0.8668077490609515,
+            0.9999999999999999
+          ],
+          "specificity": null,
+          "f1": 1.0,
+          "balanced_accuracy": null,
+          "mcc": null,
+          "is_constant": true,
+          "majority_class_label": "positive",
+          "majority_dummy_correct": 25,
+          "majority_dummy_accuracy": 1.0,
+          "delta_over_dummy": 0.0,
+          "status_vs_dummy": "CONSTANT_ZERO_VARIANCE"
+        },
+        {
+          "attribute_name": "consent_request_contains_contact_details_of_dpo_or_equivalent",
+          "n": 25,
+          "pos": 23,
+          "neg": 2,
+          "tp": 23,
+          "tn": 2,
+          "fp": 0,
+          "fn": 0,
+          "accuracy": 1.0,
+          "accuracy_ci95": [
+            0.8668077490609515,
+            0.9999999999999999
+          ],
+          "precision": 1.0,
+          "precision_ci95": [
+            0.8568833815495731,
+            1.0
+          ],
+          "recall": 1.0,
+          "recall_ci95": [
+            0.8568833815495731,
+            1.0
+          ],
+          "specificity": 1.0,
+          "f1": 1.0,
+          "balanced_accuracy": 1.0,
+          "mcc": 1.0,
+          "is_constant": false,
+          "majority_class_label": "positive",
+          "majority_dummy_correct": 23,
+          "majority_dummy_accuracy": 0.92,
+          "delta_over_dummy": 0.07999999999999996,
+          "status_vs_dummy": "ABOVE_DUMMY"
+        },
+        {
+          "attribute_name": "consent_request_language_all_eighth_schedule",
+          "n": 25,
+          "pos": 0,
+          "neg": 25,
+          "tp": 0,
+          "tn": 25,
+          "fp": 0,
+          "fn": 0,
+          "accuracy": 1.0,
+          "accuracy_ci95": [
+            0.8668077490609515,
+            0.9999999999999999
+          ],
+          "precision": null,
+          "precision_ci95": [
+            null,
+            null
+          ],
+          "recall": null,
+          "recall_ci95": [
+            null,
+            null
+          ],
+          "specificity": 1.0,
+          "f1": null,
+          "balanced_accuracy": null,
+          "mcc": null,
+          "is_constant": true,
+          "majority_class_label": "negative",
+          "majority_dummy_correct": 25,
+          "majority_dummy_accuracy": 1.0,
+          "delta_over_dummy": 0.0,
+          "status_vs_dummy": "CONSTANT_ZERO_VARIANCE"
+        },
+        {
+          "attribute_name": "easy_consent_withdrawal",
+          "n": 25,
+          "pos": 7,
+          "neg": 18,
+          "tp": 4,
+          "tn": 15,
+          "fp": 3,
+          "fn": 3,
+          "accuracy": 0.76,
+          "accuracy_ci95": [
+            0.5657031664457093,
+            0.8850368630659855
+          ],
+          "precision": 0.5714285714285714,
+          "precision_ci95": [
+            0.2504583645276572,
+            0.8417801447485302
+          ],
+          "recall": 0.5714285714285714,
+          "recall_ci95": [
+            0.2504583645276572,
+            0.8417801447485302
+          ],
+          "specificity": 0.8333333333333334,
+          "f1": 0.5714285714285714,
+          "balanced_accuracy": 0.7023809523809523,
+          "mcc": 0.40476190476190477,
+          "is_constant": false,
+          "majority_class_label": "negative",
+          "majority_dummy_correct": 18,
+          "majority_dummy_accuracy": 0.72,
+          "delta_over_dummy": 0.040000000000000036,
+          "status_vs_dummy": "ABOVE_DUMMY"
+        },
+        {
+          "attribute_name": "lawful_purpose",
+          "n": 25,
+          "pos": 25,
+          "neg": 0,
+          "tp": 25,
+          "tn": 0,
+          "fp": 0,
+          "fn": 0,
+          "accuracy": 1.0,
+          "accuracy_ci95": [
+            0.8668077490609515,
+            0.9999999999999999
+          ],
+          "precision": 1.0,
+          "precision_ci95": [
+            0.8668077490609515,
+            0.9999999999999999
+          ],
+          "recall": 1.0,
+          "recall_ci95": [
+            0.8668077490609515,
+            0.9999999999999999
+          ],
+          "specificity": null,
+          "f1": 1.0,
+          "balanced_accuracy": null,
+          "mcc": null,
+          "is_constant": true,
+          "majority_class_label": "positive",
+          "majority_dummy_correct": 25,
+          "majority_dummy_accuracy": 1.0,
+          "delta_over_dummy": 0.0,
+          "status_vs_dummy": "CONSTANT_ZERO_VARIANCE"
+        },
+        {
+          "attribute_name": "notice_languages_all_eighth_schedule",
+          "n": 25,
+          "pos": 0,
+          "neg": 25,
+          "tp": 0,
+          "tn": 25,
+          "fp": 0,
+          "fn": 0,
+          "accuracy": 1.0,
+          "accuracy_ci95": [
+            0.8668077490609515,
+            0.9999999999999999
+          ],
+          "precision": null,
+          "precision_ci95": [
+            null,
+            null
+          ],
+          "recall": null,
+          "recall_ci95": [
+            null,
+            null
+          ],
+          "specificity": 1.0,
+          "f1": null,
+          "balanced_accuracy": null,
+          "mcc": null,
+          "is_constant": true,
+          "majority_class_label": "negative",
+          "majority_dummy_correct": 25,
+          "majority_dummy_accuracy": 1.0,
+          "delta_over_dummy": 0.0,
+          "status_vs_dummy": "CONSTANT_ZERO_VARIANCE"
+        },
+        {
+          "attribute_name": "offering_service_to_data_principal_within_india",
+          "n": 25,
+          "pos": 25,
+          "neg": 0,
+          "tp": 25,
+          "tn": 0,
+          "fp": 0,
+          "fn": 0,
+          "accuracy": 1.0,
+          "accuracy_ci95": [
+            0.8668077490609515,
+            0.9999999999999999
+          ],
+          "precision": 1.0,
+          "precision_ci95": [
+            0.8668077490609515,
+            0.9999999999999999
+          ],
+          "recall": 1.0,
+          "recall_ci95": [
+            0.8668077490609515,
+            0.9999999999999999
+          ],
+          "specificity": null,
+          "f1": 1.0,
+          "balanced_accuracy": null,
+          "mcc": null,
+          "is_constant": true,
+          "majority_class_label": "positive",
+          "majority_dummy_correct": 25,
+          "majority_dummy_accuracy": 1.0,
+          "delta_over_dummy": 0.0,
+          "status_vs_dummy": "CONSTANT_ZERO_VARIANCE"
+        },
+        {
+          "attribute_name": "purpose_of_processing",
+          "n": 25,
+          "pos": 25,
+          "neg": 0,
+          "tp": 25,
+          "tn": 0,
+          "fp": 0,
+          "fn": 0,
+          "accuracy": 1.0,
+          "accuracy_ci95": [
+            0.8668077490609515,
+            0.9999999999999999
+          ],
+          "precision": 1.0,
+          "precision_ci95": [
+            0.8668077490609515,
+            0.9999999999999999
+          ],
+          "recall": 1.0,
+          "recall_ci95": [
+            0.8668077490609515,
+            0.9999999999999999
+          ],
+          "specificity": null,
+          "f1": 1.0,
+          "balanced_accuracy": null,
+          "mcc": null,
+          "is_constant": true,
+          "majority_class_label": "positive",
+          "majority_dummy_correct": 25,
+          "majority_dummy_accuracy": 1.0,
+          "delta_over_dummy": 0.0,
+          "status_vs_dummy": "CONSTANT_ZERO_VARIANCE"
+        }
+      ]
+    }
+  },
+  "readiness_checklist": [
+    {
+      "item": "Real GPU Evaluation Logs (run1 / run2 / run3)",
+      "status": "PASS",
+      "detail": "run1=True, run2=True, run3=True"
+    },
+    {
+      "item": "SHA-256 Run Manifests Present & Verified",
+      "status": "PARTIAL",
+      "detail": "7 manifest(s) verified; working-tree server files modified post-run (expected after bugfixes)"
+    },
+    {
+      "item": "Human Dual Annotation (kappa) & eval/gold.json",
+      "status": "PENDING",
+      "detail": "eval/labeller_a.json and eval/labeller_b.json are empty/missing; eval/gold.json absent."
+    },
+    {
+      "item": "Training/Test Contamination Audit (.jsonl present)",
+      "status": "PENDING",
+      "detail": "Training .jsonl files absent on disk; train/test overlap check cannot be performed."
+    },
+    {
+      "item": "p008/p010 Scrape Artifact Replacement (eval/policies_v2)",
+      "status": "PASS",
+      "detail": "eval/policies_v2 present=True"
+    },
+    {
+      "item": "Clean-Policy False Alarm Benchmark (gold_count==0 real policies)",
+      "status": "PENDING",
+      "detail": "clean_policies_count=0 in primary valid corpus"
+    },
+    {
+      "item": "APLiance 16-Attribute Parity Run (eval/apliance_parity/)",
+      "status": "PENDING",
+      "detail": "Pending (not yet executed)"
+    },
+    {
+      "item": "Commercial API Baseline (eval/commercial_baseline/)",
+      "status": "PENDING",
+      "detail": "Pending (not yet executed)"
+    },
+    {
+      "item": "RAG Retrieval Evaluation (eval/rag/)",
+      "status": "PENDING",
+      "detail": "Pending (not yet executed)"
+    },
+    {
+      "item": "Security Adversarial Suite Run (eval/security/)",
+      "status": "PENDING",
+      "detail": "Pending (not yet executed)"
+    }
+  ]
+}

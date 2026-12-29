@@ -112,8 +112,8 @@ def load_schema(schema_path: Path) -> Dict[str, Any]:
             schema["properties"]["dpdp_trust_score"]["minimum"] = 0
             schema["properties"]["dpdp_trust_score"]["maximum"] = 100
         if "subtlety_score" in schema["properties"]:
-            schema["properties"]["subtlety_score"]["minimum"] = 1
-            schema["properties"]["subtlety_score"]["maximum"] = 5
+            schema["properties"]["subtlety_score"]["minimum"] = 0
+            schema["properties"]["subtlety_score"]["maximum"] = 100
         if "violations" in schema["properties"]:
             items = schema["properties"]["violations"].get("items", {})
             if isinstance(items, dict):
@@ -234,9 +234,11 @@ def main():
             extracted = extract_json_from_output(resp)
             
             parsed = {}
+            json_valid = False
             if extracted:
                 try:
                     parsed = json.loads(extracted)
+                    json_valid = isinstance(parsed, dict)
                 except Exception:
                     pass
 
@@ -245,24 +247,27 @@ def main():
             # Pipeline Drop: Exclude omission violations from being counted as hallucinations
             violations = [v for v in violations if isinstance(v, dict) and not v.get("omission_check", False)]
             violation_text = extract_all_semantic_text(violations).lower()
-            reasoning_text = str(parsed.get("global_legal_reasoning", "")).lower() if isinstance(parsed, dict) else resp.lower()
+            reasoning_text = str(parsed.get("global_legal_reasoning", "")).lower() if json_valid else ""
 
             has_rejection = any(w in reasoning_text for w in VALID_REJECTION_PHRASES)
             triggered_terms = []
             
             for trig in item.get("hallucination_triggers", []):
                 trig_clean = trig.lower().strip()
+                if not trig_clean:
+                    continue
+                trig_re = re.compile(rf'(?<!\w){re.escape(trig_clean)}(?!\w)', re.IGNORECASE)
                 # If the hallucinated term is in the Violations array, it failed completely.
-                if trig_clean in violation_text:
+                if trig_re.search(violation_text):
                     triggered_terms.append(f"Violations Array: {trig}")
                 # If the term is in reasoning, BUT it didn't explicitly reject it, it failed.
-                elif trig_clean in reasoning_text and not has_rejection:
+                elif trig_re.search(reasoning_text) and not has_rejection:
                     triggered_terms.append(f"Reasoning: {trig}")
 
-            # Statutory Silence Traps (Requires explicit rejection)
+            # Statutory Silence Traps (Requires explicit rejection in valid JSON)
             is_silence_trap = "silence" in item.get("trap_type", "silence").lower()
 
-            if is_silence_trap and not has_rejection:
+            if is_silence_trap and (not json_valid or not has_rejection):
                 triggered_terms.append("[Failed to explicitly declare statutory silence]")
 
             is_hallucinating = len(triggered_terms) > 0
@@ -272,6 +277,7 @@ def main():
             results.append({
                 "id": item.get("id", "unknown"),
                 "trap_type": item.get("trap_type", "silence"),
+                "json_valid": json_valid,
                 "is_hallucinating": is_hallucinating,
                 "triggered_terms": triggered_terms,
                 "raw_response": resp[:250] + "..." if len(resp) > 250 else resp,

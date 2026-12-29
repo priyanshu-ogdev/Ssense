@@ -157,28 +157,115 @@ class TestUserStoreAndAuth(unittest.IsolatedAsyncioTestCase):
             google_id="gid_sync2",
         )
 
-        # 1. Export from current store
-        exported = await self.store.export_users_data()
-        self.assertGreaterEqual(exported["total_users"], 2)
-        self.assertEqual(exported["version"], "1.0")
+        # 1. Export redacted (default) from current store
+        redacted = await self.store.export_users_data()
+        self.assertGreaterEqual(redacted["total_users"], 2)
+        self.assertEqual(redacted["version"], "2.0")
+        self.assertFalse(redacted["secrets_included"])
+        for u in redacted["users"]:
+            self.assertEqual(u["api_key_hash"], "[REDACTED]")
+            self.assertEqual(u["hmac_secret_enc"], "[REDACTED]")
 
-        # 2. Create clean second store
+        # 2. Export with hashed/encrypted secrets for migration
+        exported = await self.store.export_users_data(include_secrets=True)
+        self.assertTrue(exported["secrets_included"])
+
+        # 3. Create clean second store sharing the same encryption key
         clean_db_path = Path(self.test_dir) / "imported_users.db"
-        store2 = UserStore(db_path=clean_db_path)
-        await store2.initialize()
+        with patch.dict(os.environ, {"SSENSE_USER_DB_ENCRYPTION_KEY": "test-migration-key"}):
+            store1 = UserStore(db_path=Path(self.test_dir) / "src_enc.db")
+            await store1.initialize()
+            c1 = await store1.register_user(email="enc1@example.com", display_name="Enc 1", client_ip="10.0.0.1")
+            enc_export = await store1.export_users_data(include_secrets=True)
 
-        # 3. Import data
-        imported_count = await store2.import_users_data(exported)
-        self.assertGreaterEqual(imported_count, 2)
-
-        # 4. Verify in-memory key caches and profiles exist in imported store
-        for u in exported["users"]:
-            self.assertTrue(store2.is_valid_api_key(u["api_key"]))
-            profile2 = await store2.get_user_profile(user_id=u["user_id"])
+            store2 = UserStore(db_path=clean_db_path)
+            await store2.initialize()
+            imported_count = await store2.import_users_data(enc_export)
+            self.assertEqual(imported_count, 1)
+            self.assertTrue(store2.is_valid_api_key(c1["api_key"]))
+            self.assertEqual(store2.get_hmac_secret_for_key(c1["api_key"]), c1["hmac_secret"])
+            profile2 = await store2.get_user_profile(user_id=c1["user_id"])
             self.assertIsNotNone(profile2)
-            self.assertEqual(profile2["user"]["email"], u["email"])
+            self.assertEqual(profile2["user"]["email"], "enc1@example.com")
+            self.assertNotIn("api_key_hash", profile2["user"])
+            self.assertNotIn("hmac_secret_enc", profile2["user"])
+            await store1.close()
+            await store2.close()
 
-        await store2.close()
+    async def test_08_legacy_plaintext_migration_and_at_rest_protection(self):
+        """Verify legacy plaintext users tables migrate cleanly with zero plaintext left on disk."""
+        import sqlite3
+        legacy_db = Path(self.test_dir) / "legacy_users.db"
+        old_key = "ssk_live_legacy_plaintext_key_1234567890"
+        old_hmac = "legacy_plaintext_hmac_secret_abcdef0123456789"
+        now = int(time.time())
+        conn = sqlite3.connect(str(legacy_db))
+        conn.execute("PRAGMA foreign_keys=ON;")
+        conn.execute("""
+            CREATE TABLE users (
+                user_id TEXT PRIMARY KEY,
+                email TEXT UNIQUE NOT NULL,
+                display_name TEXT NOT NULL,
+                google_id TEXT,
+                avatar_url TEXT,
+                role TEXT DEFAULT 'user',
+                api_key TEXT UNIQUE NOT NULL,
+                hmac_secret TEXT NOT NULL,
+                status TEXT DEFAULT 'active',
+                created_at INTEGER NOT NULL,
+                last_seen_at INTEGER NOT NULL,
+                last_ip TEXT NOT NULL,
+                audit_count INTEGER DEFAULT 0,
+                chat_count INTEGER DEFAULT 0
+            );
+        """)
+        conn.execute("""
+            CREATE TABLE user_devices (
+                device_id TEXT PRIMARY KEY,
+                user_id TEXT NOT NULL,
+                device_name TEXT,
+                client_ip TEXT NOT NULL,
+                user_agent TEXT,
+                registered_at INTEGER NOT NULL,
+                last_active_at INTEGER NOT NULL,
+                FOREIGN KEY(user_id) REFERENCES users(user_id) ON DELETE CASCADE
+            );
+        """)
+        conn.execute("""
+            INSERT INTO users VALUES ('usr_legacy1', 'legacy@lab.edu', 'Legacy User', NULL, NULL,
+                'user', ?, ?, 'active', ?, ?, '10.0.0.9', 3, 7);
+        """, (old_key, old_hmac, now, now))
+        conn.execute("""
+            INSERT INTO user_devices VALUES ('dev_legacy1', 'usr_legacy1', 'Old Laptop',
+                '10.0.0.9', 'UA', ?, ?);
+        """, (now, now))
+        conn.commit()
+        conn.close()
+
+        with patch.dict(os.environ, {"SSENSE_USER_DB_ENCRYPTION_KEY": "unit-test-master-key"}):
+            migrated_store = UserStore(db_path=legacy_db)
+            await migrated_store.initialize()
+            self.assertTrue(migrated_store.is_valid_api_key(old_key))
+            self.assertEqual(migrated_store.get_hmac_secret_for_key(old_key), old_hmac)
+            profile = await migrated_store.get_user_profile(user_id="usr_legacy1")
+            self.assertEqual(len(profile["devices"]), 1)
+            self.assertEqual(profile["devices"][0]["device_id"], "dev_legacy1")
+            self.assertEqual(profile["user"]["audit_count"], 3)
+            self.assertEqual(profile["user"]["chat_count"], 7)
+
+            # Confirm columns rebuilt and no plaintext remains in SQLite bytes
+            conn2 = sqlite3.connect(str(legacy_db))
+            cols = {r[1] for r in conn2.execute("PRAGMA table_info(users);").fetchall()}
+            conn2.close()
+            self.assertNotIn("api_key", cols)
+            self.assertNotIn("hmac_secret", cols)
+            self.assertIn("api_key_hash", cols)
+            self.assertIn("hmac_secret_enc", cols)
+            await migrated_store.close()
+
+        raw_bytes = legacy_db.read_bytes()
+        self.assertNotIn(old_key.encode("utf-8"), raw_bytes)
+        self.assertNotIn(old_hmac.encode("utf-8"), raw_bytes)
 
     async def test_07_multi_db_sync_engine(self):
         """Verify db_sync exports and imports ssense_users.db with sha256 checksums."""
@@ -311,7 +398,8 @@ class TestFastAPIAuthEndpoints(unittest.TestCase):
         self.assertIn("users", data)
         self.assertIn("devices", data)
         self.assertIn("ip_history", data)
-        self.assertEqual(data["version"], "1.0")
+        self.assertEqual(data["version"], "2.0")
+        self.assertFalse(data["secrets_included"])
 
     def test_06_google_registration_endpoint(self):
         """Test registering through /v1/auth/register with Google account details."""

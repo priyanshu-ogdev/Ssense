@@ -15,16 +15,25 @@
 
 x-slm-common: &slm-common
   restart: unless-stopped
+  networks:
+    default:
+      aliases:
+        - slm-server
   expose:
     - "8000"
   ports:
-    - "8000:8000"
+    # Bind strictly to loopback so external traffic goes through Nginx/tunnel.
+    - "127.0.0.1:8000:8000"
+  security_opt:
+    - no-new-privileges:true
   env_file:
     - .env
   volumes:
+    # Production containers run the code COPY'd into the image (no host .:/app:rw
+    # bind-mount, which would expose .env / host files for in-container writes).
+    # For local live-reload dev, add `.:/app:rw` in a gitignored docker-compose.override.yml.
     # Read-write mount for models so ensure_models_exist() can auto-download and persist
     &slm-common-volumes
-    - .:/app:rw
     - ../../ml/models:/app/models:rw
     - ../../libs/contracts/schemas:/app/schemas:ro
     # HuggingFace cache mount prevents redownloading base weights across container restarts.
@@ -77,6 +86,10 @@ x-slm-common: &slm-common
 x-nginx-common: &nginx-common
   image: nginx:1.27-alpine
   restart: unless-stopped
+  security_opt:
+    - no-new-privileges:true
+  mem_limit: 256m
+  cpus: 1.0
   ports:
     - "80:80"
     - "443:443"
@@ -102,14 +115,36 @@ services:
     image: redis:7.4-alpine
     container_name: ssense-redis
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 512m
+    cpus: 1.0
+    environment:
+      # Set SSENSE_REDIS_PASSWORD in .env (and match it in SSENSE_REDIS_URL:
+      # redis://:<password>@ssense-redis:6379/0) to enable Redis AUTH.
+      - SSENSE_REDIS_PASSWORD=${SSENSE_REDIS_PASSWORD:-}
     # No host port published — only reachable from other containers on this
     # compose network. Persist to a named volume so limits/nonces survive
-    # container restarts (not just process restarts).
-    command: [ "redis-server", "--appendonly", "yes", "--maxmemory", "256mb", "--maxmemory-policy", "allkeys-lru" ]
+    # container restarts (not just process restarts). Use `noeviction` so
+    # active rate-limit and HMAC nonce keys are never silently dropped.
+    command:
+      - sh
+      - -c
+      - |
+        if [ -n "$$SSENSE_REDIS_PASSWORD" ]; then
+          exec redis-server --appendonly yes --maxmemory 256mb --maxmemory-policy noeviction --requirepass "$$SSENSE_REDIS_PASSWORD"
+        else
+          echo "WARNING: SSENSE_REDIS_PASSWORD is not set; starting Redis without --requirepass on internal compose network." >&2
+          exec redis-server --appendonly yes --maxmemory 256mb --maxmemory-policy noeviction
+        fi
     volumes:
       - redis-data:/data
     healthcheck:
-      test: [ "CMD", "redis-cli", "ping" ]
+      test:
+        [
+          "CMD-SHELL",
+          "if [ -n \"$$SSENSE_REDIS_PASSWORD\" ]; then REDISCLI_AUTH=\"$$SSENSE_REDIS_PASSWORD\" redis-cli ping; else redis-cli ping; fi | grep -q PONG",
+        ]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -126,6 +161,8 @@ services:
       context: .
       dockerfile: Dockerfile.gpu
     container_name: ssense-slm-server-gpu
+    mem_limit: ${SSENSE_GPU_MEM_LIMIT:-32g}
+    cpus: ${SSENSE_GPU_CPUS:-8.0}
     # SOTA FIX: Shared memory is absolutely critical for vLLM/PyTorch tensor
     # operations. Default Docker shm_size (64MB) causes vLLM to instantly
     # "Bus error (core dumped)".
@@ -217,6 +254,8 @@ services:
       context: .
       dockerfile: Dockerfile.jetson
     container_name: ssense-slm-server-jetson
+    mem_limit: ${SSENSE_JETSON_MEM_LIMIT:-28g}
+    cpus: ${SSENSE_JETSON_CPUS:-8.0}
     shm_size: '4gb'
     depends_on:
       redis:
@@ -282,6 +321,8 @@ services:
       context: .
       dockerfile: Dockerfile.cpu
     container_name: ssense-slm-server-cpu
+    mem_limit: ${SSENSE_CPU_MEM_LIMIT:-32g}
+    cpus: ${SSENSE_CPU_CPUS:-8.0}
     shm_size: '8gb'
     depends_on:
       redis:
@@ -330,14 +371,19 @@ services:
   #   Set CLOUDFLARE_TUNNEL_TOKEN in your .env file
   # ─────────────────────────────────────────────────────────────
   tunnel:
-    image: cloudflare/cloudflared:latest
+    image: cloudflare/cloudflared:2025.2.1
     restart: unless-stopped
     profiles: [ "tunnel", "jetson-tunnel", "gpu-tunnel", "cpu-tunnel" ]
     container_name: ssense-cloudflared-tunnel
-    network_mode: host
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 256m
+    cpus: 0.5
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     environment:
       - TUNNEL_TOKEN=${CLOUDFLARE_TUNNEL_TOKEN:-}
-    command: ${CLOUDFLARE_TUNNEL_CMD:-tunnel --no-autoupdate --url http://127.0.0.1:8000}
+    command: ${CLOUDFLARE_TUNNEL_CMD:-tunnel --no-autoupdate --url http://slm-server:8000}
 
 volumes:
   # Redis is a rate-limit/nonce cache only (see redis_limiter.py) — safe to

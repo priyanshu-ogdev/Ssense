@@ -91,17 +91,18 @@ class Paths:
     def resolve_model_path(cls, model_arg: Optional[Union[str, Path]], default_name: str) -> Path:
         """
         Resolves model paths across Linux environments using multi-tier fallback.
-        
-        Args:
-            model_arg: User/CLI argument (e.g. '../models/audit-model-final' or 'audit-model-final')
-            default_name: Default subdirectory under ml/models/ if model_arg is None
+        Preserves absolute POSIX/Windows local paths verbatim if missing (so callers
+        raise FileNotFoundError instead of falling back to HFValidationError), and
+        preserves HuggingFace 'namespace/repo' IDs when not present locally.
         """
         target = str(model_arg).strip() if model_arg else default_name
 
-        # If it's already an absolute path and exists, return immediately
+        # If it's already an absolute path (POSIX '/...' or Windows drive), return directly
+        # whether or not it exists, so downstream validation raises FileNotFoundError cleanly.
         p = Path(target)
-        if p.is_absolute() and p.exists():
-            return p.resolve()
+        is_posix_abs = target.startswith("/")
+        if p.is_absolute() or is_posix_abs:
+            return p.resolve() if p.exists() else p
 
         # Search candidates in strict order of resolution
         search_candidates = [
@@ -121,6 +122,15 @@ class Paths:
         for candidate in search_candidates:
             if candidate.exists():
                 return candidate
+
+        # Preserve valid HuggingFace Hub repo IDs (exactly one '/', no leading '.', no '\')
+        if (
+            "/" in target
+            and target.count("/") == 1
+            and not target.startswith(".")
+            and "\\" not in target
+        ):
+            return Path(target)
 
         # Return default target under models dir if not found (downstream will report missing path)
         return (cls.MODELS_DIR / Path(target).name).resolve()

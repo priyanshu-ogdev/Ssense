@@ -33,7 +33,7 @@ import json
 import sys
 import time
 from pathlib import Path
-from typing import Any, Dict, Optional, Tuple
+from typing import Any, Dict, Optional, Set, Tuple
 
 if hasattr(sys.stdout, "reconfigure"):
     try:
@@ -100,57 +100,69 @@ class AuditStore:
     async def initialize(self) -> None:
         if self._db is not None:
             return
-        self._db_path.parent.mkdir(parents=True, exist_ok=True)
-        self._db = await aiosqlite.connect(self._db_path)
-        self._db.row_factory = aiosqlite.Row
+        async with self._write_lock:
+            if self._db is not None:
+                return
+            self._db_path.parent.mkdir(parents=True, exist_ok=True)
+            db = await aiosqlite.connect(self._db_path)
+            db.row_factory = aiosqlite.Row
 
-        await self._db.executescript("""
-            PRAGMA journal_mode = WAL;
-            PRAGMA synchronous  = NORMAL;
-            PRAGMA busy_timeout = 5000;
-            PRAGMA cache_size   = -16000;
+            await db.executescript("""
+                PRAGMA journal_mode = WAL;
+                PRAGMA synchronous  = NORMAL;
+                PRAGMA busy_timeout = 5000;
+                PRAGMA cache_size   = -16000;
 
-            CREATE TABLE IF NOT EXISTS audit_cache (
-                domain_key   TEXT    PRIMARY KEY,
-                domain_raw   TEXT    NOT NULL,
-                report_json  TEXT    NOT NULL,
-                chat_context TEXT    NOT NULL DEFAULT '',
-                trust_score  INTEGER NOT NULL DEFAULT 50,
-                policy_hash  TEXT    NOT NULL DEFAULT '',
-                policy_url   TEXT    NOT NULL DEFAULT '',
-                created_at   INTEGER NOT NULL,
-                updated_at   INTEGER NOT NULL,
-                audit_count  INTEGER NOT NULL DEFAULT 1
-            );
+                CREATE TABLE IF NOT EXISTS audit_cache (
+                    domain_key   TEXT    PRIMARY KEY,
+                    domain_raw   TEXT    NOT NULL,
+                    report_json  TEXT    NOT NULL,
+                    chat_context TEXT    NOT NULL DEFAULT '',
+                    trust_score  INTEGER NOT NULL DEFAULT 50,
+                    audit_status TEXT    NOT NULL DEFAULT 'complete',
+                    policy_hash  TEXT    NOT NULL DEFAULT '',
+                    policy_url   TEXT    NOT NULL DEFAULT '',
+                    created_at   INTEGER NOT NULL,
+                    updated_at   INTEGER NOT NULL,
+                    audit_count  INTEGER NOT NULL DEFAULT 1
+                );
 
-            -- Migrate: add columns that might not exist in an older DB
-            -- (SQLite ignores "duplicate column" errors via IF NOT EXISTS)
-            CREATE INDEX IF NOT EXISTS idx_updated_at ON audit_cache (updated_at);
-        """)
+                -- Migrate: add columns that might not exist in an older DB
+                -- (SQLite ignores "duplicate column" errors via IF NOT EXISTS)
+                CREATE INDEX IF NOT EXISTS idx_updated_at ON audit_cache (updated_at);
+            """)
 
-        # Best-effort column migrations for existing databases
-        for col, definition in [
-            ("chat_context", "TEXT NOT NULL DEFAULT ''"),
-            ("policy_url",   "TEXT NOT NULL DEFAULT ''"),
-        ]:
-            try:
-                await self._db.execute(f"ALTER TABLE audit_cache ADD COLUMN {col} {definition}")
-            except Exception:
-                pass   # column already exists
+            # Best-effort column migrations for existing databases
+            for col, definition in [
+                ("chat_context", "TEXT NOT NULL DEFAULT ''"),
+                ("policy_url",   "TEXT NOT NULL DEFAULT ''"),
+                ("audit_status", "TEXT NOT NULL DEFAULT 'complete'"),
+            ]:
+                try:
+                    await db.execute(f"ALTER TABLE audit_cache ADD COLUMN {col} {definition}")
+                except Exception:
+                    pass   # column already exists
 
-        await self._db.commit()
-        # Populate in-memory set of known domains for instant O(1) matching
-        cur = await self._db.execute("SELECT domain_key FROM audit_cache")
-        rows = await cur.fetchall()
-        self._known_domains = {r["domain_key"] for r in rows}
-        self._prune_task = asyncio.create_task(self._background_pruner())
-        print(f"✅ [AuditStore] Persistent cache initialised ({len(self._known_domains)} domains) → {self._db_path}")
+            await db.commit()
+            # Populate in-memory set of known domains for instant O(1) matching
+            cur = await db.execute("SELECT domain_key FROM audit_cache")
+            rows = await cur.fetchall()
+            self._known_domains = {r["domain_key"] for r in rows}
+            self._db = db
+            self._prune_task = asyncio.create_task(self._background_pruner())
+            print(f"✅ [AuditStore] Persistent cache initialised ({len(self._known_domains)} domains) → {self._db_path}")
 
     async def close(self) -> None:
         if self._prune_task:
             self._prune_task.cancel()
+            try:
+                await self._prune_task
+            except asyncio.CancelledError:
+                pass
+            self._prune_task = None
         if self._db:
             await self._db.close()
+            self._db = None
 
     # ── Public read (Lock-free concurrent readers under WAL mode) ─────────
     async def get(
@@ -178,7 +190,10 @@ class AuditStore:
             return None
 
         age = _now() - row["updated_at"]
-        hash_match = policy_hash and row["policy_hash"] and policy_hash == row["policy_hash"]
+        # Explicit policy_hash mismatch means policy text changed -> cache miss.
+        if policy_hash and policy_hash != row["policy_hash"]:
+            return None
+        hash_match = bool(policy_hash and row["policy_hash"] and policy_hash == row["policy_hash"])
 
         if not hash_match and age > AUDIT_TTL_SECONDS:
             return None
@@ -189,6 +204,16 @@ class AuditStore:
             await self.delete(key)
             return None
 
+        row_status = row["audit_status"] if "audit_status" in row.keys() else "complete"
+        if (
+            not isinstance(report, dict)
+            or report.get("dpdp_trust_score") is None
+            or report.get("audit_status") not in (None, "complete")
+            or row_status != "complete"
+        ):
+            await self.delete(key)
+            return None
+
         meta = {
             "source":       "persistent_cache" + (":hash_match" if hash_match else ""),
             "cached_at":    row["updated_at"],
@@ -196,6 +221,7 @@ class AuditStore:
             "audit_count":  row["audit_count"],
             "policy_url":   row["policy_url"],
             "chat_context": row["chat_context"],
+            "audit_status": row_status,
         }
         return report, meta
 
@@ -241,9 +267,33 @@ class AuditStore:
         chat_context: str,
         policy_url: str = "",
     ) -> None:
-        """Upsert an audit result. Raw policy text is NOT a parameter here."""
+        """Upsert a complete audit result. Raw policy text is NOT a parameter here."""
+        if not isinstance(report, dict):
+            raise ValueError(f"Refusing to cache non-dict audit report for '{domain}'.")
+        audit_status = report.get("audit_status")
+        raw_score = report.get("dpdp_trust_score")
+        if audit_status is not None and audit_status != "complete":
+            raise ValueError(
+                f"Refusing to cache non-complete audit for '{domain}' "
+                f"(audit_status={audit_status!r}, dpdp_trust_score={raw_score!r})."
+            )
+        if raw_score is None or isinstance(raw_score, bool):
+            raise ValueError(
+                f"Refusing to cache audit with invalid dpdp_trust_score for '{domain}' "
+                f"(audit_status={audit_status!r}, dpdp_trust_score={raw_score!r})."
+            )
+        try:
+            trust_score = int(raw_score)
+        except (TypeError, ValueError) as exc:
+            raise ValueError(
+                f"Refusing to cache audit with non-numeric dpdp_trust_score for '{domain}': {raw_score!r}"
+            ) from exc
+        if not (0 <= trust_score <= 100):
+            raise ValueError(
+                f"Refusing to cache audit with out-of-range dpdp_trust_score for '{domain}': {trust_score}"
+            )
+        persisted_status = "complete"
         key         = _normalise(domain)
-        trust_score = int(report.get("dpdp_trust_score", 50))
         report_json = json.dumps(report)
         now         = _now()
 
@@ -256,43 +306,49 @@ class AuditStore:
                               report_json  = ?,
                               chat_context = ?,
                               trust_score  = ?,
+                              audit_status = ?,
                               policy_hash  = ?,
                               policy_url   = ?,
                               updated_at   = ?,
                               audit_count  = audit_count + 1
                         WHERE domain_key  = ?""",
-                    (domain, report_json, chat_context, trust_score,
+                    (domain, report_json, chat_context, trust_score, persisted_status,
                      policy_hash, policy_url, now, key),
                 )
             else:
                 await self._db.execute(
                     """INSERT INTO audit_cache
                            (domain_key, domain_raw, report_json, chat_context,
-                            trust_score, policy_hash, policy_url,
+                            trust_score, audit_status, policy_hash, policy_url,
                             created_at, updated_at, audit_count)
-                       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1)""",
-                    (key, domain, report_json, chat_context, trust_score,
+                       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)""",
+                    (key, domain, report_json, chat_context, trust_score, persisted_status,
                      policy_hash, policy_url, now, now),
                 )
             await self._db.commit()
 
-        # Update hot memory cache and known domains set
+        # Update hot memory cache and known domains set (evict stale chat_context if cleared)
         self._known_domains.add(key)
         if chat_context:
+            if key not in self._chat_context_cache and len(self._chat_context_cache) >= 500:
+                oldest_key = min(self._chat_context_cache.keys(), key=lambda k: self._chat_context_cache[k][1])
+                self._chat_context_cache.pop(oldest_key, None)
             self._chat_context_cache[key] = (chat_context, now)
+        else:
+            self._chat_context_cache.pop(key, None)
 
-        print(f"💾 [AuditStore] Saved audit for {key} (score={trust_score})")
+        print(f"💾 [AuditStore] Saved audit for {key} (score={trust_score}, status={persisted_status})")
 
     async def delete(self, domain: str) -> bool:
         await self._ensure_db()
         key = _normalise(domain)
-        self._chat_context_cache.pop(key, None)
-        self._known_domains.discard(key)
         async with self._write_lock:
             cur = await self._db.execute(
                 "DELETE FROM audit_cache WHERE domain_key = ?", (key,)
             )
             await self._db.commit()
+            self._chat_context_cache.pop(key, None)
+            self._known_domains.discard(key)
         return cur.rowcount > 0
 
     async def stats(self) -> Dict[str, Any]:
@@ -331,10 +387,17 @@ class AuditStore:
             try:
                 threshold = _now() - AUDIT_TTL_SECONDS
                 async with self._write_lock:
+                    cur_keys = await self._db.execute(
+                        "SELECT domain_key FROM audit_cache WHERE updated_at <= ?", (threshold,)
+                    )
+                    expired_keys = [r["domain_key"] for r in await cur_keys.fetchall()]
                     cur = await self._db.execute(
                         "DELETE FROM audit_cache WHERE updated_at <= ?", (threshold,)
                     )
                     await self._db.commit()
+                for ek in expired_keys:
+                    self._known_domains.discard(ek)
+                    self._chat_context_cache.pop(ek, None)
                 if cur.rowcount:
                     print(f"🧹 [AuditStore] Pruned {cur.rowcount} expired record(s)")
             except asyncio.CancelledError:

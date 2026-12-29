@@ -1,0 +1,190 @@
+{
+  "server_sha256": {
+    "main.py": "660f96332ce5e6fdd3cb558f043e081733756d46bedf6aa416c95d0b9235f5a6",
+    "security.py": "fcab2af91f3508c54a5b08fd10411302fb80a88cec194b0e0e0c8514cf571a94",
+    "audit_corrector.py": "e93b57a06f3e9c433b95c203082d52eaa95798ddbb8b0c71e2e6299f6cabd6d6",
+    "engine.py": "ece83753ecbadd52de0b689b5bf796ef8a94e78cbeb562da063445b1d8e711ae"
+  },
+  "adapter_manifest": {
+    "variant": "adapter",
+    "coverage": "production",
+    "base": "ml/models/base/Qwen2.5-7B-Instruct",
+    "adapter": "ml/models/audit-model-final-adapter",
+    "merge_adapter": true,
+    "max_length": 4096,
+    "max_new_tokens": 1024,
+    "max_chunks": 1,
+    "chunk_size": 2800,
+    "chunk_overlap": 2,
+    "script": "54cc11405c9dcc8c4fed92dbed15197bb08775f092be83bcf28e4f0fe7f91145",
+    "server": {
+      "main.py": "ae5eb74ec305237e7457c974b7a1601be5cbdfbf1817ddfb031ec9866f1b3f9b",
+      "security.py": "37e3d00fa964f16447449ee288aa039201fa917e2f1408b661bf4076b43ca5b5",
+      "audit_corrector.py": "6315b3ba301f8452b4a3c1ca8e19df557e8c7e8dde77741d5856b8428fd49d35",
+      "engine.py": "614c05c0b7bfe4d4dea596b7c0a4f9d30ac2b24a957927d397089d6ad563b766",
+      "dpdp_schema.json": "155430015b0d7fd4fccbd36c5d937cae548540f61ca863c926aabc9b6eeaed58"
+    },
+    "policies": {
+      "p001.txt": "52832d3603b7164b7eba5055c86f151b08e8e6a9556c21cbc9fe1a3b54fc56ce",
+      "p002.txt": "cba1400930d3888d28721bfcca9b55d42ab9e9de19f3ce218ff82aaee6b5b856",
+      "p003.txt": "b2c658ffea51ea0c48eadf1250d6de1f97bb692c24e45cd8a65062bacff239fd",
+      "p004.txt": "84d90ba8a330703f455d5c917ff10600f4472e2b98ace40de08ccb5f48782b56",
+      "p005.txt": "b41756baf145213c63d8dbc984a098be8cb1d4592957bcb3809b8ee4e344f2dd",
+      "p006.txt": "74cc4fd953df3bf0aae381dff8d5044a40d2477488165ed89feba36fd8825f2a",
+      "p007.txt": "aabba6d807d09ec78f81883f34f75967c72960348027a5d56b71780f7fa0ade7",
+      "p008.txt": "a5890eea77c6cc00a1783d11aecd6c2844dbb654d8a9771479987ca874108166",
+      "p009.txt": "4588457563d6406137c2f9a90c45a622f04f5d921ca6e75a1674ba2cd8161ff0",
+      "p010.txt": "0e1bb3f7bc7b322dba40eafad7995839b848242ac672bcc03d1bc171adf970fb",
+      "p011.txt": "1aa18a40eae5a754a45368f4fed78997b7255c4ee481c30e5f5a2330a1461ea0",
+      "p012.txt": "24bfa13177b2cd5bfc7de26c1f1d9b9bbc8a73be9d74c5c2ca762f5b81c070a8",
+      "p013.txt": "49cac3727267a555402d55a09cbdf2bea7a403a7973b71aa1db918699bdefabb",
+      "p014.txt": "0b6b41e73da6a65f14f96a63398e82742a007e75d5a252d7c9a8acba2680d27b",
+      "p015.txt": "9007c3203d6ad38fef82904566a55f0c9a6debf84ac7159f357a4d56710ce7fb",
+      "p016.txt": "d27cc87bfc185974178d0c954984f332ea989dc21223152b751502ea7ab4809e",
+      "p017.txt": "1fca3f5d1ccb78706254a089625e73f452555dddcf7c28c2dab6fd4280395d88",
+      "p018.txt": "e73fe37eb8cc4be79404bfded91e1f2016d85e85942af23248cbdfeb0a4568ea",
+      "p019.txt": "29e06df0ab6cead25167dfe51f486657ef2310f8c8b9581cee3b0bf07b6ad9d7",
+      "p020.txt": "46c533a5c264e19fbbf7936b415fbaf40941c6a2cf6ef2248fea0d5049b76500",
+      "p021.txt": "b0394f1e6c981b98d88f4ca3bc1077443de44abfeac6e1155efa5ce96b50601b",
+      "p022.txt": "4572d072af11792b22d34a86ac5403792468342d96c670ab1e136672d7668573",
+      "p023.txt": "878f980b6e6b0c4baeb2fd9da60f5a7087648ae06dcad6effaf53a3c8a5ab1a8",
+      "p024.txt": "73d4812798928549f5cc182f65ab502eb8286b98f121e06aa529a00711917d8b",
+      "p025.txt": "fa42b7293a951564d20097ec0a8f89c6c907dd0709e701fd894762b602df27b1",
+      "p026.txt": "6f2c1dd9578ec51d0a0f1b54c4f8f6efaea85c15d46bd290023645c254f29753",
+      "p027.txt": "532a7cb86e8679cb8a836eac97d2d390587cabca16406943dbd915fd68d2ee6b",
+      "p028.txt": "e67829f60a9dc42b28eeb0bb4e4f4d62e4351e75e103c79fcc9fbadde8b927b5",
+      "p029.txt": "92e63e9d46afda036d0453d7ef50df71ba05f2802076eb32ed76f006c91c258a",
+      "p030.txt": "7d9ef0771ede80b03fd1fbe714b78925de7ab7d74eb90e88ba720264b6c457cb"
+    },
+    "torch": "2.14.1+cu126",
+    "gpu": "NVIDIA GeForce RTX 3060",
+    "adapter_sha": "c4bb1e6d4a230d47b3ccfea5946047d3c93353e3cbc4b080569d829517bfc579"
+  },
+  "base_manifest": {
+    "variant": "base",
+    "coverage": "production",
+    "base": "ml/models/base/Qwen2.5-7B-Instruct",
+    "adapter": null,
+    "merge_adapter": false,
+    "max_length": 4096,
+    "max_new_tokens": 1024,
+    "max_chunks": 1,
+    "chunk_size": 2800,
+    "chunk_overlap": 2,
+    "script": "54cc11405c9dcc8c4fed92dbed15197bb08775f092be83bcf28e4f0fe7f91145",
+    "server": {
+      "main.py": "ae5eb74ec305237e7457c974b7a1601be5cbdfbf1817ddfb031ec9866f1b3f9b",
+      "security.py": "37e3d00fa964f16447449ee288aa039201fa917e2f1408b661bf4076b43ca5b5",
+      "audit_corrector.py": "6315b3ba301f8452b4a3c1ca8e19df557e8c7e8dde77741d5856b8428fd49d35",
+      "engine.py": "614c05c0b7bfe4d4dea596b7c0a4f9d30ac2b24a957927d397089d6ad563b766",
+      "dpdp_schema.json": "155430015b0d7fd4fccbd36c5d937cae548540f61ca863c926aabc9b6eeaed58"
+    },
+    "policies": {
+      "p001.txt": "52832d3603b7164b7eba5055c86f151b08e8e6a9556c21cbc9fe1a3b54fc56ce",
+      "p002.txt": "cba1400930d3888d28721bfcca9b55d42ab9e9de19f3ce218ff82aaee6b5b856",
+      "p003.txt": "b2c658ffea51ea0c48eadf1250d6de1f97bb692c24e45cd8a65062bacff239fd",
+      "p004.txt": "84d90ba8a330703f455d5c917ff10600f4472e2b98ace40de08ccb5f48782b56",
+      "p005.txt": "b41756baf145213c63d8dbc984a098be8cb1d4592957bcb3809b8ee4e344f2dd",
+      "p006.txt": "74cc4fd953df3bf0aae381dff8d5044a40d2477488165ed89feba36fd8825f2a",
+      "p007.txt": "aabba6d807d09ec78f81883f34f75967c72960348027a5d56b71780f7fa0ade7",
+      "p008.txt": "a5890eea77c6cc00a1783d11aecd6c2844dbb654d8a9771479987ca874108166",
+      "p009.txt": "4588457563d6406137c2f9a90c45a622f04f5d921ca6e75a1674ba2cd8161ff0",
+      "p010.txt": "0e1bb3f7bc7b322dba40eafad7995839b848242ac672bcc03d1bc171adf970fb",
+      "p011.txt": "1aa18a40eae5a754a45368f4fed78997b7255c4ee481c30e5f5a2330a1461ea0",
+      "p012.txt": "24bfa13177b2cd5bfc7de26c1f1d9b9bbc8a73be9d74c5c2ca762f5b81c070a8",
+      "p013.txt": "49cac3727267a555402d55a09cbdf2bea7a403a7973b71aa1db918699bdefabb",
+      "p014.txt": "0b6b41e73da6a65f14f96a63398e82742a007e75d5a252d7c9a8acba2680d27b",
+      "p015.txt": "9007c3203d6ad38fef82904566a55f0c9a6debf84ac7159f357a4d56710ce7fb",
+      "p016.txt": "d27cc87bfc185974178d0c954984f332ea989dc21223152b751502ea7ab4809e",
+      "p017.txt": "1fca3f5d1ccb78706254a089625e73f452555dddcf7c28c2dab6fd4280395d88",
+      "p018.txt": "e73fe37eb8cc4be79404bfded91e1f2016d85e85942af23248cbdfeb0a4568ea",
+      "p019.txt": "29e06df0ab6cead25167dfe51f486657ef2310f8c8b9581cee3b0bf07b6ad9d7",
+      "p020.txt": "46c533a5c264e19fbbf7936b415fbaf40941c6a2cf6ef2248fea0d5049b76500",
+      "p021.txt": "b0394f1e6c981b98d88f4ca3bc1077443de44abfeac6e1155efa5ce96b50601b",
+      "p022.txt": "4572d072af11792b22d34a86ac5403792468342d96c670ab1e136672d7668573",
+      "p023.txt": "878f980b6e6b0c4baeb2fd9da60f5a7087648ae06dcad6effaf53a3c8a5ab1a8",
+      "p024.txt": "73d4812798928549f5cc182f65ab502eb8286b98f121e06aa529a00711917d8b",
+      "p025.txt": "fa42b7293a951564d20097ec0a8f89c6c907dd0709e701fd894762b602df27b1",
+      "p026.txt": "6f2c1dd9578ec51d0a0f1b54c4f8f6efaea85c15d46bd290023645c254f29753",
+      "p027.txt": "532a7cb86e8679cb8a836eac97d2d390587cabca16406943dbd915fd68d2ee6b",
+      "p028.txt": "e67829f60a9dc42b28eeb0bb4e4f4d62e4351e75e103c79fcc9fbadde8b927b5",
+      "p029.txt": "92e63e9d46afda036d0453d7ef50df71ba05f2802076eb32ed76f006c91c258a",
+      "p030.txt": "7d9ef0771ede80b03fd1fbe714b78925de7ab7d74eb90e88ba720264b6c457cb"
+    },
+    "torch": "2.14.1+cu126",
+    "gpu": "NVIDIA GeForce RTX 3060"
+  },
+  "smoke_9gb": {
+    "policies": 2,
+    "details": [
+      {
+        "policy": "prac01.txt",
+        "seconds": 278.43,
+        "prompt_tokens": 1138,
+        "new_tokens": 62,
+        "truncated": false
+      },
+      {
+        "policy": "prac02.txt",
+        "seconds": 194.88,
+        "prompt_tokens": 1034,
+        "new_tokens": 52,
+        "truncated": false
+      }
+    ]
+  },
+  "smoke_8gb_nvidia_smi": {
+    "timing_txt": "WALL_SEC=353.73 EXIT=0",
+    "samples": 171,
+    "vram_used_mib": {
+      "min": 660.0,
+      "avg": 9009.5,
+      "max": 9617.0
+    },
+    "vram_free_mib": {
+      "min": 2497.0
+    },
+    "gpu_util_pct": {
+      "avg": 9.0,
+      "max": 69.0
+    }
+  },
+  "run1_adapter_latency_sec": {
+    "min": 317.41,
+    "median": 346.01,
+    "mean": 383.63,
+    "p95": 536.06,
+    "max": 548.63
+  },
+  "run1_adapter_tokens": {
+    "prompt": {
+      "min": 1750,
+      "mean": 1871.9,
+      "max": 1981
+    },
+    "new": {
+      "min": 20,
+      "mean": 127.3,
+      "max": 403
+    }
+  },
+  "run1_base_latency_sec": {
+    "min": 15.25,
+    "median": 72.78,
+    "mean": 91.52,
+    "p95": 219.47,
+    "max": 276.8
+  },
+  "run1_base_tokens": {
+    "prompt": {
+      "min": 1750,
+      "mean": 1871.9,
+      "max": 1981
+    },
+    "new": {
+      "min": 20,
+      "mean": 122.2,
+      "max": 375
+    }
+  }
+}

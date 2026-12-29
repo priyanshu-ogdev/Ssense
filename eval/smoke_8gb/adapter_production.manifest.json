@@ -1,0 +1,20 @@
+{
+ "variant": "adapter",
+ "coverage": "production",
+ "base": "ml/models/base/Qwen2.5-7B-Instruct",
+ "adapter": "ml/models/audit-model-final-adapter",
+ "script": "120b2d84f66e76f5ee20b18b682fb257fb26f50ad3a86de12290007b364645f4",
+ "server": {
+  "main.py": "8e993917cbc2ef1b08df29ca7f324d69a52be6a052e585a4009288b301df078e",
+  "security.py": "c790b8e38c93a5c4f6f36c8b500d6d9347c7f14e860afcd98eb1876f67d736ad",
+  "audit_corrector.py": "678a79f9e6051ae701ac88aeb33ed7c3401c8e83aec506e8195532c36ee0623a",
+  "engine.py": "a5e6af7e6d46f4672de00da62e8bae64d44ae52533f79f7aaeac217fb5fdeeed",
+  "dpdp_schema.json": "155430015b0d7fd4fccbd36c5d937cae548540f61ca863c926aabc9b6eeaed58"
+ },
+ "policies": {
+  "prac02.txt": "3c54a205b0675686aab526c9f815fb3565e97af8e15e6b44d4c99e7fbbd7f7f3"
+ },
+ "torch": "2.14.1+cu126",
+ "gpu": "NVIDIA GeForce RTX 3060",
+ "adapter_sha": "c4bb1e6d4a230d47b3ccfea5946047d3c93353e3cbc4b080569d829517bfc579"
+}

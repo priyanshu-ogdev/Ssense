@@ -17,20 +17,22 @@ from typing import Dict, List, Optional, Tuple
 
 MAX_TURNS_PER_SESSION = 5
 SESSION_TTL_SECONDS = 30 * 60  # 30 minutes
+MAX_USER_ID_LEN = 128
+MAX_DOMAIN_LEN = 253
 
 
 class UserDomainSession:
     def __init__(self, user_id: str, domain: str):
-        self.user_id = user_id
-        self.domain = domain
+        self.user_id = user_id.strip()[:MAX_USER_ID_LEN]
+        self.domain = domain.strip().lower()[:MAX_DOMAIN_LEN]
         self.turns: List[Tuple[str, str]] = []  # List of (user_prompt, assistant_response)
-        self.last_active = time.time()
+        self.last_active = time.monotonic()
 
     def touch(self) -> None:
-        self.last_active = time.time()
+        self.last_active = time.monotonic()
 
     def is_expired(self, now: Optional[float] = None) -> bool:
-        current = now if now is not None else time.time()
+        current = now if now is not None else time.monotonic()
         return (current - self.last_active) > SESSION_TTL_SECONDS
 
     def add_turn(self, user_prompt: str, assistant_response: str) -> None:
@@ -64,11 +66,12 @@ class MultiUserSessionManager:
 
     @staticmethod
     def _make_key(user_id: str, domain: str) -> str:
-        d = domain.strip().lower()
+        u = user_id.strip()[:MAX_USER_ID_LEN]
+        d = domain.strip().lower()[:MAX_DOMAIN_LEN]
         for pfx in ("www.", "en.", "m.", "app."):
             if d.startswith(pfx):
                 d = d[len(pfx):]
-        return f"{user_id.strip()}::{d}"
+        return f"{u}::{d}"
 
     async def get_history(self, user_id: str, domain: str) -> List[Tuple[str, str]]:
         key = self._make_key(user_id, domain)
@@ -94,7 +97,7 @@ class MultiUserSessionManager:
 
     async def record_turn(self, user_id: str, domain: str, user_prompt: str, assistant_response: str) -> None:
         key = self._make_key(user_id, domain)
-        now = time.time()
+        now = time.monotonic()
         async with self._lock:
             # Check capacity and lazy prune if near ceiling
             if len(self._sessions) >= self._max_sessions:
@@ -119,7 +122,7 @@ class MultiUserSessionManager:
             self._sessions.pop(key, None)
 
     async def cleanup_expired(self) -> int:
-        now = time.time()
+        now = time.monotonic()
         async with self._lock:
             expired = [k for k, s in self._sessions.items() if s.is_expired(now)]
             for k in expired:

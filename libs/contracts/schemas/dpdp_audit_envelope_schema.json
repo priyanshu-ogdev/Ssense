@@ -1,0 +1,169 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Ssense Post-Pipeline Audit Envelope Schema",
+  "type": "object",
+  "description": "Post-pipeline API and multi-layer audit envelope contract extending the raw SLM output with nullable failure/partial scores, audit_status, coverage metadata, layer provenance, rule_id, quote_match_mode, and optional explainability attributions.",
+  "properties": {
+    "global_legal_reasoning": {
+      "type": "string",
+      "description": "Aggregated legal reasoning summarizing affirmative findings and audit coverage."
+    },
+    "audit_status": {
+      "type": "string",
+      "enum": ["complete", "partial", "failed", "clean", "insufficient_content"],
+      "description": "Operational completion status of the audit pipeline."
+    },
+    "coverage": {
+      "type": "object",
+      "description": "Telemetry describing how much of the source policy text was evaluated.",
+      "properties": {
+        "policy_chars": { "type": ["integer", "null"], "minimum": 0 },
+        "evaluated_chars": { "type": ["integer", "null"], "minimum": 0 },
+        "coverage_pct_of_policy": { "type": ["number", "null"], "minimum": 0, "maximum": 100 },
+        "buckets_evaluated": { "type": ["integer", "null"], "minimum": 0 },
+        "truncated": { "type": "boolean" }
+      },
+      "additionalProperties": true
+    },
+    "sources": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Detection layers contributing to this envelope (e.g., slm, scl_regex, statutory_engine)."
+    },
+    "layer_reports": {
+      "type": "object",
+      "description": "Optional per-layer diagnostic summaries.",
+      "additionalProperties": true
+    },
+    "violations": {
+      "type": "array",
+      "minItems": 0,
+      "items": {
+        "type": "object",
+        "properties": {
+          "step_1_active_claim_analysis": { "type": "string" },
+          "step_2_statute_match": { "type": "string" },
+          "omission_check": { "type": "boolean" },
+          "step_3_semantic_justification": { "type": "string" },
+          "statute_reference": { "type": "string" },
+          "violation_type": {
+            "type": "string",
+            "enum": [
+              "PURPOSE_LIMITATION_VIOLATION",
+              "CONSENT_NOT_FREE_OR_SPECIFIC",
+              "LEGITIMATE_USES_ABUSE",
+              "NOTICE_INADEQUATE",
+              "DATA_RETENTION_LIMIT_EXCEEDED",
+              "ERASURE_NOTICE_PERIOD_VIOLATION",
+              "LOG_RETENTION_MANDATE_VIOLATION",
+              "CHILD_CONSENT_VIOLATION",
+              "SECURITY_SAFEGUARDS_MISSING",
+              "GRIEVANCE_REDRESSAL_INADEQUATE",
+              "BREACH_NOTIFICATION_FAILURE",
+              "PROCESSOR_ACCOUNTABILITY_VIOLATION",
+              "SDF_OBLIGATIONS_MISSING",
+              "SDF_DATA_LOCALIZATION_VIOLATION",
+              "CROSS_BORDER_TRANSFER_VIOLATION",
+              "CONSENT_MANAGER_OBSTRUCTION",
+              "LANGUAGE_ACCESSIBILITY",
+              "ALGORITHMIC_PROFILING_SDF",
+              "RIGHTS_IMPLEMENTATION_VIOLATION",
+              "DATA_ACCURACY_COMPLETENESS_VIOLATION",
+              "BOARD_COMPLIANCE_VIOLATION",
+              "PENALTY_AVOIDANCE",
+              "APPEAL_PROCESS_VIOLATION",
+              "SCOPE_APPLICATION_EVASION",
+              "ILLEGAL_EXEMPTION_CLAIM",
+              "CONSENT_MECHANICS_VIOLATION"
+            ]
+          },
+          "evidence_quote": { "type": "string", "minLength": 1 },
+          "network_action": {
+            "type": "string",
+            "enum": [
+              "BLOCK_THIRD_PARTY",
+              "STRIP_TELEMETRY_HEADER",
+              "SPOOF_HARDWARE_API",
+              "INJECT_GPC_SIGNAL",
+              "WARN_USER_ONLY"
+            ]
+          },
+          "offending_entities": {
+            "type": "array",
+            "items": { "type": "string" }
+          },
+          "source": { "type": "string" },
+          "sources": {
+            "type": "array",
+            "items": { "type": "string" }
+          },
+          "quote_match_mode": {
+            "type": "string",
+            "enum": ["exact", "normalized", "fuzzy", "anchor", "unverified"]
+          },
+          "rule_id": { "type": "string" },
+          "detection_mode": {
+            "type": "string",
+            "enum": ["active_claim", "mandatory_omission"]
+          },
+          "severity": {
+            "type": "string",
+            "enum": ["CRITICAL", "HIGH", "MEDIUM", "LOW"]
+          },
+          "_scl_injected": { "type": "boolean" }
+        },
+        "required": [
+          "statute_reference",
+          "violation_type",
+          "evidence_quote",
+          "network_action",
+          "offending_entities"
+        ],
+        "additionalProperties": true
+      }
+    },
+    "dpdp_trust_score": {
+      "type": ["integer", "null"],
+      "minimum": 0,
+      "maximum": 100,
+      "description": "Overall compliance health score (0-100), or null when the audit failed or produced insufficient content."
+    },
+    "subtlety_score": {
+      "type": ["integer", "null"],
+      "minimum": 0,
+      "maximum": 100,
+      "description": "Camouflage subtlety score (0-100), or null when unavailable."
+    },
+    "explainability": {
+      "type": "object",
+      "description": "Optional Explainable AI (XAI) feature attributions for the audit.",
+      "properties": {
+        "method": {
+          "type": "string",
+          "enum": ["SHAP", "LIME", "Attention Rollout", "Integrated Gradients"]
+        },
+        "features": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "feature": { "type": "string" },
+              "shap_value": { "type": ["number", "string"] },
+              "evidence": { "type": "string" }
+            },
+            "required": ["feature", "shap_value"]
+          }
+        }
+      },
+      "required": ["method"]
+    }
+  },
+  "required": [
+    "global_legal_reasoning",
+    "violations",
+    "dpdp_trust_score",
+    "subtlety_score"
+  ],
+  "additionalProperties": true
+}
+

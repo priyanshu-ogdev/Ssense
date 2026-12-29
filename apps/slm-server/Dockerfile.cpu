@@ -58,7 +58,7 @@ COPY . /app
 # runs first as root, fixes ownership of just those two directories, then
 # drops to `ssense` via gosu before exec'ing uvicorn.
 RUN groupadd -r ssense && useradd -r -g ssense -d /app -s /sbin/nologin ssense \
-    && mkdir -p /app/.cache/huggingface /app/models /app/data \
+    && mkdir -p /app/.cache/huggingface /app/.cache/vllm /app/.cache/flashinfer /app/models /app/data \
     && chown -R ssense:ssense /app
 COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 RUN chmod +x /usr/local/bin/docker-entrypoint.sh

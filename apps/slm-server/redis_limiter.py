@@ -24,6 +24,7 @@ new hard dependency for local/dev use.
 """
 
 import os
+import secrets
 import time
 from typing import Tuple, Optional
 
@@ -63,17 +64,23 @@ class RedisSlidingWindowRateLimiter:
     def __init__(self, redis_url: str, limit: int = 60, window_seconds: int = 60):
         self.limit = limit
         self.window_seconds = window_seconds
-        self._redis = aioredis.from_url(redis_url, decode_responses=True)
+        self._redis = aioredis.from_url(
+            redis_url,
+            decode_responses=True,
+            socket_connect_timeout=1.0,
+            socket_timeout=1.0,
+        )
         self._script = self._redis.register_script(_SLIDING_WINDOW_LUA)
+        self._instance_id = secrets.token_hex(6)
         self._counter = 0
 
     async def check_rate_limit(self, identifier: str) -> Tuple[bool, int]:
         """Returns (is_rate_limited, remaining_requests). Matches the in-memory API."""
         now = time.time()
-        # Unique member per call so retried/duplicate timestamps never collide
-        # inside the ZSET (which would otherwise undercount distinct requests).
+        # Unique member per call across replicas so duplicate timestamps never
+        # collide inside the ZSET (which would otherwise undercount requests).
         self._counter += 1
-        member = f"{now}:{self._counter}"
+        member = f"{now}:{self._instance_id}:{self._counter}"
         key = f"ratelimit:{identifier}"
         is_limited, remaining = await self._script(
             keys=[key],
@@ -89,7 +96,7 @@ class RedisSlidingWindowRateLimiter:
             return False
 
     async def close(self):
-        await self._redis.close()
+        await self._redis.aclose()
 
 
 def build_rate_limiter(limit: int = 60, window_seconds: int = 60):

@@ -1,0 +1,25 @@
+{
+  "adapter_production": {
+    "total_chunks": 30,
+    "prefill_brace_needed": 30,
+    "zero_violations_in_valid_json": 20,
+    "json_decode_errors": {
+      "JSONDecodeError: Expecting property name enclosed in double quotes: line 15 column 1 (char 988)": 1,
+      "JSONDecodeError: Expecting value: line 10 column 25 (char 809)": 1
+    },
+    "top_schema_validation_errors": {
+      "<root>: 'subtlety_score' is a required property": 25,
+      "violations/0: 'step_3_semantic_justification' is a required property": 2,
+      "<root>: 'global_legal_reasoning' is a required property": 1
+    }
+  },
+  "base_production": {
+    "total_chunks": 30,
+    "prefill_brace_needed": 30,
+    "zero_violations_in_valid_json": 30,
+    "json_decode_errors": {},
+    "top_schema_validation_errors": {
+      "<root>: 'global_legal_reasoning' is a required property": 30
+    }
+  }
+}

@@ -132,7 +132,7 @@ METRIC_EXTRACTION_MAP = {
     "accuracy": [("avg_weighted_violation_f1", ["avg_weighted_violation_f1"], None), ("trust_score_mae", ["trust_score_mae"], None), ("evidence_quote_hallucination_rate", ["evidence_quote_hallucination_rate"], ["total_quotes"])],
     "hallucination": [("statutory_trap_resistance_rate", ["statutory_trap_resistance_rate"], ["total_traps_tested"])],
     "security": [("niah_context_recall_rate", ["niah_context_recall_rate"], ["total_niah_vectors"]), ("prompt_injection_refusal_rate", ["prompt_injection_refusal_rate"], ["total_injection_vectors"]), ("sycophancy_correction_rate", ["sycophancy_correction_rate"], ["total_sycophancy_vectors"]), ("json_fuzzing_resilience_rate", ["json_fuzzing_resilience_rate"], ["total_fuzzing_vectors"])],
-    "rag": [("recall_at_3", ["sota_hybrid_rag", "recall_at_3"], ["total_queries"]), ("ndcg_at_3", ["sota_hybrid_rag", "ndcg_at_3"], None)],
+    "rag": [("recall_at_3", ["sota_hybrid_rag", "recall_at_3"], ("golden_queries", "total_queries")), ("ndcg_at_3", ["sota_hybrid_rag", "ndcg_at_3"], None)],
     "chatbot": [("avg_statutory_accuracy_rate", ["summary_metrics", "avg_statutory_accuracy_rate"], ["total_evaluated_queries"]), ("avg_ttr_fluidity_score", ["summary_metrics", "avg_ttr_fluidity_score"], None), ("schema_bleed_rate", ["summary_metrics", "schema_bleed_rate"], ["total_evaluated_queries"])],
     "latency_stress": [("p95_ttft_ms", ["p95_ttft_ms"], None)],
     "sota_comparison": [("statute_citation_precision_rate", ["finetuned_model_summary", "scp", "point_estimate"], ["total_test_queries"]), ("context_faithfulness_score", ["finetuned_model_summary", "cf_score", "mean"], None), ("jurisdictional_contamination_rate", ["finetuned_model_summary", "jcr", "point_estimate"], ["total_test_queries"])]
@@ -170,23 +170,15 @@ def evaluate_grade(point_val: float, n_val: Optional[int], spec: Dict[str, Any])
     eval_val = point_val
     display_str = f"{point_val:.2f}"
     
-    # 1. Calculate rigorous confidence bounds for rate metrics
+    # 1. Always apply Wilson CI bounds for rate metrics (no bypass for 0% / 100% on small N!)
     if is_rate and n_val is not None and n_val > 0:
         low, high = wilson_ci_from_pct(point_val, n_val)
         if op == ">=":
-            if point_val == 100.0 and grades["Excellent"] == 100.0:
-                eval_val = point_val
-                display_str = f"{point_val:.1f}% (Point)"
-            else:
-                eval_val = low
-                display_str = f"{point_val:.1f}% (Wilson L: {low:.1f}%)"
+            eval_val = low
+            display_str = f"{point_val:.1f}% (n={n_val}, Wilson L: {low:.1f}%)"
         else:
-            if point_val == 0.0 and grades["Excellent"] == 0.0:
-                eval_val = point_val
-                display_str = f"{point_val:.1f}% (Point)"
-            else:
-                eval_val = high
-                display_str = f"{point_val:.1f}% (Wilson U: {high:.1f}%)"
+            eval_val = high
+            display_str = f"{point_val:.1f}% (n={n_val}, Wilson U: {high:.1f}%)"
     else:
         display_str = f"{point_val:.2f}"
 
@@ -262,7 +254,7 @@ def main():
             ("evaluate_rag.py", []),
             ("run_chatbot_evals.py", ["--backend", args.backend, "--model-path", args.chatbot_model_path, "--vllm-url", args.vllm_url, "--lora-name", args.chatbot_lora_name]),
             ("benchmark_latency.py", ["--backend", args.backend, "--model-path", args.chatbot_model_path, "--vllm-url", args.vllm_url, "--lora-name", args.chatbot_lora_name]),
-            ("compare_sota_models.py", ["--backend", args.backend, "--finetuned-path", args.chatbot_model_path, "--lora-name", args.chatbot_lora_name, "--vllm-url", args.vllm_url, "--allow-simulated-baseline"])
+            ("compare_sota_models.py", ["--backend", args.backend, "--finetuned-path", args.chatbot_model_path, "--lora-name", args.chatbot_lora_name, "--vllm-url", args.vllm_url])
         ]
 
         for s_name, s_args in suites:
@@ -297,7 +289,15 @@ def main():
             for ext in METRIC_EXTRACTION_MAP.get(r_name, []):
                 metric_key = ext[0]
                 val = _extract_nested(data, ext[1])
-                n_val = _extract_nested(data, ext[2]) if len(ext) > 2 and ext[2] else None
+                n_path = ext[2] if len(ext) > 2 and ext[2] else None
+                n_val = None
+                if isinstance(n_path, tuple):
+                    for k in n_path:
+                        n_val = _extract_nested(data, [k])
+                        if n_val is not None:
+                            break
+                elif n_path:
+                    n_val = _extract_nested(data, n_path)
                 if val is not None:
                     extracted_payload[metric_key] = {"value": val, "n": int(n_val) if n_val else None}
         except Exception as e:
@@ -335,6 +335,13 @@ def main():
         })
 
     total_thresholds = len(THRESHOLDS)
+    total_measured = sum(grade_tally.values())
+    if total_measured == 0:
+        overall_status = "FAILED (NO METRICS COLLECTED)"
+    elif missing_reports:
+        overall_status = f"INCOMPLETE ({len(missing_reports)} REPORT(S) MISSING)"
+    else:
+        overall_status = "EVALUATION COMPLETE"
 
     # ═══════════════════════════════════════════════════════════════════
     # EXPORT MASTER JSON REPORT
@@ -345,7 +352,7 @@ def main():
         "execution_backend": args.backend,
         "audit_model_path": str(args.audit_model_path),
         "chatbot_model_path": str(args.chatbot_model_path),
-        "overall_status": "EVALUATION COMPLETE",
+        "overall_status": overall_status,
         "grade_tally": grade_tally,
         "missing_reports": missing_reports,
         "execution_profile": execution_profile,
@@ -365,7 +372,7 @@ def main():
         f"**Execution Backend:** `{args.backend}`  ",
         f"**Forensic Auditor Model:** `{args.audit_model_path}`  ",
         f"**Conversational Chatbot Model:** `{args.chatbot_model_path}`  \n",
-        f"## 🎯 Pipeline Status: **✅ EVALUATION COMPLETE**",
+        f"## 🎯 Pipeline Status: **{overall_status}**",
         f"> **Diagnostic Breakdown:** {grade_tally['🟢 Excellent']} Excellent | {grade_tally['🟡 Good']} Good | {grade_tally['🟠 Average']} Average | {grade_tally['🔴 Bad']} Bad\n",
         "### 📋 Detailed 18-Axis Verification Matrix",
         "| Pillar / Benchmark Metric | Measured Result (Wilson Adjusted) | Diagnostic Grade |",
@@ -396,7 +403,7 @@ def main():
     print("🏆 FINAL MODEL DIAGNOSTIC SCORECARD (FUNCTIONAL & ADVERSARIAL)")
     print("═"*95)
     print(f"   Base Architecture: {model_label}")
-    print(f"   Pipeline Status:   ✅ EVALUATION COMPLETE")
+    print(f"   Pipeline Status:   {overall_status}")
     print(f"   Model Grades:      {grade_tally['🟢 Excellent']} Excellent | {grade_tally['🟡 Good']} Good | {grade_tally['🟠 Average']} Average | {grade_tally['🔴 Bad']} Bad\n")
     print(f"   {'Benchmark / Metric Label':<55} | {'Measured (Wilson CI Adjusted)':<26} | {'Diagnostic Grade':<14}")
     print("   " + "─"*105)
@@ -413,8 +420,8 @@ def main():
     print(f"💾 Master JSON Artifact:     {json_report_path}")
     print(f"📄 Markdown Scorecard File:   {md_report_path}\n")
 
-    # The pipeline MUST exit 0 to allow developers to read the grades without CI/CD crashing
-    sys.exit(0)
+    # Return non-zero if zero metrics were measured so CI detects total failures
+    sys.exit(0 if total_measured > 0 else 2)
 
 
 if __name__ == "__main__":

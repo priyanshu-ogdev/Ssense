@@ -1,0 +1,31 @@
+file_id,company,sector,company_size,url
+p001.txt,Flipkart,E-commerce,Large,https://www.flipkart.com/pages/privacypolicy
+p002.txt,Nykaa,E-commerce,Large,https://www.nykaa.com/privacy-policy
+p003.txt,Chumbak,E-commerce (D2C),Small/Mid,https://www.chumbak.com/pages/privacy-policy
+p004.txt,Heads Up For Tails,E-commerce (D2C),Small/Mid,https://headsupfortails.com/pages/privacy-policy
+p005.txt,boAt Lifestyle,E-commerce (D2C),Mid,https://www.boat-lifestyle.com/pages/privacy-policy
+p006.txt,Zerodha,Fintech,Large,https://zerodha.com/policies-and-procedures/
+p007.txt,Razorpay,Fintech,Large,https://razorpay.com/privacy/
+p008.txt,Groww,Fintech,Large,https://groww.in/privacy-policy
+p009.txt,Kuvera,Fintech,Small/Mid,https://kuvera.in/privacy
+p010.txt,Smallcase,Fintech,Small/Mid,https://www.smallcase.com/privacy
+p011.txt,Tata 1mg,Health,Large,https://www.1mg.com/privacyPolicy
+p012.txt,Practo,Health,Mid,https://www.practo.com/company/privacy
+p013.txt,Portea Medical,Health,Small/Mid,https://www.portea.com/privacy-policy/
+p014.txt,BeatO,Health,Small,https://www.beatoapp.com/privacy-policy
+p015.txt,cult.fit,Health/Fitness,Mid,https://www.cult.fit/privacy-policy
+p016.txt,Unacademy,Education,Large,https://unacademy.com/privacy
+p017.txt,NPTEL,Education (Public),Mid,https://nptel.ac.in/privacy
+p018.txt,GeeksforGeeks,Education,Mid,https://www.geeksforgeeks.org/legal/privacy-policy/
+p019.txt,NextLeap,Education,Small,https://nextleap.app/privacy-policy
+p020.txt,ShareChat,Social,Large,https://help.sharechat.com/policies/privacy-policy/
+p021.txt,Quora,Social (global/India),Large,https://www.quora.com/about/privacy
+p022.txt,Kutumb,Social,Small/Mid,https://kutumb.app/privacy-policy
+p023.txt,Reddit,Social (global/India),Large,https://www.reddit.com/policies/privacy-policy
+p024.txt,ixigo,Travel,Mid,https://www.ixigo.com/about/privacy-policy/
+p025.txt,Yatra,Travel,Mid,https://www.yatra.com/online/privacy-policy.html
+p026.txt,Cleartrip,Travel,Mid,https://www.cleartrip.com/privacy
+p027.txt,Thrillophilia,Travel,Small/Mid,https://www.thrillophilia.com/privacy-policy
+p028.txt,WinZO,Gaming,Mid,https://www.winzogames.com/privacy-policy
+p029.txt,Nazara Technologies,Gaming,Small/Mid,https://www.nazara.com/privacy-policy
+p030.txt,SuperGaming,Gaming,Small,https://www.supergaming.com/privacy-policy

@@ -1,0 +1,16 @@
+{
+  "mode": "Option B \u2014 existing server code frozen as-is",
+  "frozen_files_sha256": {
+    "apps/slm-server/main.py": "8e993917cbc2ef1b08df29ca7f324d69a52be6a052e585a4009288b301df078e",
+    "apps/slm-server/engine.py": "a5e6af7e6d46f4672de00da62e8bae64d44ae52533f79f7aaeac217fb5fdeeed",
+    "apps/slm-server/audit_corrector.py": "678a79f9e6051ae701ac88aeb33ed7c3401c8e83aec506e8195532c36ee0623a",
+    "apps/slm-server/security.py": "c790b8e38c93a5c4f6f36c8b500d6d9347c7f14e860afcd98eb1876f67d736ad",
+    "apps/slm-server/rag_engine.py": "156eff864de6bf82446beed7772ff40259052aa630eb1a7b411ab36cff183825",
+    "apps/slm-server/policy_fetcher.py": "a7021db7dfc60738c794598b8d7977a06d930d381d85c1b244b2eba5a4b91132",
+    "libs/contracts/schemas/dpdp_schema.json": "155430015b0d7fd4fccbd36c5d937cae548540f61ca863c926aabc9b6eeaed58",
+    "ml/evals/run_real_eval.py": "7fed5658982093731279ef6a1b5071fefd2e826c9f506667a179a490d412163e",
+    "ml/models/audit-model-final-adapter/adapter_config.json": "66e11c392647b5c7c66c61d9da1fc9ee384ac12ebefb3c8f1eb14ddb9cfcb2e1",
+    "ml/models/chatbot-model-final-adapter/adapter_config.json": "b856442d48ce9142dd62b7b5194b2c8a52fb93b9c06e8fc42c1e11a9b4653730"
+  },
+  "adapter_note": "SHA-256 of adapter_model.safetensors recorded automatically by run_real_eval.py into *.manifest.json"
+}
