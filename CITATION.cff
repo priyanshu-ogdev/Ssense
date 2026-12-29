@@ -3,10 +3,11 @@ message: "If you use Ssense in your research or software, please cite it using t
 title: "Ssense: Offline Neuro-Symbolic Auditing of Privacy Policies under India's DPDP Act"
 type: software
 version: "2.3.0"
-date-released: "2026-12-29"
+date-released: "2026-12-30"
 license: Apache-2.0
 repository-code: "https://github.com/priyanshu-ogdev/Ssense"
-url: "https://huggingface.co/PRiyanshu0-1/DPDP-SSense"
+url: "https://github.com/priyanshu-ogdev/Ssense"
+abstract: "Offline neuro-symbolic framework combining a Manifest V3 browser extension, 5-bucket semantic policy routing, hybrid statutory RAG, 4-bit local SLM inference, and deterministic active-claim verification for India's DPDP Act 2023 and Rules 2025."
 keywords:
   - dpdp-act
   - neuro-symbolic
